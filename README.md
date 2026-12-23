@@ -4,7 +4,7 @@
 
 Open Python code for structural geology data analysis, based on the methods of Fabric8.
 
-> **Work in progress.** Available now: reading data, angles, intersections and rotations. Stereonets and statistics come next. See the [plan](PRD.md) (in Portuguese).
+> **Work in progress.** Available now: reading data, angles, intersections, rotations and stereonets. Statistics, rose diagrams and density contours come next. See the [plan](PRD.md) (in Portuguese).
 
 ## Getting started
 
@@ -42,7 +42,17 @@ print(intersection(Plane(120, 30), Plane(270, 60)))  # 187.4/12.5
 foliation = read_planes("data/foliation.csv")
 ```
 
-For a step-by-step guide, run `jupyter lab` and open `examples/01_planes_and_lines.en-US.ipynb`.
+A stereonet:
+
+```python
+from pyfabric import Stereonet
+
+net = Stereonet()
+net.poles(foliation, label="Foliation")
+net.save("stereonet.png")
+```
+
+For step-by-step guides, run `jupyter lab` and open the notebooks in `examples/` that end in `en-US`.
 
 ## Folders
 

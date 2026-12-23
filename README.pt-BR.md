@@ -4,7 +4,7 @@
 
 Código Python aberto para análise de dados de geologia estrutural, a partir dos métodos do Fabric8.
 
-> **Em desenvolvimento.** Já disponível: leitura de dados, ângulos, interseções e rotações. Estereogramas e estatística vêm a seguir. Veja o [plano](PRD.md).
+> **Em desenvolvimento.** Já disponível: leitura de dados, ângulos, interseções, rotações e estereogramas. Estatística, rosetas e contornos de densidade vêm a seguir. Veja o [plano](PRD.md).
 
 ## Como usar
 
@@ -42,7 +42,17 @@ print(intersection(Plane(120, 30), Plane(270, 60)))  # 187.4/12.5
 foliation = read_planes("data/foliation.csv")
 ```
 
-Para um guia passo a passo, execute `jupyter lab` e abra `examples/01_planes_and_lines.pt-BR.ipynb`.
+Um estereograma:
+
+```python
+from pyfabric import Stereonet
+
+net = Stereonet()
+net.poles(foliation, label="Foliação")
+net.save("stereonet.png")
+```
+
+Para guias passo a passo, execute `jupyter lab` e abra os notebooks de `examples/` que terminam em `pt-BR`.
 
 ## Pastas
 

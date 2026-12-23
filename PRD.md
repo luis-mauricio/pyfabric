@@ -30,7 +30,7 @@ Criar um conjunto de código Python aberto e gratuito, distribuído pelo GitHub,
 |---|---|---|
 | **0** | Preparação: estrutura das pastas, GitHub, testes e dados de exemplo | Concluída |
 | **1** | Base: leitura de dados, planos e linhas, ângulos, interseções e rotações | Concluída |
-| **2** | Estereograma: projeções, polos, círculos máximos e mínimos | Preliminar |
+| **2** | Estereograma: projeções, polos, círculos máximos e mínimos | Concluída |
 | **3** | Estatística de orientação, roseta e contornos de densidade | Preliminar |
 | **4** | Autovalores: Woodcock, Vollmer, R%-G%, significância e Clodat | Planejada |
 | **5** | Falhas: estrias, Hoeppener, diedros, fator de forma e Mohr | Planejada |
@@ -101,7 +101,7 @@ pyfabric/
 
 **Validação:** resultados comparados com o APSG 2.1.1 em 300 casos aleatórios por operação (ângulos, interseções, plano por duas linhas e rotações). Diferença máxima menor que 10⁻¹¹ grau.
 
-### Sprint 2: Estereograma (tarefas preliminares)
+### Sprint 2: Estereograma
 
 **Decisões**
 
@@ -109,12 +109,16 @@ pyfabric/
 
 **Tarefas**
 
-- [ ] **2.1** Implementar as projeções igual-área e igual-ângulo
-- [ ] **2.2** Desenhar a rede: círculo, norte e grade
-- [ ] **2.3** Plotar polos, linhas e círculos máximos
-- [ ] **2.4** Desenhar círculos mínimos (cones em torno de um eixo)
-- [ ] **2.5** Configurar cores, símbolos e legenda, e exportar em PNG, SVG e PDF
-- [ ] **2.6** Criar um notebook de exemplo
+- [x] **2.1** Implementar as projeções igual-área e igual-ângulo
+- [x] **2.2** Desenhar a rede: círculo, norte e grade
+- [x] **2.3** Plotar polos, linhas e círculos máximos
+- [x] **2.4** Desenhar círculos mínimos (cones em torno de um eixo)
+- [x] **2.5** Configurar cores, símbolos e legenda, e exportar em PNG, SVG e PDF
+- [x] **2.6** Criar um notebook de exemplo
+
+**Concluída quando:** as projeções passarem em testes com resposta conhecida, os gráficos forem exportados nos três formatos e o notebook rodar do início ao fim.
+
+**Validação:** posições conhecidas e fórmulas das duas projeções; a igual-área conserva áreas e a igual-ângulo conserva círculos; pontos dos círculos máximos e mínimos mantêm o ângulo correto com o plano ou o eixo.
 
 ### Sprint 3: Estatística, roseta e contornos (tarefas preliminares)
 
