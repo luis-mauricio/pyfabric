@@ -1,16 +1,16 @@
+[Português](README.pt-BR.md)
+
 # pyfabric
 
-Código Python aberto para análise de dados de geologia estrutural, a partir dos métodos do Fabric8.
+Open Python code for structural geology data analysis, based on the methods of Fabric8.
 
-> **Em desenvolvimento.** Ainda não há funções de análise prontas para uso. O plano está no [PRD.md](PRD.md).
+> **Work in progress.** Available now: reading data, angles, intersections and rotations. Stereonets and statistics come next. See the [plan](PRD.md) (in Portuguese).
 
-*Open Python code for structural geology data analysis, based on the methods of Fabric8. Work in progress.*
+## Getting started
 
-## Como usar
+Requires Python 3.12 or newer. Download the project, open a terminal in its folder and run:
 
-Requer Python 3.12 ou mais novo. Baixe o projeto, abra um terminal na pasta e execute:
-
-**Mac e Linux**
+**Mac and Linux**
 
 ```bash
 python3 -m venv .venv
@@ -28,21 +28,35 @@ pip install -r requirements.txt
 python -m pytest
 ```
 
-Se os testes passarem, está tudo pronto.
+If the tests pass, everything is ready.
 
-## Pastas
+## Example
 
-| Pasta | Conteúdo |
+Run it from the project folder:
+
+```python
+from pyfabric import Plane, intersection, read_planes
+
+print(intersection(Plane(120, 30), Plane(270, 60)))  # 187.4/12.5
+
+foliation = read_planes("data/foliation.csv")
+```
+
+For a step-by-step guide, run `jupyter lab` and open `examples/01_planes_and_lines.en-US.ipynb`.
+
+## Folders
+
+| Folder | Content |
 |---|---|
-| `pyfabric/` | Código |
-| `tests/` | Testes |
-| `examples/` | Notebooks de demonstração |
-| `data/` | Dados sintéticos de exemplo |
+| `pyfabric/` | Code |
+| `tests/` | Tests |
+| `examples/` | Notebooks, in English and Portuguese |
+| `data/` | Synthetic example data |
 
-## Crédito
+## Credits
 
-O Fabric8 foi desenvolvido pelo Prof. Dr. Eckart Wallbrecher e outros. A família abriu o código em 2017, em sua homenagem, sob licença MIT. O pyfabric é um projeto independente e não tem relação com o Microsoft Fabric.
+Fabric8 was developed by Prof. Dr. Eckart Wallbrecher and others. His family released the source code in 2017, in his honour, under the MIT License. pyfabric is an independent project and is not related to Microsoft Fabric.
 
-## Licença
+## License
 
 [MIT](LICENSE)

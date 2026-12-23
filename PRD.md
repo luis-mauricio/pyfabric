@@ -16,6 +16,12 @@ Criar um conjunto de código Python aberto e gratuito, distribuído pelo GitHub,
 2. Todo método tem referência científica e testes.
 3. O cálculo é independente da interface.
 
+**Idiomas**
+
+- Código, nomes de funções e arquivos, mensagens de erro e commits: inglês.
+- Documentação e notebooks: uma versão em inglês (en-US) e outra em português (pt-BR).
+- Este PRD: português.
+
 **Fora do escopo inicial:** interface gráfica, que será desenvolvida após a validação dos cálculos (Sprint 10).
 
 ## 2. Sprints
@@ -23,7 +29,7 @@ Criar um conjunto de código Python aberto e gratuito, distribuído pelo GitHub,
 | Sprint | Conteúdo | Situação |
 |---|---|---|
 | **0** | Preparação: estrutura das pastas, GitHub, testes e dados de exemplo | Concluída |
-| **1** | Base: leitura de dados, planos e linhas, ângulos, interseções e rotações | Detalhada |
+| **1** | Base: leitura de dados, planos e linhas, ângulos, interseções e rotações | Concluída |
 | **2** | Estereograma: projeções, polos, círculos máximos e mínimos | Preliminar |
 | **3** | Estatística de orientação, roseta e contornos de densidade | Preliminar |
 | **4** | Autovalores: Woodcock, Vollmer, R%-G%, significância e Clodat | Planejada |
@@ -82,16 +88,18 @@ pyfabric/
 
 **Tarefas**
 
-- [ ] **1.1** Representar planos e linhas, com conversão para vetor e de volta
-- [ ] **1.2** Aceitar notações diferentes e convertê-las para o padrão
-- [ ] **1.3** Ler arquivos CSV e Excel
-- [ ] **1.4** Verificar os dados e indicar a linha de cada erro
-- [ ] **1.5** Calcular ângulos entre planos, entre linhas e entre plano e linha
-- [ ] **1.6** Calcular a interseção de dois planos e o plano que contém duas linhas
-- [ ] **1.7** Rotacionar dados em torno de um eixo
-- [ ] **1.8** Criar um notebook de exemplo
+- [x] **1.1** Representar planos e linhas, com conversão para vetor e de volta
+- [x] **1.2** Aceitar notações diferentes e convertê-las para o padrão
+- [x] **1.3** Ler arquivos CSV e Excel
+- [x] **1.4** Verificar os dados e indicar a linha de cada erro
+- [x] **1.5** Calcular ângulos entre planos, entre linhas e entre plano e linha
+- [x] **1.6** Calcular a interseção de dois planos e o plano que contém duas linhas
+- [x] **1.7** Rotacionar dados em torno de um eixo
+- [x] **1.8** Criar um notebook de exemplo
 
 **Concluída quando:** todos os cálculos passarem em testes com resposta conhecida e o notebook rodar do início ao fim.
+
+**Validação:** resultados comparados com o APSG 2.1.1 em 300 casos aleatórios por operação (ângulos, interseções, plano por duas linhas e rotações). Diferença máxima menor que 10⁻¹¹ grau.
 
 ### Sprint 2: Estereograma (tarefas preliminares)
 

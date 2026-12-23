@@ -1,0 +1,42 @@
+import pytest
+
+from pyfabric import parse_line, parse_plane
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("120/30", "120/30"), ("005/7", "005/07"), ("120 / 30", "120/30"), ("120;30", "120/30"),
+        ("120,5/30,5", "120.5/30.5"), ("120°/30°", "120/30"),
+        ("N30E/30SE", "120/30"), ("n30e/30se", "120/30"), ("N30E 30SE", "120/30"),
+        ("N30E/30NW", "300/30"), ("N30W/45NE", "060/45"), ("N30W/45SW", "240/45"),
+        ("S30W/30SE", "120/30"), ("S30E/45NE", "060/45"), ("030/30SE", "120/30"),
+        ("N-S/60E", "090/60"), ("NS/60W", "270/60"), ("E-W/45N", "000/45"), ("EW/45S", "180/45"),
+        ("N45E/20SE", "135/20"), ("N80E/20S", "170/20"), ("N30E/90", "120/90"),
+    ],
+)
+def test_plane(text, expected):
+    assert str(parse_plane(text)) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["", "abc", "120", "120/95", "400/30", "N30E/30", "N30E/30NE", "N30E/30SW", "N-S/30N",
+     "N95E/30SE", "-10/30", "120/-30", "1/2/3"],
+)
+def test_invalid_plane(text):
+    with pytest.raises(ValueError):
+        parse_plane(text)
+
+
+@pytest.mark.parametrize(
+    "text, expected", [("210/25", "210/25"), ("S30W/25", "210/25"), ("N30W/5", "330/05")]
+)
+def test_line(text, expected):
+    assert str(parse_line(text)) == expected
+
+
+@pytest.mark.parametrize("text", ["210/25SE", "N-S/10", "210/91", ""])
+def test_invalid_line(text):
+    with pytest.raises(ValueError):
+        parse_line(text)
