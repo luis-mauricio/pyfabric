@@ -22,7 +22,7 @@ Criar um conjunto de código Python aberto e gratuito, distribuído pelo GitHub,
 
 | Sprint | Conteúdo | Situação |
 |---|---|---|
-| **0** | Preparação: estrutura das pastas, GitHub, testes e dados de exemplo | Detalhada |
+| **0** | Preparação: estrutura das pastas, GitHub, testes e dados de exemplo | Concluída |
 | **1** | Base: leitura de dados, planos e linhas, ângulos, interseções e rotações | Detalhada |
 | **2** | Estereograma: projeções, polos, círculos máximos e mínimos | Preliminar |
 | **3** | Estatística de orientação, roseta e contornos de densidade | Preliminar |
@@ -51,13 +51,13 @@ As tarefas das Sprints 0 e 1 serão detalhadas antes do início do desenvolvimen
 
 **Tarefas**
 
-- [ ] **0.1** Criar o ambiente virtual `.venv` com o Python 3.14 (já instalado via Homebrew)
-- [ ] **0.2** Criar a estrutura de pastas
-- [ ] **0.3** Criar o `requirements.txt` (NumPy, pandas, openpyxl, Matplotlib, Jupyter e pytest) e o `.gitignore`
-- [ ] **0.4** Criar o README e a licença MIT, com crédito ao Prof. Wallbrecher
-- [ ] **0.5** Criar o repositório privado no GitHub
-- [ ] **0.6** Configurar testes automáticos no GitHub, em Python 3.12 e 3.14
-- [ ] **0.7** Gerar os dados sintéticos de exemplo
+- [x] **0.1** Criar o ambiente virtual `.venv` com o Python 3.14 (já instalado via Homebrew)
+- [x] **0.2** Criar a estrutura de pastas
+- [x] **0.3** Criar o `requirements.txt` (NumPy, pandas, openpyxl, Matplotlib, Jupyter e pytest) e o `.gitignore`
+- [x] **0.4** Criar o README e a licença MIT, com crédito ao Prof. Wallbrecher
+- [x] **0.5** Criar o repositório privado no GitHub
+- [x] **0.6** Configurar testes automáticos no GitHub, em Python 3.12 e 3.14
+- [x] **0.7** Gerar os dados sintéticos de exemplo
 
 **Estrutura de pastas**
 
