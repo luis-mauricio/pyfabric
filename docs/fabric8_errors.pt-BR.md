@@ -119,7 +119,7 @@ O programa original (`Fabric8.exe`) não foi executado. Antes de citar um destes
 - **Solução:** a densidade é sempre calculada em múltiplos da distribuição uniforme, com qualquer número de medidas.
 
 ### 17. Posição do máximo
-- **Erro:** a posição informada tem 3° a mais no azimute e 3° a mais na inclinação.
+- **Erro:** a posição informada tem 3° a mais no azimute e 3° a mais na inclinação. Além disso, o centro da rede (vertical) não entra na busca do máximo.
 - **Solução:** é informada a posição do próprio ponto de maior densidade.
 
 ### 18. Níveis manuais
@@ -131,7 +131,7 @@ O programa original (`Fabric8.exe`) não foi executado. Antes de citar um destes
 - **Solução:** as cores e a legenda usam os mesmos níveis.
 
 ### 20. Pontos pulados na contagem
-- **Erro:** a busca dos pontos da malha dentro da calota às vezes pula um ponto na borda. Foram 7 em cerca de 106 mil pontos testados; o efeito no gráfico é desprezível.
+- **Erro:** a busca dos pontos da malha dentro da calota às vezes pula um ponto na borda. Foram 7 em cerca de 106 mil pontos testados; o efeito no gráfico é desprezível. Em 2 de 600 conjuntos testados, isso mudou a posição do máximo ou o seu valor em uma medida.
 - **Solução:** a distância até cada medida é calculada em todos os pontos.
 
 ## Diferenças que não são erros
@@ -139,9 +139,9 @@ O programa original (`Fabric8.exe`) não foi executado. Antes de citar um destes
 Escolhas do Fabric8 que o pyfabric mudou:
 
 - **Arredondamento:** o Fabric8 arredonda azimute e mergulho para graus inteiros; o pyfabric não arredonda nos cálculos.
-- **Malha dos contornos:** o Fabric8 conta em pontos a cada 3° e interpola; o pyfabric usa uma malha fina.
-- **Níveis do produto escalar:** o Fabric8 usa o máximo obtido com a calota; o pyfabric usa o máximo do próprio método.
-- **Níveis manuais:** no pyfabric, são sempre múltiplos da distribuição uniforme.
+- **Malha dos contornos:** o Fabric8 desenha as linhas interpolando pontos a cada 3°; o pyfabric usa uma malha fina. O máximo, a posição e os níveis são calculados nos mesmos pontos do Fabric8 e coincidem.
+- **Produto escalar:** o Fabric8 calcula a densidade média somando os pixels do desenho; o pyfabric usa o valor exato. A diferença é um fator constante, pequeno.
+- **Níveis manuais:** no Fabric8, são a porcentagem de medidas dentro da calota ou, no produto escalar, a soma direta. No pyfabric, são sempre múltiplos da distribuição uniforme. Com a calota de 1%, os números são iguais; com outro tamanho, divida a porcentagem pelo tamanho da calota.
 
 ## Erros na ajuda do Fabric8
 

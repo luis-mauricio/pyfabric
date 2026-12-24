@@ -73,12 +73,32 @@ class Contours:
     """Result of Stereonet.contours."""
 
     maximum: float  #: highest density, in multiples of an even distribution
-    position: Plane | Line  #: orientation with the highest density (the first, if several)
+    position: Plane | Line  #: orientation with the highest density (one of them, if several)
     levels: np.ndarray
 
     def __str__(self):
         levels = ", ".join(f"{level:.1f}" for level in self.levels)
         return f"Maximum: {self.maximum:.1f} at {self.position}\nLevels: {levels}"
+
+
+def _nodes():
+    """Counting points of Fabric8: every 3 degrees, with fewer azimuths near the centre."""
+    steps = [(range(0, 48, 3), 3), (range(48, 72, 3), 6), (range(72, 84, 3), 12),
+             (range(84, 90, 3), 24)]
+    nodes = [(a, i) for rows, step in steps for i in rows for a in range(0, 360, step)]
+    return Line(*zip((0, 90), *sorted(nodes)))
+
+
+def count_maximum(data, cell=None):
+    """Highest density by counting, on the points used by Fabric8, and its position.
+
+    Between these points, the density can be slightly higher. If several points
+    have the same density, the last one is given, as in Fabric8.
+    """
+    nodes = _nodes()
+    values = density(data, nodes, cell=cell)
+    top = np.flatnonzero(values >= values.max() - 1e-9)[-1]
+    return float(values[top]), type(data).from_vector(nodes[top].vector)
 
 
 def density_grid(data, method="count", cell=None, smoothing=4, size=301):
@@ -105,7 +125,7 @@ def density_grid(data, method="count", cell=None, smoothing=4, size=301):
 
 
 def contour_levels(maximum):
-    """Five levels on a logarithmic scale, from 1 to 80% of the maximum."""
+    """Five levels on a logarithmic scale, from 1 to 80% of the maximum of count_maximum."""
     if 0.8 * maximum <= 1:
         raise ValueError(
             f"the maximum density is only {maximum:.1f} times an even distribution, too low "

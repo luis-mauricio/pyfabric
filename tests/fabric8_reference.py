@@ -469,6 +469,18 @@ def countp(data, cell):
     return counts
 
 
+def isol(data, cell):
+    """Isolinie1.pas:58: maximum count and its position, 3 degrees too high."""
+    counts = countp(data, cell)
+    best = 0, None, None
+    for i in range(1, 121):
+        for j in range(1, 31):
+            count = counts.get(((i - 1) * 3, (j - 1) * 3), 0)
+            if count >= best[0]:
+                best = count, i * 3, j * 3
+    return best
+
+
 def cospowi(data, smoothing, radius=60):
     """Plotten.pas:1153: {(x, y): density / mean density}, x to the right, y up."""
     vectors = [(cos(a * BO) * cos(f * BO), sin(a * BO) * cos(f * BO), sin(f * BO))

@@ -4,6 +4,8 @@ The tests called "wrong" record errors of Fabric8 that pyfabric does not repeat.
 They are explained in docs/fabric8_errors.en-US.md.
 """
 
+from pathlib import Path
+
 import fabric8_reference as fabric8
 import numpy as np
 import pytest
@@ -18,7 +20,13 @@ from pyfabric import (
     principal_axes,
     rose_sectors,
     unproject,
+    read_directions,
+    read_lines,
+    read_planes,
 )
+from pyfabric.density import contour_levels, count_maximum
+
+DATA = Path(__file__).parents[1] / "data"
 
 ROOT2 = np.sqrt(2)
 
@@ -196,3 +204,61 @@ def test_scalar_product_density():
         assert np.ptp(ratio) < 1e-6
         # Fabric8 finds the mean density by adding pixels, without the ones at the edge.
         assert ratio[0] == pytest.approx(1, abs=0.07)
+
+
+def test_contour_maximum_and_levels():
+    rng = np.random.default_rng(10)
+    same = 0
+    for _ in range(60):
+        n = int(rng.integers(20, 200))
+        data = cluster(rng, rng.uniform(5, 30), n, (0, 85))
+        cell = max(1, 100 / n)
+        count, azimuth, inclination = fabric8.isol(data, cell)
+        maximum, position = count_maximum(lines(data))
+        assert maximum == pytest.approx(count * 100 / (n * cell))
+        # Fabric8 gives a position 3 degrees too high (error 17 of the report).
+        same += angle_between(position, Line((azimuth - 3) % 360, inclination - 3)) < 1e-4
+        expected = [np.exp(np.log(0.8 * maximum) / 4 * i) for i in range(5)]
+        np.testing.assert_allclose(contour_levels(maximum), expected)
+    # Error 20 of the report: rarely, Fabric8 misses one datum at one of the points.
+    assert same >= 59
+
+
+@pytest.mark.parametrize("name, read", [
+    ("foliation", read_planes), ("lineation", read_lines), ("fold", read_planes)])
+def test_example_files(name, read):
+    """The same file gives the same results in Fabric8 and in pyfabric."""
+    data = read(DATA / f"{name}.csv")
+    pairs = [(float(a), float(i)) for a, i in zip(data._azimuth, data._inclination)]
+    planes = read is read_planes
+    values, axes, cylindricity, aperture = fabric8.eigenwerte(pairs, planes)
+    ours = principal_axes(data)
+    np.testing.assert_allclose(ours.eigenvalues, values, atol=1e-5)
+    assert angle_between(ours.axes, Line.from_vector(axes)).max() < 0.1
+    assert round(ours.cylindricity) == cylindricity
+    assert round(ours.circular_aperture) == aperture
+    if name != "fold":  # the mean of a girdle is affected by the constant 1.14148
+        a, f, *expected = fabric8.algorithmus(pairs, planes)
+        mean = mean_orientation(data)
+        assert str(type(mean.mean)(round(float(mean.mean._azimuth)),
+                                   round(float(mean.mean._inclination)))) == f"{a:03d}/{f:02d}"
+        assert (mean.preferred_orientation, mean.concentration, mean.confidence_cone,
+                mean.spherical_aperture) == pytest.approx(tuple(expected))
+
+
+def test_example_fractures():
+    strikes = read_directions(DATA / "fractures.csv")[:40]
+    mean, rn, rp, skewness, kurtosis = fabric8.ausgabe6(strikes)
+    ours = circular_statistics(strikes)
+    assert (ours.mean, ours.normalized_resultant, ours.preferred_orientation, ours.skewness,
+            ours.kurtosis) == pytest.approx((mean, rn, rp, skewness, kurtosis))
+
+
+def test_exact_mean_without_scatter_or_with_many_data():
+    """The mean gets closer to the centre of the distribution with more data."""
+    assert angle_between(mean_orientation(Plane([120] * 50, [30] * 50)).mean,
+                         Plane(120, 30)) == pytest.approx(0, abs=1e-6)
+    rng = np.random.default_rng(11)
+    centre = Plane(120, 30)
+    many = Plane.from_vector(centre.vector + rng.normal(0, 0.14, (100_000, 3)))
+    assert angle_between(mean_orientation(many).mean, centre) < 0.15

@@ -119,7 +119,7 @@ The original program (`Fabric8.exe`) was not run. Before citing one of these err
 - **Solution:** the density is always calculated in multiples of an even distribution, for any number of data.
 
 ### 17. Position of the maximum
-- **Error:** the position given is 3° too high in azimuth and 3° too high in inclination.
+- **Error:** the position given is 3° too high in azimuth and 3° too high in inclination. In addition, the centre of the net (vertical) is left out of the search.
 - **Solution:** the position of the point with the highest density itself is given.
 
 ### 18. User-defined levels
@@ -131,7 +131,7 @@ The original program (`Fabric8.exe`) was not run. Before citing one of these err
 - **Solution:** the colours and the legend use the same levels.
 
 ### 20. Points missed in the count
-- **Error:** the search for grid points inside the counting cell sometimes misses a point at its rim: 7 in about 106,000 points tested. The effect on the plot is negligible.
+- **Error:** the search for grid points inside the counting cell sometimes misses a point at its rim: 7 in about 106,000 points tested. The effect on the plot is negligible. In 2 of 600 data sets tested, it changed the position of the maximum, or its value by one measurement.
 - **Solution:** the distance to every measurement is calculated at every point.
 
 ## Differences that are not errors
@@ -139,9 +139,9 @@ The original program (`Fabric8.exe`) was not run. Before citing one of these err
 Choices of Fabric8 that pyfabric changed:
 
 - **Rounding:** Fabric8 rounds azimuth and dip to whole degrees; pyfabric does not round in calculations.
-- **Contour grid:** Fabric8 counts at points every 3° and interpolates; pyfabric uses a fine grid.
-- **Scalar product levels:** Fabric8 uses the maximum found with the counting cell; pyfabric uses the maximum of the method itself.
-- **User-defined levels:** in pyfabric, they are always multiples of an even distribution.
+- **Contour grid:** Fabric8 draws the lines by interpolating points every 3°; pyfabric uses a fine grid. The maximum, its position and the levels are calculated at the same points as in Fabric8, and they match.
+- **Scalar product:** Fabric8 finds the mean density by adding the pixels of the plot; pyfabric uses the exact value. The difference is a small constant factor.
+- **User-defined levels:** in Fabric8, they are the percentage of data inside the counting cell or, for the scalar product, the plain sum. In pyfabric, they are always multiples of an even distribution. With a cell of 1%, the numbers are the same; with another size, divide the percentage by the size of the cell.
 
 ## Errors in the Fabric8 help
 

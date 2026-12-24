@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Circle
 
-from .density import Contours, cell_angle, contour_levels, density_grid
+from .density import Contours, cell_angle, contour_levels, count_maximum, density_grid
 from .orientation import Line, Plane
 from .projection import (
     _check_hemisphere,
@@ -193,7 +193,8 @@ class Stereonet:
 
         method, cell, smoothing: see pyfabric.density.density.
         levels: increasing densities. The default is five levels on a
-            logarithmic scale, from 1 to 80% of the maximum.
+            logarithmic scale, from 1 to 80% of the maximum found by counting,
+            for both methods, as in Fabric8.
         style: "lines", "steps" (one colour between two levels) or "floating"
             (continuous colours, above the first level).
         cmap: Matplotlib colour map, such as "Greys".
@@ -205,8 +206,11 @@ class Stereonet:
         if style not in ("lines", "steps", "floating"):
             raise ValueError(f'style must be "lines", "steps" or "floating", got {style!r}')
         along, values, maximum, position = density_grid(data, method, cell, smoothing)
+        counted = count_maximum(data, cell)
+        if method == "count":
+            maximum, position = counted
         if levels is None:
-            levels = contour_levels(maximum)
+            levels = contour_levels(counted[0])
         else:
             levels = np.atleast_1d(np.asarray(levels, dtype=float))
             if levels.ndim != 1 or not np.all(np.diff(levels, prepend=0) > 0):

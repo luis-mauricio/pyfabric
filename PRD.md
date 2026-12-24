@@ -16,6 +16,7 @@ Criar um conjunto de código Python aberto e gratuito, distribuído pelo GitHub,
 2. Todo método tem referência científica e testes.
 3. O cálculo é independente da interface.
 4. Os métodos e padrões são os do Fabric8. Antes de cada sprint, o código e a ajuda originais são consultados. Diferenças só entram para corrigir erros ou com aprovação explícita, e ficam registradas neste PRD.
+5. Com os mesmos dados, os valores do pyfabric coincidem com os do Fabric8, exceto por arredondamento ou por erros do Fabric8 (listados em `docs/fabric8_errors.pt-BR.md`). Testes automáticos verificam isso.
 
 **Método de trabalho em cada sprint**
 
@@ -178,7 +179,8 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - **Média:** critério correto de 90° (√2) para inverter vetores, repetido até estabilizar, sem depender da ordem dos dados.
 - **Valores sem sentido estatístico:** aparecem como "não definido".
 - **Contornos:** contagem por calota (padrão) ou produto escalar, em uma malha fina, em linhas, faixas ou gradiente. Só em igual-área e hemisfério inferior, como no Fabric8.
-- **Níveis:** cinco, em escala logarítmica, de 1× até 80% do máximo do próprio método, ou definidos pelo usuário. Sempre em múltiplos da distribuição uniforme.
+- **Níveis:** cinco, em escala logarítmica, de 1× até 80% do máximo da contagem nos pontos de 3° do Fabric8, para os dois métodos, ou definidos pelo usuário. Sempre em múltiplos da distribuição uniforme.
+- **Máximo dos contornos:** calculado nos mesmos pontos do Fabric8, para que os valores coincidam (regra 5). A malha fina serve só para o desenho.
 - **Roseta:** raio proporcional à contagem. Um intervalo que não divide o círculo exatamente gera erro.
 - **Erros do Fabric8:** não são reproduzidos. A lista completa, com as soluções, está em [`docs/fabric8_errors.pt-BR.md`](docs/fabric8_errors.pt-BR.md).
 
