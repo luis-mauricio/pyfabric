@@ -46,14 +46,15 @@ Criar um conjunto de código Python aberto e gratuito, distribuído pelo GitHub,
 | **1** | Base: leitura de dados, planos e linhas, ângulos, interseções e rotações | Concluída |
 | **2** | Estereograma: projeções, polos, círculos máximos e mínimos | Concluída |
 | **2B** | Complementos do Fabric8: pitch, gon, platina universal, outras projeções e hemisfério superior | Concluída |
+| **2C** | Recursos encontrados na leitura completa das telas: gravação, colunas, pares e círculos mínimos | Concluída |
 | **3** | Estatística de orientação, roseta e contornos de densidade | Preliminar |
 | **4** | Autovalores: Woodcock, Vollmer, R%-G%, significância e Clodat | Planejada |
 | **5** | Falhas: estrias, Hoeppener, diedros, fator de forma e Mohr | Planejada |
 | **6** | Dobras: Fourier, T'α/α e isógonas | Planejada |
 | **7** | Strain: Rf/φ, Fry, Panozzo, Wellman, Flinn/Hsü, Talbot e cisalhamento | Planejada |
-| **8** | Mapa estrutural e reconstrução de dados a partir de imagem | Planejada |
+| **8** | Mapa estrutural, reconstrução de dados a partir de imagem e imagem no fundo do estereograma | Planejada |
 | **9** | Validação final, documentação e exemplos | Planejada |
-| **10** | Interface gráfica | Planejada |
+| **10** | Interface gráfica, com clique no estereograma para ver a medida e traçar o círculo máximo | Planejada |
 
 Cada sprint inclui os testes dos seus próprios métodos. A Sprint 9 é uma revisão geral, não o primeiro momento de validação.
 
@@ -150,6 +151,26 @@ pyfabric/
 
 **Validação pendente:** a conversão da platina universal reproduz o código do Fabric8, mas ainda não foi comparada com um exemplo publicado.
 
+### Sprint 2C: Leitura completa das telas
+
+As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e mínimos, redes e Excel) foram lidas depois da Sprint 2B. Ficaram fora da leitura a aparência, as rotinas repetidas e a impressão. A leitura mostrou o que faltava:
+
+- [x] **2C.1** Salvar medidas e resultados em CSV e Excel (`write_data`)
+- [x] **2C.2** Ler linhas em direção, caimento e lado (`030/25S`) e tabelas com o lado em coluna separada
+- [x] **2C.3** Escolher as colunas, o cabeçalho e o intervalo de linhas da tabela
+- [x] **2C.4** Ler duas medidas por linha da tabela (`read_pairs`)
+- [x] **2C.5** Juntar vários arquivos em um só conjunto
+- [x] **2C.6** Desenhar vários círculos mínimos de uma vez, com preenchimento, e lê-los de arquivo
+- [x] **2C.7** Escrever os graus em volta da rede e destacar o equador
+
+**Decisões**
+
+- Um arquivo existente só é substituído com `overwrite=True`.
+- Os valores são salvos com até 6 casas decimais.
+- Planilhas sem cabeçalho são aceitas só em Excel. Em CSV, sem os nomes das colunas não é possível perceber uma vírgula decimal ambígua.
+- Clique no estereograma: Sprint 10. Imagem no fundo: Sprint 8.
+- Relatório em Word (RTF), impressão e calibração de plotter: fora.
+
 ### Sprint 3: Estatística, roseta e contornos (tarefas preliminares)
 
 **Decisões**
@@ -160,6 +181,7 @@ pyfabric/
 
 **Tarefas**
 
+- [ ] **3.0** Ler as telas de estatística, roseta e contornos, e a da rede de contagem (`Unit75.pas`), e apresentar o resumo
 - [ ] **3.1** Calcular orientação média, concentração e cone de confiança
 - [ ] **3.2** Calcular autovalores, eixos principais e orientação de guirlandas (eixo de dobra)
 - [ ] **3.3** Calcular estatística circular (média e dispersão de direções em 2D)
@@ -192,6 +214,16 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 | Rotação e linha a partir do pitch | 0,7°; até 2,6° em linhas com caimento acima de 87° | O Fabric8 trata essas linhas como verticais |
 | Plano de simetria | **90° em parte dos casos** | Constante `1.14148` no lugar de √2 |
 
+| Projeções, círculos máximos e mínimos e rede inclinada | Nenhuma (arredondamento numérico) | |
+| Direção e lado N/S para sentido de mergulho ou caimento | Nenhuma na digitação e no Excel | O Fabric8 erra ao converter arquivos (abaixo) |
+
+**Erros do Fabric8 que o pyfabric não reproduz**
+
+- Ao abrir arquivos, mergulho 90 vira 89, 0 vira 1 e sentido 0 vira 1, sem aviso (`Dateien.pas:239`). Em arquivos de pares, a primeira medida acima de 87 vira 85 (`Dateien.pas:138`).
+- Ao converter um arquivo com direção acima de 180, o plano mergulha para o lado oposto (`Unit5.pas:664`).
+- Um plano que mergulha exatamente para leste, convertido para direção e de volta, passa a mergulhar para oeste (`Unit5.pas:638`).
+- Um clique na borda da projeção igual-área mostra caimento 90, e não 0 (`Unit12.pas:3039`).
+
 **Correção do plano de simetria:** no Fabric8, quando os polos (para baixo) formam de 90° a 110,4°, o resultado bissecta o ângulo obtuso, e não o agudo. Exemplo: para `090/50` e `270/50`, a rotina dá um plano horizontal; o pyfabric dá um vertical. Com √2, os dois coincidem.
 
 **Acrescentado, não existe no Fabric8**
@@ -215,6 +247,12 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 | Rede com o eixo N-S inclinado | Incluído na Sprint 2B |
 | Ângulos em 400 gon | Incluído na Sprint 2B |
 | Medidas de platina universal | Incluído na Sprint 2B |
+| Gravação de dados e resultados | Incluído na Sprint 2C |
+| Escolha de colunas e linhas, pares e vários arquivos | Incluído na Sprint 2C |
+| Vários círculos mínimos com preenchimento, graus em volta da rede e equador | Incluído na Sprint 2C |
+| Clique no estereograma | Sprint 10 |
+| Imagem no fundo do estereograma | Sprint 8 |
+| Relatório em RTF, impressão e calibração de plotter | Fora, aprovado |
 | Exportação em DXF e HPGL | Fora, aprovado |
 | Arquivos `.LIN`, `.PLA`, `.SLI` etc. | Fora, aprovado (Sprint 1) |
 

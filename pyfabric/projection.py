@@ -80,6 +80,23 @@ def great_circle(plane, points=181):
     return np.cos(t) * strike + np.sin(t) * down_dip
 
 
+def small_circle_area(axis, angle):
+    """Outlines of the area inside a small circle, as a list of closed curves."""
+    curves = small_circle(axis, angle)
+    if len(curves) == 1:
+        return curves
+    areas = []
+    for curve, trend in zip(curves, (float(axis.trend), float(axis.trend) + 180)):
+        # Close the curve along the edge of the stereonet, past the axis.
+        last, first = (
+            (np.degrees(np.arctan2(v[1], v[0])) - trend + 180) % 360 - 180
+            for v in (curve[-1], curve[0])
+        )
+        edge = Line((trend + np.linspace(last, first, 181)) % 360, 0).vector
+        areas.append(np.concatenate([curve, edge]))
+    return areas
+
+
 def small_circle(axis, angle, points=361):
     """Vectors along a cone around a single axis, as a list of curves.
 

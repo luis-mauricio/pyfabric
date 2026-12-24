@@ -1,4 +1,4 @@
-"""Read planes and lines from CSV and Excel files."""
+"""Read and save planes and lines in CSV and Excel files."""
 
 import csv
 import io
@@ -7,6 +7,7 @@ import unicodedata
 import warnings
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from .notation import parse_line, parse_number, parse_plane, to_degrees
@@ -19,8 +20,12 @@ _ALIASES = {
     "strike": {"strike", "direcao"},
     "trend": {"trend", "sentidodecaimento", "sentidocaimento"},
     "plunge": {"plunge", "caimento"},
-    "text": {"orientation", "attitude", "plane", "line", "atitude", "orientacao", "plano", "linha"},
+    "side": {"side", "dipside", "lado", "ladodomergulho", "ladodocaimento"},
+    "pitch": {"pitch", "rake", "obliquidade"},
+    "angle": {"angle", "angulo"},
+    "orientation": {"orientation", "attitude", "atitude", "orientacao"},
 }
+_TEXT = {Plane: {"plane", "plano"}, Line: {"line", "linha"}}
 
 
 class DataError(ValueError):
@@ -39,52 +44,170 @@ def _simplify(name):
     return "".join(c for c in text.lower() if c.isalnum())
 
 
-def _read_csv(path):
+def _read_csv(path, header):
     raw = path.read_bytes()
     try:
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError:
         text = raw.decode("cp1252")
-    header = text.split("\n", 1)[0]
-    separator = next((s for s in (";", "\t") if s in header), ",")
-    rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=separator))
-    if not rows:
+    lines = text.splitlines()
+    if not lines:
         raise ValueError(f"{path.name} is empty")
-    names, body, problems = rows[0], [], {}
-    for number, row in enumerate(rows[1:], start=2):
-        if any(cell.strip() for cell in row[len(names):]):
+    names = lines[header - 1] if header <= len(lines) else ""
+    separator = next((s for s in (";", "\t") if s in names), ",")
+    return list(csv.reader(io.StringIO(text, newline=""), delimiter=separator)), separator
+
+
+def _read(path, sheet, header, rows):
+    """Column names, {row: cells} and {row: message} for rows with extra values.
+
+    Rows have the same numbers as in a spreadsheet.
+    """
+    separator, problems = None, {}
+    if path.suffix.lower() in (".xlsx", ".xlsm"):
+        table = pd.read_excel(path, sheet_name=sheet, header=None, dtype=str)
+        cells = [[None if pd.isna(c) else c for c in row] for row in table.to_numpy(dtype=object)]
+    elif path.suffix.lower() in (".csv", ".txt", ".tsv"):
+        if header is None:
+            raise ValueError("header=None works only with Excel files; add a header row to the CSV")
+        cells, separator = _read_csv(path, header)
+    else:
+        raise ValueError(f"unsupported file type: {path.name} (use .csv or .xlsx)")
+    if header is not None and header > len(cells):
+        raise ValueError(f"{path.name} has no row {header}")
+    width = max(map(len, cells), default=0) if separator is None else len(cells[header - 1])
+    names = [None] * width if header is None else cells[header - 1]
+    first, last = rows or ((header or 0) + 1, len(cells))
+    body = {}
+    for number, row in enumerate(cells[first - 1 : last], start=first):
+        if separator and any(cell.strip() for cell in row[width:]):
             # Typical cause: 120,5,30,5 in a file that separates columns with commas.
-            problems[number] = f"{len(row)} values for {len(names)} columns" + (
+            problems[number] = f"{len(row)} values for {width} columns" + (
                 "; if the comma is also the decimal separator, separate the columns with ;"
                 if separator == "," else ""
             )
-        cells = [cell if cell.strip() else None for cell in row[: len(names)]]
-        body.append(cells + [None] * (len(names) - len(cells)))
-    return pd.DataFrame(body, columns=names, dtype=object), problems
+        row = [cell if cell and cell.strip() else None for cell in row[:width]]
+        if any(row) or number in problems:
+            body[number] = row + [None] * (width - len(row))
+    return names, body, problems
 
 
-def _read(path, sheet):
-    """Table of text, and a dictionary {row: message} of rows with extra values."""
-    path, problems = Path(path), {}
-    if path.suffix.lower() in (".xlsx", ".xlsm"):
-        table = pd.read_excel(path, sheet_name=sheet, dtype=str)
-    elif path.suffix.lower() in (".csv", ".txt", ".tsv"):
-        table, problems = _read_csv(path)
-    else:
-        raise ValueError(f"unsupported file type: {path.name} (use .csv or .xlsx)")
-    table.index = range(2, len(table) + 2)  # row numbers as shown in a spreadsheet
-    return table.dropna(how="all"), problems
+def _letters(index):
+    text = ""
+    while index >= 0:
+        text, index = chr(65 + index % 26) + text, index // 26 - 1
+    return text
 
 
-def _find_columns(table):
+def _locate(names, wanted):
+    """Position of a column given by its name or by its spreadsheet letter."""
+    for same in (lambda n: n == wanted, lambda n: _simplify(n) == _simplify(wanted)):
+        found = [i for i, name in enumerate(names) if name is not None and same(name)]
+        if len(found) > 1:
+            raise ValueError(f"more than one column is named {wanted!r}; use its letter")
+        if found:
+            return found[0]
+    letters = [_letters(i) for i in range(len(names))]
+    if str(wanted).upper() in letters:
+        return letters.index(str(wanted).upper())
+    raise ValueError(f"there is no column {wanted!r}")
+
+
+def _find_columns(names, kind, suffix, columns):
+    """Position of each known column. suffix: "", "1" or "2"."""
     found = {}
-    for column in table.columns:
-        for key, names in _ALIASES.items():
-            if _simplify(column) in names:
+    if columns is not None:
+        for key, wanted in columns.items():
+            if key in ([f"{k}_{suffix}" for k in _ALIASES] if suffix else _ALIASES):
+                found[key.removesuffix(f"_{suffix}")] = _locate(names, wanted)
+        return found
+    for i, name in enumerate(names):
+        for key, aliases in _ALIASES.items():
+            if key == "orientation":
+                aliases = aliases | _TEXT.get(kind, set())
+            if name is not None and _simplify(name) in {alias + suffix for alias in aliases}:
                 if key in found:
-                    raise ValueError(f"two columns for {key}: {found[key]!r} and {column!r}")
-                found[key] = column
+                    raise ValueError(f"two columns for {key}: {names[found[key]]!r} and {name!r}")
+                found[key] = i
     return found
+
+
+def _plane_parser(found, unit, right_hand_rule):
+    def number(text):
+        return to_degrees(parse_number(text), unit)
+
+    def from_strike(strike, dip, side=""):
+        if right_hand_rule:
+            return Plane.from_strike(number(strike), number(dip))
+        if side or dip.strip()[-1].isalpha() or strike.strip()[0].isalpha():
+            return parse_plane(f"{strike}/{dip}{side}", unit)
+        if number(dip) in (0, 90):  # both sides give the same plane
+            return Plane.from_strike(number(strike), number(dip))
+        raise ValueError(
+            f"strike {strike} and dip {dip} fit two planes: add the side of the dip "
+            "(30SE) or use right_hand_rule=True"
+        )
+
+    if "dip_direction" in found and "dip" in found:
+        return ("dip_direction", "dip"), lambda a, b: Plane(number(a), number(b))
+    if "strike" in found and "dip" in found:
+        if "side" not in found:
+            return ("strike", "dip"), from_strike
+        if right_hand_rule:
+            raise ValueError("right_hand_rule=True cannot be used with a column for the side")
+        return ("strike", "dip", "side"), from_strike
+    if "orientation" in found:
+        return ("orientation",), lambda text: parse_plane(text, unit)
+    return None, "dip_direction and dip, strike and dip, or orientation"
+
+
+def _line_parser(found, unit, right_hand_rule):
+    def number(text):
+        return to_degrees(parse_number(text), unit)
+
+    def from_strike(strike, plunge, side=""):
+        if not side and not plunge.strip()[-1].isalpha():
+            if number(plunge) != 90:
+                raise ValueError(f"missing the side of the plunge for strike {strike}")
+            return Line(0, 90)
+        return parse_line(f"{strike}/{plunge}{side}", unit)
+
+    # In a file that also has planes, the strike and the side belong to them.
+    planes = "dip" in found
+    if "trend" in found and "plunge" in found:
+        if "side" in found and not planes:
+            raise ValueError("a trend already has a direction: with a side, name the column strike")
+        return ("trend", "plunge"), lambda a, b: Line(number(a), number(b))
+    if "strike" in found and "plunge" in found and not planes:
+        keys = ("strike", "plunge", "side") if "side" in found else ("strike", "plunge")
+        return keys, from_strike
+    if "orientation" in found:
+        return ("orientation",), lambda text: parse_line(text, unit)
+    return None, "trend and plunge, strike, plunge and side, or orientation"
+
+
+def _number_parser(key, maximum, zero):
+    def parse(text, unit):
+        value = to_degrees(parse_number(text), unit)
+        if not 0 <= value <= maximum or (value == 0 and not zero):
+            limits = f"between 0 and {maximum}" if zero else f"greater than 0 and at most {maximum}"
+            raise ValueError(f"{key} must be {limits}, got {value:g}")
+        return value
+
+    def choose(found, unit, right_hand_rule):
+        if key in found:
+            return (key,), lambda text: parse(text, unit)
+        return None, key
+
+    return choose
+
+
+_PARSERS = {
+    Plane: _plane_parser,
+    Line: _line_parser,
+    "pitch": _number_parser("pitch", 180, zero=True),
+    "angle": _number_parser("angle", 90, zero=False),
+}
 
 
 def _warn_mixed_decimals(name, decimals):
@@ -97,110 +220,231 @@ def _warn_mixed_decimals(name, decimals):
         warnings.warn(
             f"{name} uses both the point and the comma as decimal separator. All values "
             f'were read as decimals; check the rows that use "{fewer}": {rows}',
-            stacklevel=4,
+            stacklevel=5,
         )
 
 
-def _load(path, sheet, on_error, choose_parser):
+def _check_options(parts, columns, header, rows, on_error):
     if on_error not in ("raise", "skip"):
         raise ValueError('on_error must be "raise" or "skip"')
-    table, too_long = _read(path, sheet)
-    columns, parse = choose_parser(_find_columns(table), list(table.columns))
+    if header is not None and header < 1:
+        raise ValueError("header is a row number, starting at 1, or None")
+    if rows is not None:
+        if len(rows) != 2 or not 1 <= rows[0] <= rows[1]:
+            raise ValueError("rows must be the first and the last row, such as (5, 40)")
+        if header is not None and rows[0] <= header:
+            raise ValueError(
+                f"rows must start after the header (row {header}); "
+                "if an Excel file has no header, use header=None"
+            )
+    if header is None and columns is None:
+        raise ValueError('without a header, give the columns: {"dip_direction": "A", "dip": "B"}')
+    if columns is not None:
+        valid = [f"{key}_{suffix}" if suffix else key for _, suffix in parts for key in _ALIASES]
+        for key in columns:
+            if key not in valid:
+                raise ValueError(f"unknown measurement {key!r} in columns; use one of {valid}")
+
+
+def _load_file(path, parts, columns, sheet, header, rows, right_hand_rule, unit, on_error):
+    path = Path(path)
+    names, body, too_long = _read(path, sheet, header, rows)
+    readers = []
+    for kind, suffix in parts:
+        found = _find_columns(names, kind, suffix, columns)
+        keys, parse = _PARSERS[kind](found, unit, right_hand_rule)
+        if keys is None:
+            expected = f"{parse}, with names that end in _{suffix}" if suffix else parse
+            raise ValueError(
+                f"columns not recognised in {path.name}: {names}. Use {expected}; "
+                "or choose them with columns"
+            )
+        readers.append(([(key, found[key]) for key in keys], parse))
     values, problems, decimals = [], [], {".": [], ",": []}
-    for row, cells in zip(table.index, table[columns].itertuples(index=False, name=None)):
+    for number, row in body.items():
         try:
-            if row in too_long:
-                raise ValueError(too_long[row])
-            if any(pd.isna(c) or not c.strip() for c in cells):
-                raise ValueError("missing value")
-            item = parse(*cells)
-            values.append((float(item._azimuth), float(item._inclination)))
-            for separator, rows in decimals.items():
-                if re.search(rf"\d{re.escape(separator)}\d", " ".join(cells)):
-                    rows.append(row)
+            if number in too_long:
+                raise ValueError(too_long[number])
+            items = []
+            for places, parse in readers:
+                if any(row[i] is None for key, i in places if key != "side"):
+                    raise ValueError("missing value")
+                items.append(parse(*(row[i] or "" for _, i in places)))
+            values.append(items)
+            text = " ".join(row[i] or "" for places, _ in readers for _, i in places)
+            for separator, numbers in decimals.items():
+                if re.search(rf"\d{re.escape(separator)}\d", text):
+                    numbers.append(number)
         except ValueError as error:
-            problems.append((row, str(error)))
-    name = Path(path).name
+            problems.append((number, str(error)))
     if problems:
-        error = DataError(name, problems)
+        error = DataError(path.name, problems)
         if on_error == "raise":
             raise error
-        warnings.warn(f"skipped {error}", stacklevel=3)
+        warnings.warn(f"skipped {error}", stacklevel=4)
     if not values:
-        raise ValueError(f"no measurements in {name}")
-    _warn_mixed_decimals(name, decimals)
-    return zip(*values)
+        raise ValueError(f"no measurements in {path.name}")
+    _warn_mixed_decimals(path.name, decimals)
+    return values
 
 
-def read_planes(path, *, sheet=0, right_hand_rule=False, unit="deg", on_error="raise"):
-    """Read planes from a CSV or Excel file with one header row.
+def _load(path, parts, *, columns, header, rows, on_error, **options):
+    """Measurements of each part, from one file or from a list of files."""
+    _check_options(parts, columns, header, rows, on_error)
+    paths = [path] if isinstance(path, (str, Path)) else list(path)
+    if not paths:
+        raise ValueError("no files to read")
+    values = []
+    for one in paths:
+        values += _load_file(
+            one, parts, columns=columns, header=header, rows=rows, on_error=on_error, **options
+        )
+    results = []
+    for (kind, _), items in zip(parts, zip(*values)):
+        if kind in (Plane, Line):
+            results.append(kind(*zip(*((float(i._azimuth), float(i._inclination)) for i in items))))
+        else:
+            results.append(np.array(items, dtype=float))
+    return results
+
+
+def read_planes(
+    path, *, columns=None, sheet=0, header=1, rows=None, right_hand_rule=False, unit="deg",
+    on_error="raise",
+):
+    """Read planes from a CSV or Excel file, or from a list of files.
 
     Accepted columns:
     - dip_direction and dip
-    - strike and dip, where the dip has a side ("30SE") or right_hand_rule=True
+    - strike and dip, where the dip has a side ("30SE"), or there is a column
+      called side ("SE" or "S"), or right_hand_rule=True
     - orientation, with text such as "120/30" or "N30E/30SE"
 
-    Decimals can use a point or a comma. If they use a comma, separate the
-    columns of a CSV file with ";". A file that uses both gives a warning.
-
+    columns: for other names, which column has each measurement, by name or by
+        spreadsheet letter: {"dip_direction": "Azimuth", "dip": "D"}.
+    sheet: name or position of the Excel sheet (0 is the first).
+    header: number of the row with the column names, or None if an Excel file
+        does not have one.
+    rows: first and last row to read, such as (5, 40).
     unit: "deg" or "gon" (400 in a full circle).
     on_error="raise" stops and lists every invalid row; "skip" ignores those
     rows and shows a warning.
+
+    Decimals can use a point or a comma. If they use a comma, separate the
+    columns of a CSV file with ";". A file that uses both gives a warning.
     """
-
-    def number(text):
-        return to_degrees(parse_number(text), unit)
-
-    def from_strike(strike, dip):
-        has_side = dip.strip()[-1].isalpha()
-        if right_hand_rule:
-            return Plane.from_strike(number(strike), number(dip))
-        if has_side or strike.strip()[0].isalpha():
-            return parse_plane(f"{strike}/{dip}", unit)
-        if number(dip) in (0, 90):  # both sides give the same plane
-            return Plane.from_strike(number(strike), number(dip))
-        raise ValueError(
-            f"strike {strike} and dip {dip} fit two planes: add the side of the dip "
-            "(30SE) or use right_hand_rule=True"
-        )
-
-    def choose(found, names):
-        if "dip_direction" in found and "dip" in found:
-            return [found["dip_direction"], found["dip"]], (
-                lambda a, b: Plane(number(a), number(b))
-            )
-        if "strike" in found and "dip" in found:
-            return [found["strike"], found["dip"]], from_strike
-        if "text" in found:
-            return [found["text"]], lambda text: parse_plane(text, unit)
-        raise ValueError(
-            f"columns not recognised: {names}. Use dip_direction and dip, strike and dip, "
-            "or orientation"
-        )
-
-    return Plane(*map(list, _load(path, sheet, on_error, choose)))
+    return _load(
+        path, [(Plane, "")], columns=columns, sheet=sheet, header=header, rows=rows,
+        right_hand_rule=right_hand_rule, unit=unit, on_error=on_error,
+    )[0]
 
 
-def read_lines(path, *, sheet=0, unit="deg", on_error="raise"):
-    """Read lines from a CSV or Excel file with one header row.
+def read_lines(
+    path, *, columns=None, sheet=0, header=1, rows=None, unit="deg", on_error="raise"
+):
+    """Read lines from a CSV or Excel file, or from a list of files.
 
-    Accepted columns: trend and plunge, or orientation with text such as
-    "210/25" or "S30W/25". See read_planes for decimals, unit
-    and on_error.
+    Accepted columns:
+    - trend and plunge
+    - strike, plunge and side ("S" or "SW")
+    - orientation, with text such as "210/25", "S30W/25" or "030/25S"
+
+    See read_planes for the other options.
     """
+    return _load(
+        path, [(Line, "")], columns=columns, sheet=sheet, header=header, rows=rows,
+        right_hand_rule=False, unit=unit, on_error=on_error,
+    )[0]
 
-    def number(text):
-        return to_degrees(parse_number(text), unit)
 
-    def choose(found, names):
-        if "trend" in found and "plunge" in found:
-            return [found["trend"], found["plunge"]], (
-                lambda a, b: Line(number(a), number(b))
-            )
-        if "text" in found:
-            return [found["text"]], lambda text: parse_line(text, unit)
-        raise ValueError(
-            f"columns not recognised: {names}. Use trend and plunge, or orientation"
-        )
+_PAIRS = {
+    "planes": [(Plane, "1"), (Plane, "2")],
+    "lines": [(Line, "1"), (Line, "2")],
+    "plane_line": [(Plane, ""), (Line, "")],
+    "plane_pitch": [(Plane, ""), ("pitch", "")],
+}
 
-    return Line(*map(list, _load(path, sheet, on_error, choose)))
+
+def read_pairs(
+    path, kind, *, columns=None, sheet=0, header=1, rows=None, right_hand_rule=False,
+    unit="deg", on_error="raise",
+):
+    """Read two measurements from each row and return two data sets.
+
+    kind:
+    - "planes": two planes, in columns such as dip_direction_1, dip_1,
+      dip_direction_2 and dip_2
+    - "lines": two lines, such as trend_1, plunge_1, trend_2 and plunge_2
+    - "plane_line": a plane and a line, such as dip_direction, dip, trend and plunge
+    - "plane_pitch": a plane and a pitch, such as dip_direction, dip and pitch;
+      the second result is an array of numbers, for line_from_pitch
+
+    See read_planes for the other options.
+    """
+    if kind not in _PAIRS:
+        raise ValueError(f"kind must be one of {tuple(_PAIRS)}, got {kind!r}")
+    return tuple(_load(
+        path, _PAIRS[kind], columns=columns, sheet=sheet, header=header, rows=rows,
+        right_hand_rule=right_hand_rule, unit=unit, on_error=on_error,
+    ))
+
+
+def read_small_circles(
+    path, *, columns=None, sheet=0, header=1, rows=None, unit="deg", on_error="raise"
+):
+    """Read small circles: columns trend, plunge and angle (from the axis to the cone).
+
+    Returns the axes and the angles, for Stereonet.small_circle. See read_planes
+    for the other options.
+    """
+    return tuple(_load(
+        path, [(Line, ""), ("angle", "")], columns=columns, sheet=sheet, header=header,
+        rows=rows, right_hand_rule=False, unit=unit, on_error=on_error,
+    ))
+
+
+def write_data(path, *data, decimal=".", overwrite=False, **values):
+    """Save planes, lines and other results to a CSV or Excel file.
+
+    write_data("rotated.csv", planes)
+    write_data("results.xlsx", planes1, planes2, lines, angle=angles)
+
+    Each item fills columns such as dip_direction and dip, numbered if there is
+    more than one of the same kind. Named values become columns with that name.
+    Numbers are saved with up to 6 decimal places.
+
+    decimal: "." or ",". With a comma, the columns of a CSV file are separated
+        by ";", as spreadsheets in Portuguese expect.
+    overwrite: True replaces an existing file.
+    """
+    path = Path(path)
+    if path.suffix.lower() not in (".csv", ".xlsx"):
+        raise ValueError(f"unsupported file type: {path.name} (use .csv or .xlsx)")
+    if decimal not in (".", ","):
+        raise ValueError('decimal must be "." or ","')
+    if path.exists() and not overwrite:
+        raise FileExistsError(f"{path} already exists; use overwrite=True to replace it")
+    table = {}
+    kinds = [type(item) for item in data]
+    for i, item in enumerate(data):
+        if not isinstance(item, (Plane, Line)):
+            raise TypeError(f"expected a Plane or Line, got {type(item).__name__}")
+        number = f"_{kinds[: i + 1].count(kinds[i])}" if kinds.count(kinds[i]) > 1 else ""
+        names = ("dip_direction", "dip") if kinds[i] is Plane else ("trend", "plunge")
+        table[names[0] + number], table[names[1] + number] = item._azimuth, item._inclination
+    for name in values:
+        if name in table:
+            raise ValueError(f"two columns with the name {name!r}")
+    table = {name: np.asarray(column) for name, column in {**table, **values}.items()}
+    if not table:
+        raise ValueError("nothing to save")
+    lengths = {len(column) for column in table.values() if column.ndim}
+    if len(lengths) > 1:
+        raise ValueError(f"the columns have different lengths: {sorted(lengths)}")
+    size = lengths.pop() if lengths else 1
+    frame = pd.DataFrame({n: np.broadcast_to(c, size) for n, c in table.items()}).round(6)
+    if path.suffix.lower() == ".xlsx":
+        frame.to_excel(path, index=False)
+    else:
+        separator = ";" if decimal == "," else ","
+        frame.to_csv(path, index=False, sep=separator, decimal=decimal, encoding="utf-8-sig")

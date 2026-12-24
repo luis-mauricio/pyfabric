@@ -4,7 +4,7 @@
 
 Open Python code for structural geology data analysis, based on the methods of Fabric8.
 
-> **Work in progress.** Available now: reading data, angles, intersections, rotations and stereonets. Statistics, rose diagrams and density contours come next. See the [plan](PRD.md) (in Portuguese).
+> **Work in progress.** Available now: reading and saving data, angles, intersections, rotations and stereonets. Statistics, rose diagrams and density contours come next. See the [plan](PRD.md) (in Portuguese).
 
 ## Getting started
 

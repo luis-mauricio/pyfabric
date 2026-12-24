@@ -3,7 +3,17 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from pyfabric import DataError, read_lines, read_planes
+from pyfabric import (
+    DataError,
+    Line,
+    Plane,
+    angle_between,
+    read_lines,
+    read_pairs,
+    read_planes,
+    read_small_circles,
+    write_data,
+)
 
 DATA = Path(__file__).parents[1] / "data"
 
@@ -151,3 +161,153 @@ def test_same_result_with_point_or_comma(csv, recwarn):
     expected = text(read_planes(DATA / "foliation.csv"))
     assert text(read_planes(csv(content.replace(",", ";").replace(".", ",")))) == expected
     assert not recwarn
+
+
+@pytest.mark.parametrize(
+    "content", ["strike,dip,side\n30,30,S\n150,45,N\n", "strike;dip;side\n030;30;SE\n330;45;NE\n"]
+)
+def test_side_column(csv, content):
+    path = csv(content)
+    assert text(read_planes(path)) == ["120/30", "060/45"]
+    with pytest.raises(ValueError, match="right_hand_rule"):
+        read_planes(path, right_hand_rule=True)
+
+
+def test_missing_side(csv):
+    with pytest.raises(DataError) as error:
+        read_planes(csv("strike,dip,side\n30,30,S\n30,30,\n30,90,\n"))
+    assert [row for row, _ in error.value.problems] == [3]
+
+
+def test_lines_from_strike_and_side(csv):
+    path = csv("strike,plunge,side\n30,25,S\n30,25,N\n120,10,NW\n30,90,\n")
+    assert text(read_lines(path)) == ["210/25", "030/25", "300/10", "000/90"]
+    with pytest.raises(DataError, match="missing the side"):
+        read_lines(csv("strike,plunge\n30,25\n"))
+    with pytest.raises(ValueError, match="already has a direction"):
+        read_lines(csv("trend,plunge,side\n30,25,S\n"))
+
+
+def test_side_of_a_plane_is_not_used_for_the_line(csv):
+    path = csv("strike,dip,side,trend,plunge\n30,30,SE,40,5\n")
+    assert text(read_lines(path)) == ["040/05"]
+    assert [text(x) for x in read_pairs(path, "plane_line")] == [["120/30"], ["040/05"]]
+    with pytest.raises(ValueError, match="not recognised"):
+        read_lines(csv("strike,dip,side,plunge\n30,30,SE,5\n"))
+
+
+def test_choose_columns(csv):
+    path = csv("Site;Az;Inc\nA;120,5;30\nB;60;45\n")
+    for columns in ({"dip_direction": "Az", "dip": "inc"}, {"dip_direction": "b", "dip": "C"}):
+        assert text(read_planes(path, columns=columns)) == ["120.5/30", "060/45"]
+    with pytest.raises(ValueError, match="no column 'D'"):
+        read_planes(path, columns={"dip_direction": "B", "dip": "D"})
+    with pytest.raises(ValueError, match="unknown measurement"):
+        read_planes(path, columns={"azimuth": "Az"})
+
+
+def test_choose_rows_and_header(csv):
+    path = csv("Field book\ndip_direction,dip\n120,30\n60,45\n10,95\n")
+    assert text(read_planes(path, header=2, rows=(3, 4))) == ["120/30", "060/45"]
+    with pytest.raises(DataError) as error:
+        read_planes(path, header=2)
+    assert [row for row, _ in error.value.problems] == [5]
+    with pytest.raises(ValueError, match="after the header"):
+        read_planes(path, header=2, rows=(2, 4))
+    with pytest.raises(ValueError, match="only with Excel"):
+        read_planes(path, header=None, columns={"dip_direction": "A", "dip": "B"})
+
+
+def test_excel_without_header(tmp_path):
+    path = tmp_path / "data.xlsx"
+    table = [[None] * 3, ["x", 120, 30], ["x", 60.5, 45], ["x", 10, 95]]
+    pd.DataFrame(table).to_excel(path, header=False, index=False)
+    columns = {"dip_direction": "B", "dip": "C"}
+    assert text(read_planes(path, columns=columns, header=None, rows=(1, 3))) == [
+        "120/30", "060.5/45"
+    ]
+    with pytest.raises(DataError) as error:
+        read_planes(path, columns=columns, header=None)
+    assert [row for row, _ in error.value.problems] == [4]
+    with pytest.raises(ValueError, match="give the columns"):
+        read_planes(path, header=None)
+
+
+def test_several_files(csv, tmp_path):
+    first = csv("dip_direction,dip\n120,30\n")
+    second = tmp_path / "second.csv"
+    second.write_text("orientation\nN30W/45NE\n")
+    assert text(read_planes([first, second])) == ["120/30", "060/45"]
+    with pytest.raises(ValueError, match="no files"):
+        read_planes([])
+
+
+def test_pairs(csv):
+    path = csv("dip_direction_1,dip_1,dip_direction_2,dip_2\n120,30,270,60\n60,45,10,20\n")
+    first, second = read_pairs(path, "planes")
+    assert text(first) == ["120/30", "060/45"]
+    assert text(second) == ["270/60", "010/20"]
+    first, second = read_pairs(csv("line 1;line 2\n210/25;S30W/10\n"), "lines")
+    assert text(first) + text(second) == ["210/25", "210/10"]
+    planes, angles = read_pairs(csv("dip_direction,dip,pitch\n120,30,150\n"), "plane_pitch")
+    assert text(planes) == ["120/30"] and angles.tolist() == [150]
+
+
+def test_pair_errors(csv):
+    path = csv("dip_direction,dip,pitch\n120,30,150\n120,30,\n120,30,190\n")
+    with pytest.raises(DataError) as error:
+        read_pairs(path, "plane_pitch")
+    assert [row for row, _ in error.value.problems] == [3, 4]
+    with pytest.warns(UserWarning, match="skipped"):
+        planes, angles = read_pairs(path, "plane_pitch", on_error="skip")
+    assert len(planes) == len(angles) == 1  # the pairs stay together
+    with pytest.raises(ValueError, match="end in _1"):
+        read_pairs(path, "planes")
+    with pytest.raises(ValueError, match="kind"):
+        read_pairs(path, "plane")
+
+
+def test_pairs_with_chosen_columns(csv):
+    path = csv("a,b,c,d\n120,30,270,60\n")
+    columns = {"dip_direction_1": "a", "dip_1": "b", "dip_direction_2": "c", "dip_2": "d"}
+    first, second = read_pairs(path, "planes", columns=columns)
+    assert text(first) + text(second) == ["120/30", "270/60"]
+
+
+def test_read_small_circles(csv):
+    axes, angles = read_small_circles(csv("trend,plunge,angle\n40,20,15\n210,60,40\n"))
+    assert text(axes) == ["040/20", "210/60"] and angles.tolist() == [15, 40]
+    with pytest.raises(DataError, match="angle must be"):
+        read_small_circles(csv("trend,plunge,angle\n40,20,0\n40,20,95\n"))
+
+
+@pytest.mark.parametrize("name, decimal", [("a.csv", "."), ("a.csv", ","), ("a.xlsx", ".")])
+def test_write_and_read_again(tmp_path, name, decimal):
+    path = tmp_path / name
+    first, second = Plane([120.25, 60], [30, 45.123456]), Plane([270, 10], [60, 20])
+    angles = angle_between(first, second)
+    write_data(path, first, second, decimal=decimal, angle=angles)
+    for original, copy in zip((first, second), read_pairs(path, "planes")):
+        assert copy.vector == pytest.approx(original.vector, abs=1e-7)
+    header = pd.read_excel(path) if name.endswith("xlsx") else pd.read_csv(
+        path, sep=";" if decimal == "," else ",", decimal=decimal)
+    assert list(header) == ["dip_direction_1", "dip_1", "dip_direction_2", "dip_2", "angle"]
+    assert header["angle"].tolist() == pytest.approx(angles.tolist(), abs=1e-6)
+
+
+def test_write_errors(tmp_path):
+    path = tmp_path / "a.csv"
+    write_data(path, Line(210, 25))
+    with pytest.raises(FileExistsError):
+        write_data(path, Line(30, 5))
+    assert text(read_lines(path)) == ["210/25"]
+    write_data(path, Line(30, 5), overwrite=True)
+    assert text(read_lines(path)) == ["030/05"]
+    with pytest.raises(ValueError, match="different lengths"):
+        write_data(tmp_path / "b.csv", Line([1, 2], [3, 4]), Plane([1, 2, 3], [1, 2, 3]))
+    with pytest.raises(ValueError, match="nothing"):
+        write_data(tmp_path / "b.csv")
+    with pytest.raises(TypeError):
+        write_data(tmp_path / "b.csv", [1, 2])
+    with pytest.raises(ValueError, match="unsupported"):
+        write_data(tmp_path / "b.pla", Line(1, 2))

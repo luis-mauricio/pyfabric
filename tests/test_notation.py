@@ -30,13 +30,22 @@ def test_invalid_plane(text):
 
 
 @pytest.mark.parametrize(
-    "text, expected", [("210/25", "210/25"), ("S30W/25", "210/25"), ("N30W/5", "330/05")]
+    "text, expected",
+    [
+        ("210/25", "210/25"),
+        ("S30W/25", "210/25"),
+        ("N30W/5", "330/05"),
+        ("030/25S", "210/25"),
+        ("030/25/N", "030/25"),
+        ("N30E/25SW", "210/25"),
+        ("N-S/10S", "180/10"),
+    ],
 )
 def test_line(text, expected):
     assert str(parse_line(text)) == expected
 
 
-@pytest.mark.parametrize("text", ["210/25SE", "N-S/10", "210/91", ""])
+@pytest.mark.parametrize("text", ["210/25SE", "090/25S", "N-S/10", "210/91", ""])
 def test_invalid_line(text):
     with pytest.raises(ValueError):
         parse_line(text)

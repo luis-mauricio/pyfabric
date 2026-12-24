@@ -1,9 +1,16 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import pytest
+from matplotlib.path import Path
 
 from pyfabric import Line, Plane, Stereonet, angle_between, project, unproject
-from pyfabric.projection import PROJECTIONS, great_circle, project_vectors, small_circle
+from pyfabric.projection import (
+    PROJECTIONS,
+    great_circle,
+    project_vectors,
+    small_circle,
+    small_circle_area,
+)
 
 both = pytest.mark.parametrize("projection", PROJECTIONS)
 
@@ -155,3 +162,49 @@ def test_no_grid_by_default():
         Stereonet(grid=10, grid_tilt=100)
     with pytest.raises(ValueError):
         Stereonet(hemisphere="left")
+
+
+@pytest.mark.parametrize(
+    "trend, plunge, angle", [(40, 60, 20), (40, 10, 30), (0, 0, 90), (200, 5, 80), (0, 90, 90)]
+)
+def test_small_circle_area(trend, plunge, angle):
+    """Points drawn inside the area are the lines closer to the axis than the angle."""
+    axis = Line(trend, plunge)
+    areas = [Path(np.column_stack(project_vectors(a))) for a in small_circle_area(axis, angle)]
+    rng = np.random.default_rng(0)
+    for x, y in rng.uniform(-0.7, 0.7, (400, 2)):
+        distance = angle_between(unproject(x, y), axis)
+        if abs(distance - angle) > 0.5:
+            assert any(a.contains_point((x, y)) for a in areas) == (distance < angle)
+
+
+def test_several_small_circles():
+    net = Stereonet()
+    before = len(net.ax.patches)
+    axes = Line([40, 210], [20, 80])
+    net.small_circle(axes, [30, 5], label="Cones", fill="orange")
+    assert len(net.ax.patches) - before == 3  # the first cone has two parts
+    assert [t for t in net.ax.get_legend_handles_labels()[1]] == ["Cones (n = 2)"]
+    net.small_circle(axes, 10, fill=True)
+    for bad in ([10, 20, 30], [10]):
+        with pytest.raises(ValueError, match="one angle"):
+            net.small_circle(axes, bad)
+
+
+@pytest.mark.parametrize("direction, east", [("clockwise", "90"), ("counterclockwise", "270")])
+def test_degrees(direction, east):
+    net = Stereonet(degrees=direction)
+    numbers = {t.get_text(): t.get_position() for t in net.ax.texts}
+    assert numbers[east] == pytest.approx((1.08, 0))
+    assert len([n for n in numbers if n.isdigit()]) == 35
+    with pytest.raises(ValueError):
+        Stereonet(degrees="left")
+
+
+def test_equator():
+    net = Stereonet(grid=10, equator_color="red")
+    red = [line for line in net.ax.lines if line.get_color() == "red"]
+    assert len(red) == 1
+    assert np.allclose(red[0].get_ydata(), 0)
+    with pytest.raises(ValueError, match="grid"):
+        Stereonet(equator_color="red")

@@ -1,13 +1,14 @@
 """Original Fabric8 algorithms, used only to check pyfabric.
 
 Line-by-line ports of procedures in Kalkulat.pas (Abc, Rotieren, Rechnen,
-Algorithmus) and of the pitch code in Unit4.pas. They keep the behaviour of the
-original, including the rounding of every result to whole degrees.
+Algorithmus), of the pitch code in Unit4.pas, of the drawing code in Plotten.pas
+and NetzProj.pas, and of the strike conversions in the screens. Calculations keep
+the behaviour of the original, including the rounding to whole degrees.
 
 Copyright (c) 2017 arnewallbrecher, MIT License (see LICENSE).
 """
 
-from math import atan, cos, pi, sin, sqrt
+from math import atan, cos, pi, sin, sqrt, tan
 
 BO = pi / 180
 
@@ -138,3 +139,118 @@ def mean_plane(planes, limit=1.14148):
         sx, sy, sz = sx + x, sy + y, sz + z
     h = sqrt(sx * sx + sy * sy + sz * sz)
     return sx / h, sy / h, sz / h
+
+
+# Plotting: Koordinaten, Rotation, Grosskreis and Kleinkreis (Plotten.pas),
+# Drehen (NetzProj.pas). Positions are kept in units of the radius (x to the
+# right, y up) instead of whole pixels.
+
+
+def koordinaten(aa, ff, projection="equal_area", hemisphere="lower"):
+    if projection == "equal_area":
+        rr = sqrt(max(1 - cos(pi / 2 - ff), 0))
+    elif projection == "equal_angle":
+        rr = tan((pi / 2 - ff) / 2)
+    elif projection == "orthographic":
+        rr = cos(ff)
+    else:
+        rr = (pi - 2 * ff) / pi
+    side = 1 if hemisphere == "lower" else -1
+    return sin(aa) * rr * side, cos(aa) * rr * side
+
+
+def curve(az, f, da, df, end, step):
+    """Rotation (Plotten.pas): directions (azimuth, inclination) along a circle."""
+    x = (cos(az) * cos(f), sin(az) * cos(f), sin(f))
+    e1, e2, e3 = cos(da) * cos(df), sin(da) * cos(df), sin(df)
+    points = []
+    for j in range(0, end + step, step):
+        a, b, c = cos(j * BO), 1 - cos(j * BO), sin(j * BO)
+        d = (
+            (a + b * e1 * e1, b * e1 * e2 - c * e3, b * e1 * e3 + c * e2),
+            (b * e1 * e2 + c * e3, a + b * e2 * e2, b * e2 * e3 - c * e1),
+            (b * e1 * e3 - c * e2, b * e2 * e3 + c * e1, a + b * e3 * e3),
+        )
+        y = [sum(row[i] * x[i] for i in range(3)) for row in d]
+        ta = 0.0
+        if y[0] == 0:
+            ta = pi / 2 * (3 if y[1] < 0 else 1)
+        if y[2] < 0:
+            y = [-v for v in y]
+        if y[0] != 0:
+            ta = atan(y[1] / y[0])
+        if y[0] <= 0:
+            ta += pi
+        fi = 0 if y[2] > 0.99999 else pi / 2 - atan(y[2] / sqrt(1 - y[2] * y[2]))
+        points.append((ta, abs(pi / 2 - fi)))
+    return points
+
+
+def grosskreis(dip_direction, dip):
+    """Great circle, with the call of Unit85.pas."""
+    aa, ff = dip_direction * BO + pi, pi / 2 - dip * BO
+    return curve(aa + pi / 2, 0, aa, ff, 180, 5)
+
+
+def kleinkreis(trend, plunge, angle):
+    a, ff = trend * BO, plunge * BO
+    da, f = a, ff + angle * BO
+    if f > pi / 2:
+        f, a = pi - f, a + pi
+    return curve(a, f, da, ff, 360, 1)
+
+
+def net_point(rp, rd, tilt, hemisphere="lower"):
+    """Net (Unit37.pas:844, NetzProj.pas): direction at rp degrees from the axis.
+
+    rd is the angle of the great circle. Returns x to the right, y up and depth
+    of the unit vector, before the projection.
+    """
+    tilt = abs(tilt) if hemisphere == "lower" else -tilt
+    if tilt < 0:
+        tilt += 180
+    rp, rd, rot = rp * BO, rd * BO, -tilt * BO
+    x, y, z = cos(rp), -sin(rp) * cos(rd), -sin(rp) * sin(rd)
+    x, z = x * cos(rot) - z * sin(rot), x * sin(rot) + z * cos(rot)
+    if z > 0:
+        x, y, z = -x, -y, -z
+    return -y, x, -z
+
+
+# Strike, dip and N/S (Brunton compass).
+
+
+def plane_from_strike(strike, side):
+    """Typed data (Unit4.pas:1131, Unit7.pas:636, Unit10.pas:428)."""
+    if strike > 180:
+        strike -= 180
+    return (strike - 90) % 360 if side == "N" else strike + 90
+
+
+def plane_from_strike_excel(strike, side):
+    """Excel data (Unit64.pas:667)."""
+    if side == "N":
+        return (strike - 90) % 360 if strike <= 180 else (strike + 90) % 360
+    return strike + 90 if strike <= 180 else strike - 90
+
+
+def plane_from_strike_file(strike, side):
+    """Conversion of a file (Unit5.pas:664)."""
+    azimuth = strike - 90 if side == "N" else strike + 90
+    return azimuth + 360 if azimuth < 0 else azimuth - 360 if azimuth > 360 else azimuth
+
+
+def strike_from_plane_file(dip_direction):
+    """Conversion of a file (Unit5.pas:638)."""
+    return (dip_direction + 90) % 180, "S" if 90 < dip_direction < 270 else "N"
+
+
+def line_from_strike(strike, side):
+    """Typed data (Unit10.pas:428)."""
+    if side == "N":
+        if strike > 180:
+            strike -= 180
+        return strike + 180 if strike > 90 else strike
+    if strike < 90:
+        return strike + 180
+    return strike - 180 if strike > 270 else strike

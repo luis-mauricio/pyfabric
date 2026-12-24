@@ -4,7 +4,7 @@
 
 Código Python aberto para análise de dados de geologia estrutural, a partir dos métodos do Fabric8.
 
-> **Em desenvolvimento.** Já disponível: leitura de dados, ângulos, interseções, rotações e estereogramas. Estatística, rosetas e contornos de densidade vêm a seguir. Veja o [plano](PRD.md).
+> **Em desenvolvimento.** Já disponível: leitura e gravação de dados, ângulos, interseções, rotações e estereogramas. Estatística, rosetas e contornos de densidade vêm a seguir. Veja o [plano](PRD.md).
 
 ## Como usar
 

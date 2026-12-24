@@ -8,7 +8,7 @@ _COMPASS = {"N": 0, "NE": 45, "E": 90, "SE": 135, "S": 180, "SW": 225, "W": 270,
 _NUMBER = r"\d+(?:[.,]\d+)?"
 _BEARING = rf"[NS]\s*{_NUMBER}\s*[EW]|N-?S|E-?W|{_NUMBER}"
 _PATTERN = re.compile(
-    rf"\s*({_BEARING})\s*[/;\s]\s*({_NUMBER})\s*(NE|NW|SE|SW|N|S|E|W)?\s*"
+    rf"\s*({_BEARING})\s*[/;\s]\s*({_NUMBER})\s*(?:[/;]\s*)?(NE|NW|SE|SW|N|S|E|W)?\s*"
 )
 
 
@@ -51,11 +51,24 @@ def _split(text, unit):
     return azimuth, compass, to_degrees(parse_number(match[2]), unit), match[3]
 
 
+def _towards(directions, side):
+    """The direction that points to the given side, or None.
+
+    A side such as SE must be within 45 degrees of the direction. A single
+    letter is less specific: anything less than 90 degrees is accepted.
+    """
+    limit = 45 + 1e-9 if len(side) == 2 else 90 - 1e-9
+    for direction in directions:
+        if abs((direction - _COMPASS[side] + 180) % 360 - 180) <= limit:
+            return direction
+    return None
+
+
 def parse_plane(text, unit="deg"):
     """Plane from text.
 
     "120/30"     dip direction / dip
-    "N30E/30SE"  strike / dip and the side it dips to (also "030/30SE")
+    "N30E/30SE"  strike / dip and the side it dips to (also "030/30SE" or "030/30S")
 
     unit: "deg" or "gon" (400 in a full circle).
     """
@@ -66,20 +79,26 @@ def parse_plane(text, unit="deg"):
         if dip not in (0, 90):
             raise ValueError(f"missing the side of the dip, as in N30E/30SE: {text!r}")
         return Plane((azimuth + 90) % 360, dip)
-    # A side such as SE must be within 45 degrees of the dip direction. A single
-    # letter is less specific: anything less than 90 degrees is accepted.
-    limit = 45 + 1e-9 if len(side) == 2 else 90 - 1e-9
-    for direction in ((azimuth + 90) % 360, (azimuth - 90) % 360):
-        if abs((direction - _COMPASS[side] + 180) % 360 - 180) <= limit:
-            return Plane(direction, dip)
-    raise ValueError(f"a plane with this strike cannot dip to {side}: {text!r}")
+    direction = _towards(((azimuth + 90) % 360, (azimuth - 90) % 360), side)
+    if direction is None:
+        raise ValueError(f"a plane with this strike cannot dip to {side}: {text!r}")
+    return Plane(direction, dip)
 
 
 def parse_line(text, unit="deg"):
-    """Line from text: "210/25" or "S30W/25", trend / plunge."""
+    """Line from text.
+
+    "210/25"    trend / plunge (also "S30W/25")
+    "030/25S"   strike / plunge and the side it plunges to
+
+    unit: "deg" or "gon" (400 in a full circle).
+    """
     azimuth, _, plunge, side = _split(text, unit)
     if side is not None:
-        raise ValueError(f"a line has no dip side: {text!r}")
+        trend = _towards((azimuth, (azimuth + 180) % 360), side)
+        if trend is None:
+            raise ValueError(f"a line with this strike cannot plunge to {side}: {text!r}")
+        return Line(trend, plunge)
     if re.match(r"\s*(N-?S|E-?W)", str(text).upper()):
         raise ValueError(f"the trend needs one direction, such as 000 or 180: {text!r}")
     return Line(azimuth, plunge)
