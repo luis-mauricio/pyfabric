@@ -105,7 +105,6 @@ def test_unsupported_type(tmp_path):
     [
         "dip_direction,dip\n120.5,30.5\n",
         "dip_direction;dip\n120,5;30,5\n",
-        "dip_direction;dip\n120.5;30,5\n",  # both in the same file
         'dip_direction,dip\n"120,5","30,5"\n',
     ],
 )
@@ -137,3 +136,18 @@ def test_gon(csv):
     assert text(read_lines(csv("orientation\n300/10\n"), unit="gon")) == ["270/09"]
     with pytest.raises(DataError):
         read_planes(csv("dip_direction,dip\n350,50\n410,50\n"), unit="gon")
+
+
+def test_mixed_decimal_separators_give_a_warning(csv):
+    path = csv("dip_direction;dip\n120.5;30\n60,5;45\n10.5;20\n90;10\n")
+    with pytest.warns(UserWarning, match='use ",": 3$'):
+        assert text(read_planes(path)) == ["120.5/30", "060.5/45", "010.5/20", "090/10"]
+    with pytest.warns(UserWarning, match='use ",": 2$'):
+        assert text(read_planes(csv("dip_direction;dip\n120.5;30,5\n"))) == ["120.5/30.5"]
+
+
+def test_same_result_with_point_or_comma(csv, recwarn):
+    content = (DATA / "foliation.csv").read_text()
+    expected = text(read_planes(DATA / "foliation.csv"))
+    assert text(read_planes(csv(content.replace(",", ";").replace(".", ",")))) == expected
+    assert not recwarn

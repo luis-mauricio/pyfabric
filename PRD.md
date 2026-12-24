@@ -17,6 +17,13 @@ Criar um conjunto de código Python aberto e gratuito, distribuído pelo GitHub,
 3. O cálculo é independente da interface.
 4. Os métodos e padrões são os do Fabric8. Antes de cada sprint, o código e a ajuda originais são consultados. Diferenças só entram para corrigir erros ou com aprovação explícita, e ficam registradas neste PRD.
 
+**Método de trabalho em cada sprint**
+
+1. Ler por inteiro as rotinas de cálculo do Fabric8 e os trechos das telas que as chamam.
+2. Apresentar um resumo do que ele faz, com arquivo e linha, para aprovação.
+3. Programar sem transcrever.
+4. Comparar com o algoritmo original nos mesmos dados e explicar as diferenças.
+
 **Idiomas**
 
 - Código, nomes de funções e arquivos, mensagens de erro e commits: inglês.
@@ -25,7 +32,7 @@ Criar um conjunto de código Python aberto e gratuito, distribuído pelo GitHub,
 
 **Separadores numéricos**
 
-- Decimais: ponto ou vírgula, inclusive misturados no mesmo arquivo.
+- Decimais: ponto ou vírgula, com o mesmo resultado. Se o arquivo misturar os dois, os valores são lidos e um aviso indica as linhas a conferir.
 - CSV com vírgula decimal: as colunas devem ser separadas por `;`. Linhas ambíguas, como `120,5,30,5`, geram erro.
 - Milhares: não são aceitos em ângulos, que nunca passam de 400. Para coordenadas (Sprint 8), se houver ponto e vírgula, o último é o decimal; se o número for ambíguo, como `1.234`, o usuário deve informar o separador. O programa não adivinha.
 
@@ -168,18 +175,31 @@ Revisão feita após a Sprint 2, pela regra 4.
 
 - Notação sentido de mergulho/mergulho; também direção, mergulho e lado do mergulho (bússola Brunton).
 - Ângulos entre planos e entre linhas, interseção de planos e plano por duas linhas.
-- Rotação: mesmo sentido (horário, olhando no sentido do caimento). Em 1000 casos, diferença máxima de 0,65° em relação ao algoritmo original, que arredonda para graus inteiros.
+- Rotação: mesmo sentido (horário, olhando no sentido do caimento).
 - Projeções igual-área e igual-ângulo: mesmas fórmulas.
 - Círculos mínimos: mesmo ângulo, medido do eixo à superfície do cone.
 - Plano de simetria e conversão entre azimute e direção (Sprint 2B).
 - Leitura de Excel e número de medidas no gráfico.
+
+**Comparação numérica com os algoritmos originais** (`tests/test_against_fabric8.py`)
+
+As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para os testes. O programa original não foi executado.
+
+| Cálculo | Diferença máxima | Causa |
+|---|---|---|
+| Interseção, plano e normal por duas linhas | 0,7° | O Fabric8 arredonda para graus inteiros |
+| Ângulos e pitch | 1° | Arredondamento |
+| Rotação e linha a partir do pitch | 0,7°; até 2,6° em linhas com caimento acima de 87° | O Fabric8 trata essas linhas como verticais |
+| Plano de simetria | **90° em parte dos casos** | Constante `1.14148` no lugar de √2 |
+
+**Correção do plano de simetria:** no Fabric8, quando os polos (para baixo) formam de 90° a 110,4°, o resultado bissecta o ângulo obtuso, e não o agudo. Exemplo: para `090/50` e `270/50`, a rotina dá um plano horizontal; o pyfabric dá um vertical. Com √2, os dois coincidem.
 
 **Acrescentado, não existe no Fabric8**
 
 | Item | Situação |
 |---|---|
 | Leitura de CSV | Aprovado (tarefa 1.3) |
-| Ângulos sem arredondamento | Aprovado (Sprint 1) |
+| Ângulos com decimais e sem arredondamento (o Fabric8 só aceita ângulos inteiros) | Aprovado (Sprint 1) |
 | Lista de erros com o número da linha | Aprovado (tarefa 1.4) |
 | Exportação em SVG e PDF | Aprovado (tarefa 2.5) |
 | Ângulo entre plano e linha | Aprovado (tarefa 1.5), sem aviso de que era acréscimo |

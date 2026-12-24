@@ -2,6 +2,7 @@
 
 import csv
 import io
+import re
 import unicodedata
 import warnings
 from pathlib import Path
@@ -86,12 +87,26 @@ def _find_columns(table):
     return found
 
 
+def _warn_mixed_decimals(name, decimals):
+    """decimals: {".": rows, ",": rows} with the rows that use each separator."""
+    if decimals["."] and decimals[","]:
+        fewer = min((",", "."), key=lambda separator: len(decimals[separator]))
+        rows = ", ".join(map(str, decimals[fewer][:20]))
+        if len(decimals[fewer]) > 20:
+            rows += f" and {len(decimals[fewer]) - 20} more"
+        warnings.warn(
+            f"{name} uses both the point and the comma as decimal separator. All values "
+            f'were read as decimals; check the rows that use "{fewer}": {rows}',
+            stacklevel=4,
+        )
+
+
 def _load(path, sheet, on_error, choose_parser):
     if on_error not in ("raise", "skip"):
         raise ValueError('on_error must be "raise" or "skip"')
     table, too_long = _read(path, sheet)
     columns, parse = choose_parser(_find_columns(table), list(table.columns))
-    values, problems = [], []
+    values, problems, decimals = [], [], {".": [], ",": []}
     for row, cells in zip(table.index, table[columns].itertuples(index=False, name=None)):
         try:
             if row in too_long:
@@ -100,6 +115,9 @@ def _load(path, sheet, on_error, choose_parser):
                 raise ValueError("missing value")
             item = parse(*cells)
             values.append((float(item._azimuth), float(item._inclination)))
+            for separator, rows in decimals.items():
+                if re.search(rf"\d{re.escape(separator)}\d", " ".join(cells)):
+                    rows.append(row)
         except ValueError as error:
             problems.append((row, str(error)))
     name = Path(path).name
@@ -110,6 +128,7 @@ def _load(path, sheet, on_error, choose_parser):
         warnings.warn(f"skipped {error}", stacklevel=3)
     if not values:
         raise ValueError(f"no measurements in {name}")
+    _warn_mixed_decimals(name, decimals)
     return zip(*values)
 
 
@@ -122,7 +141,7 @@ def read_planes(path, *, sheet=0, right_hand_rule=False, unit="deg", on_error="r
     - orientation, with text such as "120/30" or "N30E/30SE"
 
     Decimals can use a point or a comma. If they use a comma, separate the
-    columns of a CSV file with ";".
+    columns of a CSV file with ";". A file that uses both gives a warning.
 
     unit: "deg" or "gon" (400 in a full circle).
     on_error="raise" stops and lists every invalid row; "skip" ignores those
