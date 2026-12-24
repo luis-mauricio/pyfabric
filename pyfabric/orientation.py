@@ -40,6 +40,11 @@ def _to_angles(vector):
     return azimuth, inclination
 
 
+def gon_to_degrees(angle):
+    """Convert gon (400 in a full circle) to degrees."""
+    return np.asarray(angle, dtype=float) * 0.9
+
+
 class _Orientation:
     """One measurement (numbers) or many (sequences of the same length)."""
 
@@ -57,6 +62,11 @@ class _Orientation:
         self._azimuth = np.asarray(self._azimuth)
         self._azimuth.flags.writeable = False
         self._inclination.flags.writeable = False
+
+    @classmethod
+    def from_gon(cls, azimuth, inclination):
+        """Same as the class itself, with angles in gon (400 in a full circle)."""
+        return cls(gon_to_degrees(azimuth), gon_to_degrees(inclination))
 
     def __len__(self):
         if self._azimuth.ndim == 0:
@@ -109,6 +119,27 @@ class Line(_Orientation):
     @classmethod
     def from_vector(cls, vector):
         return cls(*_to_angles(vector))
+
+    @classmethod
+    def from_universal_stage(cls, azimuth, tilt, kind="axis", stage="Leitz"):
+        """Line from universal stage readings, converted as in Fabric8.
+
+        kind: "axis" (such as quartz c-axes) or "pole" (such as poles to mica).
+        stage: "Leitz" or "Zeiss". The tilt can be positive or negative.
+        """
+        if kind not in ("axis", "pole"):
+            raise ValueError(f'kind must be "axis" or "pole", got {kind!r}')
+        if stage not in ("Leitz", "Zeiss"):
+            raise ValueError(f'stage must be "Leitz" or "Zeiss", got {stage!r}')
+        azimuth, tilt = np.asarray(azimuth, dtype=float), np.asarray(tilt, dtype=float)
+        _check("azimuth", azimuth, 360)
+        if kind == "axis":
+            turn = np.where(tilt > 0, -90, 90)
+        else:
+            turn = np.where(tilt < 0, -180, 0)
+        if stage == "Zeiss":
+            turn = turn - 90
+        return cls((turn - azimuth) % 360, np.abs(tilt))
 
 
 class Plane(_Orientation):

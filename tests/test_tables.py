@@ -98,3 +98,42 @@ def test_unusable_file(csv, content):
 def test_unsupported_type(tmp_path):
     with pytest.raises(ValueError, match="unsupported"):
         read_planes(tmp_path / "data.pdf")
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "dip_direction,dip\n120.5,30.5\n",
+        "dip_direction;dip\n120,5;30,5\n",
+        "dip_direction;dip\n120.5;30,5\n",  # both in the same file
+        'dip_direction,dip\n"120,5","30,5"\n',
+    ],
+)
+def test_decimal_separators(csv, content):
+    assert text(read_planes(csv(content))) == ["120.5/30.5"]
+
+
+@pytest.mark.parametrize("row", ["120,5,30,5", "120,5,30", "120,30,5"])
+def test_comma_as_decimal_and_column_separator(csv, row):
+    """These rows must never be read as other values without an error."""
+    path = csv(f"dip_direction,dip\n60,45\n{row}\n")
+    with pytest.raises(DataError, match="separate the columns with ;") as error:
+        read_planes(path)
+    assert [number for number, _ in error.value.problems] == [3]
+
+
+def test_thousands_separator_is_not_an_angle(csv):
+    for value in ("1.120,5", "1,120.5"):
+        with pytest.raises(DataError, match="not a number"):
+            read_planes(csv(f"dip_direction;dip\n{value};30\n"))
+
+
+def test_empty_extra_cells_are_ignored(csv):
+    assert text(read_planes(csv("dip_direction,dip\n120,30,,\n"))) == ["120/30"]
+
+
+def test_gon(csv):
+    assert text(read_planes(csv("dip_direction,dip\n100,50\n"), unit="gon")) == ["090/45"]
+    assert text(read_lines(csv("orientation\n300/10\n"), unit="gon")) == ["270/09"]
+    with pytest.raises(DataError):
+        read_planes(csv("dip_direction,dip\n350,50\n410,50\n"), unit="gon")

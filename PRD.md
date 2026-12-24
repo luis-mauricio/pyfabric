@@ -23,6 +23,12 @@ Criar um conjunto de código Python aberto e gratuito, distribuído pelo GitHub,
 - Documentação e notebooks: uma versão em inglês (en-US) e outra em português (pt-BR).
 - Este PRD: português.
 
+**Separadores numéricos**
+
+- Decimais: ponto ou vírgula, inclusive misturados no mesmo arquivo.
+- CSV com vírgula decimal: as colunas devem ser separadas por `;`. Linhas ambíguas, como `120,5,30,5`, geram erro.
+- Milhares: não são aceitos em ângulos, que nunca passam de 400. Para coordenadas (Sprint 8), se houver ponto e vírgula, o último é o decimal; se o número for ambíguo, como `1.234`, o usuário deve informar o separador. O programa não adivinha.
+
 **Fora do escopo inicial:** interface gráfica, que será desenvolvida após a validação dos cálculos (Sprint 10).
 
 ## 2. Sprints
@@ -32,6 +38,7 @@ Criar um conjunto de código Python aberto e gratuito, distribuído pelo GitHub,
 | **0** | Preparação: estrutura das pastas, GitHub, testes e dados de exemplo | Concluída |
 | **1** | Base: leitura de dados, planos e linhas, ângulos, interseções e rotações | Concluída |
 | **2** | Estereograma: projeções, polos, círculos máximos e mínimos | Concluída |
+| **2B** | Complementos do Fabric8: pitch, gon, platina universal, outras projeções e hemisfério superior | Concluída |
 | **3** | Estatística de orientação, roseta e contornos de densidade | Preliminar |
 | **4** | Autovalores: Woodcock, Vollmer, R%-G%, significância e Clodat | Planejada |
 | **5** | Falhas: estrias, Hoeppener, diedros, fator de forma e Mohr | Planejada |
@@ -121,6 +128,21 @@ pyfabric/
 
 **Validação:** posições conhecidas e fórmulas das duas projeções; a igual-área conserva áreas e a igual-ângulo conserva círculos; pontos dos círculos máximos e mínimos mantêm o ângulo correto com o plano ou o eixo.
 
+### Sprint 2B: Complementos do Fabric8
+
+- [x] **2B.1** Calcular o pitch de uma linha em um plano, e a linha a partir do pitch
+- [x] **2B.2** Acrescentar as projeções ortográfica e de Kavraiskii
+- [x] **2B.3** Acrescentar o hemisfério superior
+- [x] **2B.4** Desenhar a rede com o eixo N-S inclinado
+- [x] **2B.5** Aceitar ângulos em 400 gon
+- [x] **2B.6** Converter medidas de platina universal (Leitz e Zeiss)
+- [x] **2B.7** Desligar a grade por padrão, como no Fabric8
+- [x] **2B.8** Calcular o plano de simetria entre dois planos (percebido durante a sprint)
+- [x] **2B.9** Escrever medidas como direção/mergulho/lado (percebido durante a sprint)
+- [x] **2B.10** Corrigir a leitura de CSV com vírgula decimal e vírgula entre colunas, que era lido com valores errados
+
+**Validação pendente:** a conversão da platina universal reproduz o código do Fabric8, mas ainda não foi comparada com um exemplo publicado.
+
 ### Sprint 3: Estatística, roseta e contornos (tarefas preliminares)
 
 **Decisões**
@@ -149,6 +171,7 @@ Revisão feita após a Sprint 2, pela regra 4.
 - Rotação: mesmo sentido (horário, olhando no sentido do caimento). Em 1000 casos, diferença máxima de 0,65° em relação ao algoritmo original, que arredonda para graus inteiros.
 - Projeções igual-área e igual-ângulo: mesmas fórmulas.
 - Círculos mínimos: mesmo ângulo, medido do eixo à superfície do cone.
+- Plano de simetria e conversão entre azimute e direção (Sprint 2B).
 - Leitura de Excel e número de medidas no gráfico.
 
 **Acrescentado, não existe no Fabric8**
@@ -160,19 +183,19 @@ Revisão feita após a Sprint 2, pela regra 4.
 | Lista de erros com o número da linha | Aprovado (tarefa 1.4) |
 | Exportação em SVG e PDF | Aprovado (tarefa 2.5) |
 | Ângulo entre plano e linha | Aprovado (tarefa 1.5), sem aviso de que era acréscimo |
-| Grade desenhada atrás dos dados, ligada por padrão | **A decidir** |
+| Grade desenhada atrás dos dados, ligada por padrão | Desligada na Sprint 2B; continua como opção |
 
 **Existe no Fabric8 e falta no pyfabric**
 
 | Item | Situação |
 |---|---|
-| Pitch de uma linha em um plano, e linha a partir do pitch | **A decidir** |
-| Projeções ortográfica e de Kavraiskii | **A decidir** |
-| Hemisfério superior | **A decidir** |
-| Rede com o eixo N-S inclinado | **A decidir** |
-| Ângulos em 400 gon | **A decidir** |
-| Medidas de platina universal | **A decidir** |
-| Exportação em DXF e HPGL | **A decidir** |
+| Pitch de uma linha em um plano, e linha a partir do pitch | Incluído na Sprint 2B |
+| Projeções ortográfica e de Kavraiskii | Incluído na Sprint 2B |
+| Hemisfério superior | Incluído na Sprint 2B |
+| Rede com o eixo N-S inclinado | Incluído na Sprint 2B |
+| Ângulos em 400 gon | Incluído na Sprint 2B |
+| Medidas de platina universal | Incluído na Sprint 2B |
+| Exportação em DXF e HPGL | Fora, aprovado |
 | Arquivos `.LIN`, `.PLA`, `.SLI` etc. | Fora, aprovado (Sprint 1) |
 
 ## 5. Após a migração

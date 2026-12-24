@@ -1,4 +1,4 @@
-"""Lower-hemisphere projections and curves on the stereonet.
+"""Projections and curves on the stereonet.
 
 Projected coordinates: x = east, y = north, inside a circle of radius 1.
 
@@ -10,7 +10,13 @@ import numpy as np
 
 from .orientation import Line
 
-PROJECTIONS = ("equal_area", "equal_angle")
+PROJECTIONS = ("equal_area", "equal_angle", "orthographic", "kavraiskii")
+
+
+def _check_hemisphere(hemisphere):
+    if hemisphere not in ("lower", "upper"):
+        raise ValueError(f'hemisphere must be "lower" or "upper", got {hemisphere!r}')
+    return 1 if hemisphere == "lower" else -1
 
 
 def _check_projection(projection):
@@ -18,26 +24,36 @@ def _check_projection(projection):
         raise ValueError(f"projection must be one of {PROJECTIONS}, got {projection!r}")
 
 
-def project_vectors(vectors, projection="equal_area"):
+def project_vectors(vectors, projection="equal_area", hemisphere="lower"):
     """Project unit vectors (north, east, down) that point downwards."""
     _check_projection(projection)
+    side = _check_hemisphere(hemisphere)
     v = np.asarray(vectors, dtype=float)
-    scale = 1 + v[..., 2]
+    down = v[..., 2]
     if projection == "equal_area":
-        scale = np.sqrt(scale)
-    return v[..., 1] / scale, v[..., 0] / scale
+        scale = np.sqrt(1 + down)
+    elif projection == "equal_angle":
+        scale = 1 + down
+    elif projection == "orthographic":
+        scale = np.ones_like(down)
+    else:  # kavraiskii: the radius is proportional to 90 - plunge
+        from_centre = np.arctan2(np.hypot(v[..., 0], v[..., 1]), down)
+        scale = np.pi / 2 * np.sinc(from_centre / np.pi)
+    # In the upper hemisphere, each line appears at the opposite point.
+    return side * v[..., 1] / scale, side * v[..., 0] / scale
 
 
-def project(line, projection="equal_area"):
+def project(line, projection="equal_area", hemisphere="lower"):
     """Position (x, y) of lines on the stereonet. For planes, use plane.pole."""
     if not isinstance(line, Line):
         raise TypeError(f"line must be a Line, got {type(line).__name__}")
-    return project_vectors(line.vector, projection)
+    return project_vectors(line.vector, projection, hemisphere)
 
 
-def unproject(x, y, projection="equal_area"):
+def unproject(x, y, projection="equal_area", hemisphere="lower"):
     """Line at the position (x, y) of the stereonet; the inverse of project."""
     _check_projection(projection)
+    side = _check_hemisphere(hemisphere)
     x, y = np.broadcast_arrays(np.asarray(x, dtype=float), np.asarray(y, dtype=float))
     r2 = x**2 + y**2
     if not np.all(r2 <= 1 + 1e-9):
@@ -45,9 +61,14 @@ def unproject(x, y, projection="equal_area"):
     r2 = np.minimum(r2, 1)
     if projection == "equal_area":
         down, scale = 1 - r2, np.sqrt(2 - r2)
-    else:
+    elif projection == "equal_angle":
         down, scale = (1 - r2) / (1 + r2), 2 / (1 + r2)
-    return Line.from_vector(np.stack([y * scale, x * scale, down], axis=-1))
+    elif projection == "orthographic":
+        down, scale = np.sqrt(1 - r2), 1.0
+    else:
+        from_centre = np.pi / 2 * np.sqrt(r2)
+        down, scale = np.cos(from_centre), np.pi / 2 * np.sinc(from_centre / np.pi)
+    return Line.from_vector(np.stack([side * y * scale, side * x * scale, down], axis=-1))
 
 
 def great_circle(plane, points=181):

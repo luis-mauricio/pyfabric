@@ -57,6 +57,45 @@ def plane_from_lines(line1, line2):
     )
 
 
+def symmetry_plane(plane1, plane2):
+    """Plane halfway between two planes: it bisects their acute angle."""
+    _require(plane1, Plane, "plane1")
+    _require(plane2, Plane, "plane2")
+    a, b = plane1.vector, plane2.vector
+    dot = np.sum(a * b, axis=-1, keepdims=True)
+    if np.any(np.abs(dot) < _PARALLEL):
+        raise ValueError("perpendicular planes have two symmetry planes")
+    return Plane.from_vector(a + np.sign(dot) * b)
+
+
+def pitch(plane, line, clockwise=True):
+    """Pitch of a line on a plane: its angle from the strike (0 to 180).
+
+    It is measured from the right-hand-rule strike, clockwise as seen from
+    above. With clockwise=False, it is measured from the opposite end of the
+    strike, counterclockwise. The line should lie on the plane; check it with
+    angle_between(plane, line).
+    """
+    _require(plane, Plane, "plane")
+    _require(line, Line, "line")
+    start = Line(plane.strike if clockwise else (plane.strike + 180) % 360, 0).vector
+    v = line.vector
+    cross = np.linalg.norm(np.cross(start, v), axis=-1)
+    return np.degrees(np.arctan2(cross, np.sum(start * v, axis=-1)))
+
+
+def line_from_pitch(plane, pitch, clockwise=True):
+    """Line on a plane from its pitch (0 to 180); the inverse of pitch."""
+    _require(plane, Plane, "plane")
+    pitch = np.asarray(pitch, dtype=float)
+    if not np.all((pitch >= 0) & (pitch <= 180)):
+        raise ValueError("pitch must be between 0 and 180")
+    t = np.radians(pitch)[..., None]
+    start = Line(plane.strike if clockwise else (plane.strike + 180) % 360, 0).vector
+    down_dip = Line(plane.dip_direction, plane.dip).vector
+    return Line.from_vector(np.cos(t) * start + np.sin(t) * down_dip)
+
+
 def rotate(data, axis, angle):
     """Rotate planes or lines around an axis (a single Line).
 

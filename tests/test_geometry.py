@@ -1,7 +1,17 @@
 import numpy as np
 import pytest
 
-from pyfabric import Line, Plane, angle_between, intersection, plane_from_lines, rotate
+from pyfabric import (
+    Line,
+    Plane,
+    angle_between,
+    intersection,
+    line_from_pitch,
+    pitch,
+    plane_from_lines,
+    rotate,
+    symmetry_plane,
+)
 
 
 def random(kind, seed, n=300):
@@ -107,3 +117,43 @@ def test_wrong_types():
         angle_between(Plane(1, 2), (3, 4))
     with pytest.raises(ValueError):
         rotate(Plane(1, 2), Line([1, 2], [3, 4]), 10)
+
+
+@pytest.mark.parametrize(
+    "plane, line, expected",
+    [
+        (Plane(120, 30), Line(30, 0), 0),
+        (Plane(120, 30), Line(120, 30), 90),
+        (Plane(90, 90), Line(0, 40), 40),
+        (Plane(90, 90), Line(180, 40), 140),
+    ],
+)
+def test_pitch(plane, line, expected):
+    assert pitch(plane, line) == pytest.approx(expected, abs=1e-6)
+    assert pitch(plane, line, clockwise=False) == pytest.approx(180 - expected, abs=1e-6)
+
+
+@pytest.mark.parametrize("clockwise", [True, False])
+def test_line_from_pitch(clockwise):
+    planes, angles = random(Plane, 8), np.random.default_rng(9).uniform(1, 179, 300)
+    line = line_from_pitch(planes, angles, clockwise)
+    np.testing.assert_allclose(angle_between(planes, line), 0, atol=1e-6)
+    np.testing.assert_allclose(pitch(planes, line, clockwise), angles, atol=1e-6)
+    # sin(plunge) = sin(dip) * sin(pitch)
+    np.testing.assert_allclose(
+        np.sin(np.radians(line.plunge)),
+        np.sin(np.radians(planes.dip)) * np.sin(np.radians(angles)),
+        atol=1e-9,
+    )
+
+
+def test_symmetry_plane():
+    assert str(symmetry_plane(Plane(120, 10), Plane(120, 50))) == "120/30"
+    assert symmetry_plane(Plane(90, 30), Plane(270, 30)).dip == pytest.approx(0, abs=1e-6)
+    assert symmetry_plane(Plane(90, 80), Plane(270, 80)).dip == pytest.approx(90)
+    p, q = random(Plane, 10), random(Plane, 11)
+    middle = symmetry_plane(p, q)
+    np.testing.assert_allclose(angle_between(middle, p), angle_between(p, q) / 2, atol=1e-6)
+    np.testing.assert_allclose(angle_between(middle, q), angle_between(p, q) / 2, atol=1e-6)
+    with pytest.raises(ValueError):
+        symmetry_plane(Plane(90, 45), Plane(270, 45))

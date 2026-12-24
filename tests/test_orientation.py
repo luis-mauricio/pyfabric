@@ -71,3 +71,30 @@ def test_invalid_in_data_set_says_which():
 def test_invalid_vector(v):
     with pytest.raises(ValueError):
         Line.from_vector(v)
+
+
+def test_gon():
+    assert str(Plane.from_gon(400 / 3, 100)) == "120/90"
+    assert str(Line.from_gon([100, 200], [50, 10])[0]) == "090/45"
+
+
+@pytest.mark.parametrize(
+    "azimuth, tilt, kind, stage, expected",
+    [  # worked out by hand from the procedure UTisch of Fabric8 (Einausga.pas)
+        (30, 20, "axis", "Leitz", "240/20"),
+        (30, -20, "axis", "Leitz", "060/20"),
+        (30, 0, "axis", "Leitz", "060/00"),
+        (30, 20, "axis", "Zeiss", "150/20"),
+        (30, 20, "pole", "Leitz", "330/20"),
+        (30, -20, "pole", "Leitz", "150/20"),
+        (300, -20, "pole", "Zeiss", "150/20"),
+    ],
+)
+def test_universal_stage(azimuth, tilt, kind, stage, expected):
+    assert str(Line.from_universal_stage(azimuth, tilt, kind, stage)) == expected
+
+
+def test_universal_stage_invalid():
+    for arguments in ((30, 91), (30, 20, "plane"), (30, 20, "axis", "other"), (400, 20)):
+        with pytest.raises(ValueError):
+            Line.from_universal_stage(*arguments)

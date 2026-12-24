@@ -1,6 +1,6 @@
 import pytest
 
-from pyfabric import parse_line, parse_plane
+from pyfabric import Line, Plane, parse_line, parse_plane, to_compass
 
 
 @pytest.mark.parametrize(
@@ -40,3 +40,28 @@ def test_line(text, expected):
 def test_invalid_line(text):
     with pytest.raises(ValueError):
         parse_line(text)
+
+
+def test_gon():
+    assert str(parse_plane("100/50", unit="gon")) == "090/45"
+    assert str(parse_plane("N50E/50SE", unit="gon")) == "135/45"
+    assert str(parse_line("300/10", unit="gon")) == "270/09"
+    with pytest.raises(ValueError):
+        parse_plane("100/50", unit="rad")
+
+
+@pytest.mark.parametrize(
+    "plane, expected",
+    [("120/30", "N30E/30SE"), ("300/30", "N30E/30NW"), ("060/45", "N30W/45NE"),
+     ("240/45", "N30W/45SW"), ("090/60", "N-S/60E"), ("180/45", "E-W/45S"), ("120/90", "N30E/90")],
+)
+def test_plane_to_compass(plane, expected):
+    assert to_compass(parse_plane(plane)) == expected
+
+
+def test_compass_round_trip():
+    for azimuth in range(360):
+        plane, line = Plane(azimuth, 35), Line(azimuth, 35)
+        assert str(parse_plane(to_compass(plane))) == str(plane)
+        assert str(parse_line(to_compass(line))) == str(line)
+    assert to_compass(Line([210, 330], [25, 5])) == ["S30W/25", "N30W/5"]

@@ -120,3 +120,38 @@ def test_invalid():
         net.poles(Line(1, 2))
     with pytest.raises(TypeError):
         net.lines(Plane(1, 2))
+
+
+@pytest.mark.parametrize("plunge", [0, 30, 60, 90])
+def test_other_projections(plunge):
+    """Radii from the procedure Koordinaten of Fabric8 (Plotten.pas)."""
+    assert np.hypot(*project(Line(33, plunge), "orthographic")) == pytest.approx(
+        np.cos(np.radians(plunge)), abs=1e-12
+    )
+    assert np.hypot(*project(Line(33, plunge), "kavraiskii")) == pytest.approx(1 - plunge / 90)
+
+
+@both
+def test_upper_hemisphere(projection):
+    line = Line(70, 35)
+    lower, upper = project(line, projection), project(line, projection, "upper")
+    np.testing.assert_allclose(upper, [-lower[0], -lower[1]])
+    assert angle_between(unproject(*upper, projection, "upper"), line) < 1e-6
+
+
+@pytest.mark.parametrize("tilt", [-90, -40, 0, 25, 90])
+@both
+def test_grid(projection, tilt):
+    net = Stereonet(projection, grid=30, grid_tilt=tilt)
+    for line in net.ax.lines:
+        x, y = np.asarray(line.get_xdata()), np.asarray(line.get_ydata())
+        if len(x) > 2:
+            assert np.hypot(x, y).max() < 1 + 1e-9
+
+
+def test_no_grid_by_default():
+    assert len(Stereonet().ax.lines) == 4  # only the marks at N, E, S and W
+    with pytest.raises(ValueError):
+        Stereonet(grid=10, grid_tilt=100)
+    with pytest.raises(ValueError):
+        Stereonet(hemisphere="left")

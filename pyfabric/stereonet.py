@@ -7,11 +7,22 @@ import numpy as np
 from matplotlib.patches import Circle
 
 from .orientation import Line, Plane
-from .projection import _check_projection, great_circle, project_vectors, small_circle
+from .projection import (
+    _check_hemisphere,
+    _check_projection,
+    great_circle,
+    project_vectors,
+    small_circle,
+)
 
 # Okabe-Ito colours, distinguishable by people with colour blindness.
 _COLOURS = ("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#000000")
-_NAMES = {"equal_area": "Equal area", "equal_angle": "Equal angle"}
+_NAMES = {
+    "equal_area": "Equal area",
+    "equal_angle": "Equal angle",
+    "orthographic": "Orthographic",
+    "kavraiskii": "Kavraiskii",
+}
 
 
 def _with_count(label, n):
@@ -23,32 +34,42 @@ def _each(data):
 
 
 class Stereonet:
-    """Lower-hemisphere stereonet.
+    """Stereonet.
 
     net = Stereonet()
     net.poles(Plane(120, 30), label="Bedding")
     net.legend()
     net.save("figure.png")
 
-    projection: "equal_area" (Schmidt, the default) or "equal_angle" (Wulff).
-    grid: spacing of the grid in degrees, or None for no grid.
+    projection: "equal_area" (Schmidt, the default), "equal_angle" (Wulff),
+        "orthographic" or "kavraiskii".
+    hemisphere: "lower" (the default) or "upper".
+    grid: spacing of the grid in degrees, such as 10. The default is no grid.
+    grid_tilt: plunge of the north-south axis of the grid, from -90 to 90.
+        Positive values tilt it down to the north; 90 gives a polar grid.
     ax: existing Matplotlib axes, to combine several plots in one figure.
 
     The drawing methods accept Matplotlib options such as color, marker,
     markersize, linewidth and alpha. For other changes, use net.ax and net.figure.
     """
 
-    def __init__(self, projection="equal_area", grid=10, ax=None):
+    def __init__(
+        self, projection="equal_area", hemisphere="lower", grid=None, grid_tilt=0, ax=None
+    ):
         _check_projection(projection)
+        _check_hemisphere(hemisphere)
         if grid is not None and not 0 < grid <= 90:
             raise ValueError("grid must be greater than 0 and at most 90, or None")
+        if not -90 <= grid_tilt <= 90:
+            raise ValueError("grid_tilt must be between -90 and 90")
         self.projection = projection
+        self.hemisphere = hemisphere
         self.ax = plt.subplots(figsize=(6, 6))[1] if ax is None else ax
         self.figure = self.ax.figure
         self._colours = cycle(_COLOURS)
-        self._draw_frame(grid)
+        self._draw_frame(grid, grid_tilt)
 
-    def _draw_frame(self, grid):
+    def _draw_frame(self, grid, grid_tilt):
         ax = self.ax
         ax.set_aspect("equal")
         ax.set_axis_off()
@@ -57,25 +78,28 @@ class Stereonet:
         ax.add_patch(Circle((0, 0), 1, facecolor="white", edgecolor="none", zorder=0))
         if grid is not None:
             style = {"color": "0.85", "linewidth": 0.5, "zorder": 1}
-            north = Line(0, 0)
+            axis = Line(0 if grid_tilt >= 0 else 180, abs(grid_tilt))
+            east = np.array([0.0, 1.0, 0.0])
             for angle in np.arange(grid, 90, grid):
-                for curve in small_circle(north, angle):
+                for curve in small_circle(axis, angle):
                     self._curve(curve, **style)
-                for side in (90, 270):
-                    self._curve(great_circle(Plane(side, angle)), **style)
-            self._curve(great_circle(Plane(90, 90)), **style)
-            self._curve(great_circle(Plane(0, 90)), **style)
+            self._curve(great_circle(Plane.from_vector(axis.vector)), **style)
+            # Great circles that contain the axis, on both sides of the vertical one.
+            half = np.arange(0, 90, grid)
+            for angle in np.radians(np.concatenate([half, -half[1:], [90]])):
+                pole = np.cos(angle) * east + np.sin(angle) * np.cross(axis.vector, east)
+                self._curve(great_circle(Plane.from_vector(pole)), **style)
         ax.add_patch(Circle((0, 0), 1, fill=False, edgecolor="black", linewidth=1.2, zorder=4))
         for x, y in ((0, 1), (1, 0), (0, -1), (-1, 0)):
             ax.plot([x, 1.03 * x], [y, 1.03 * y], color="black", linewidth=1.2, zorder=4)
         ax.text(0, 1.05, "N", ha="center", va="bottom", fontsize=12)
         ax.text(
-            0, -1.07, f"{_NAMES[self.projection]}, lower hemisphere",
+            0, -1.07, f"{_NAMES[self.projection]}, {self.hemisphere} hemisphere",
             ha="center", va="top", fontsize=8, color="0.35",
         )
 
     def _curve(self, vectors, **style):
-        return self.ax.plot(*project_vectors(vectors, self.projection), **style)
+        return self.ax.plot(*project_vectors(vectors, self.projection, self.hemisphere), **style)
 
     def _style(self, options, **defaults):
         if "color" not in options and "c" not in options:
