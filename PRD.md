@@ -15,6 +15,7 @@ Criar um conjunto de código Python aberto e gratuito, distribuído pelo GitHub,
 1. Resultados corretos têm prioridade sobre reproduzir o Fabric8.
 2. Todo método tem referência científica e testes.
 3. O cálculo é independente da interface.
+4. Os métodos e padrões são os do Fabric8. Antes de cada sprint, o código e a ajuda originais são consultados. Diferenças só entram para corrigir erros ou com aprovação explícita, e ficam registradas neste PRD.
 
 **Idiomas**
 
@@ -126,6 +127,8 @@ pyfabric/
 
 - Na orientação média, usar o critério geométrico correto (√2) para inverter vetores, e não o `1.14148` de `Kalkulat.pas:372`, provável erro de digitação do Fabric8.
 
+- Contornos: calota de contagem em múltiplos da distribuição uniforme (padrão do Fabric8) e, como opção, produto escalar com suavização (também do Fabric8).
+
 **Tarefas**
 
 - [ ] **3.1** Calcular orientação média, concentração e cone de confiança
@@ -134,3 +137,48 @@ pyfabric/
 - [ ] **3.4** Desenhar rosetas para direções (0 a 360°) e para alinhamentos sem sentido
 - [ ] **3.5** Desenhar contornos de densidade no estereograma
 - [ ] **3.6** Criar um notebook com a análise completa de um conjunto de dados
+
+## 4. Comparação com o Fabric8: Sprints 0 a 2
+
+Revisão feita após a Sprint 2, pela regra 4.
+
+**Confere com o Fabric8**
+
+- Notação sentido de mergulho/mergulho; também direção, mergulho e lado do mergulho (bússola Brunton).
+- Ângulos entre planos e entre linhas, interseção de planos e plano por duas linhas.
+- Rotação: mesmo sentido (horário, olhando no sentido do caimento). Em 1000 casos, diferença máxima de 0,65° em relação ao algoritmo original, que arredonda para graus inteiros.
+- Projeções igual-área e igual-ângulo: mesmas fórmulas.
+- Círculos mínimos: mesmo ângulo, medido do eixo à superfície do cone.
+- Leitura de Excel e número de medidas no gráfico.
+
+**Acrescentado, não existe no Fabric8**
+
+| Item | Situação |
+|---|---|
+| Leitura de CSV | Aprovado (tarefa 1.3) |
+| Ângulos sem arredondamento | Aprovado (Sprint 1) |
+| Lista de erros com o número da linha | Aprovado (tarefa 1.4) |
+| Exportação em SVG e PDF | Aprovado (tarefa 2.5) |
+| Ângulo entre plano e linha | Aprovado (tarefa 1.5), sem aviso de que era acréscimo |
+| Grade desenhada atrás dos dados, ligada por padrão | **A decidir** |
+
+**Existe no Fabric8 e falta no pyfabric**
+
+| Item | Situação |
+|---|---|
+| Pitch de uma linha em um plano, e linha a partir do pitch | **A decidir** |
+| Projeções ortográfica e de Kavraiskii | **A decidir** |
+| Hemisfério superior | **A decidir** |
+| Rede com o eixo N-S inclinado | **A decidir** |
+| Ângulos em 400 gon | **A decidir** |
+| Medidas de platina universal | **A decidir** |
+| Exportação em DXF e HPGL | **A decidir** |
+| Arquivos `.LIN`, `.PLA`, `.SLI` etc. | Fora, aprovado (Sprint 1) |
+
+## 5. Após a migração
+
+- [ ] **Análise final:** ao terminar a migração, analisar o projeto inteiro e sugerir novas funcionalidades e melhorias que não existem no Fabric8.
+
+**Ideias anotadas**
+
+- Contornos de densidade pelo método de Kamb (1959).
