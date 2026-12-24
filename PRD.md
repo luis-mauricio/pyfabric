@@ -17,6 +17,7 @@ Criar um conjunto de código Python aberto e gratuito, distribuído pelo GitHub,
 3. O cálculo é independente da interface.
 4. Os métodos e padrões são os do Fabric8. Antes de cada sprint, o código e a ajuda originais são consultados. Diferenças só entram para corrigir erros ou com aprovação explícita, e ficam registradas neste PRD.
 5. Com os mesmos dados, os valores do pyfabric coincidem com os do Fabric8, exceto por arredondamento ou por erros do Fabric8 (listados em `docs/fabric8_errors.pt-BR.md`). Testes automáticos verificam isso.
+6. O Fabric8 não é verdade absoluta: pode errar na teoria ou na programação. Cada método é conferido também com fontes independentes (publicações e outros programas, como o APSG). Se houver conflito, vale o conhecimento geológico, e a diferença é relatada.
 
 **Método de trabalho em cada sprint**
 
@@ -150,7 +151,7 @@ pyfabric/
 - [x] **2B.9** Escrever medidas como direção/mergulho/lado (percebido durante a sprint)
 - [x] **2B.10** Corrigir a leitura de CSV com vírgula decimal e vírgula entre colunas, que era lido com valores errados
 
-**Validação pendente:** a conversão da platina universal reproduz o código do Fabric8, mas ainda não foi comparada com um exemplo publicado.
+**Validação da platina universal:** a forma da conversão de eixos coincide com um exemplo publicado (Langway, 1958). O zero do azimute, o sinal da inclinação e a conversão de polos ainda precisam de uma leitura real para conferir.
 
 ### Sprint 2C: Leitura completa das telas
 
@@ -200,6 +201,8 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 **Validação:** resultados comparados com os algoritmos originais transcritos (`tests/test_statistics_against_fabric8.py`). Fora dos erros relatados, coincidem na estatística e na roseta em blocos. Na contagem, a diferença é menor que 0,1% dos pontos; no produto escalar, há um fator constante, porque o Fabric8 calcula a densidade média somando pixels.
 
 **Revisão de valores (regra 5):** todos os cálculos das Sprints 1 a 3 têm teste de comparação com o algoritmo original, incluindo gon e platina universal. A revisão encontrou o erro nº 21 do relatório.
+
+**Fontes independentes (regra 6):** a comparação com outros programas e publicações está em [`docs/validation.pt-BR.md`](docs/validation.pt-BR.md).
 
 ## 4. Comparação com o Fabric8: Sprints 0 a 2
 
@@ -272,6 +275,10 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 
 - [ ] **Análise final:** ao terminar a migração, analisar o projeto inteiro e sugerir novas funcionalidades e melhorias que não existem no Fabric8.
 
+- [ ] **Comparação com o programa original:** executar o `Fabric8.exe` (Windows, ou Wine no Mac) com os arquivos de exemplo e comparar os resultados.
+
 **Ideias anotadas**
 
 - Contornos de densidade pelo método de Kamb (1959).
+- Média de direções sem sentido pelo método dos ângulos dobrados.
+- Distribuições de Watson ou de Bingham para planos e linhas dispersos.

@@ -117,7 +117,7 @@ class PrincipalAxes:
     eigenvalues: np.ndarray  #: divided by n, so their sum is 1
     n: int
     cylindricity: float  #: percent: cluster below 50, girdle from 50
-    circular_aperture: float  #: degrees: opening of the data along the girdle
+    circular_aperture: float  #: degrees: index, smaller than the real opening (74 for 90)
 
     @property
     def is_girdle(self):

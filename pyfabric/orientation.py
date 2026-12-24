@@ -126,6 +126,11 @@ class Line(_Orientation):
 
         kind: "axis" (such as quartz c-axes) or "pole" (such as poles to mica).
         stage: "Leitz" or "Zeiss". The tilt can be positive or negative.
+
+        For axes, the tilt must be read with the axis laid down (equatorial
+        position). The zero of the azimuth and the sign of the tilt depend on the
+        stage and on the section: check them with a grain of known orientation.
+        The refractive index is not corrected.
         """
         if kind not in ("axis", "pole"):
             raise ValueError(f'kind must be "axis" or "pole", got {kind!r}')

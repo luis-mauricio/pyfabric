@@ -1,0 +1,57 @@
+[Português](validation.pt-BR.md)
+
+# Checks against independent sources
+
+Fabric8 can be wrong in theory or in programming. The methods of pyfabric are therefore also compared with other programs and with publications. The errors of Fabric8 are in [this report](fabric8_errors.en-US.md).
+
+## Results
+
+| Method | Independent source | Result |
+|---|---|---|
+| Angles, intersections, rotations | APSG 2.1.1 | Same (300 cases for each operation) |
+| Mean orientation, *k*, cone of confidence | APSG 2.1.1; simulation | Same; the 95% cone contains the true mean in 93% to 96% of the samples |
+| Eigenvalues and axes | APSG 2.1.1 | Same |
+| Cylindricity | Parameter K of Woodcock (1977), calculated with APSG | Same: a cylindricity of 50% is K = 1, the limit between cluster and girdle |
+| Spherical aperture | Angular standard deviation, 81°/√*k* | Almost the same for clustered data; it contains about 65% of the data |
+| Circular aperture | Girdles with a known opening | **Smaller than the real opening** (see below) |
+| Counting | mplstereonet 0.6.3, 1% cell | Same at 3,721 points for each data set |
+| Scalar product | Internal test only: the mean density is 1 | No independent source |
+| Mean, skewness and kurtosis of directions with a sense | astropy 8.0.3 and pycircstat2 0.1.15 | Same |
+| Mean of directions without a sense | Doubled angles | **Close, not equal** for scattered data (see below) |
+| Sectors of the rose diagram | NumPy histogram | Same |
+| Universal stage (axes) | Example published by Langway (1958) | **Same form; the convention must be checked** (see below) |
+| Universal stage (poles) | None found | Only compared with Fabric8 |
+
+## Care when interpreting
+
+**Circular aperture.** It is an index defined by Wallbrecher, `2·arcsin √(2λ₂)`, not the measured opening of the girdle. For poles spread evenly along an arc:
+
+| Real opening | Circular aperture |
+|---|---|
+| 60° | 49° |
+| 90° | 74° |
+| 120° | 100° |
+| 180° | about 180° |
+
+**Mean of directions without a sense.** Fabric8 and pyfabric turn the data to the same side before adding them. The most common method in publications doubles the angles. With 40 directions, the typical difference is 0.03° for a spread of 10°, 0.8° for 30° and 2.5° for 45°.
+
+**Very scattered planes and lines.** *k*, the cone and the aperture use the Fisher distribution, made for vectors with a sense. For axes, it is only suitable for clustered data. APSG recommends the Watson or Bingham distributions. For this reason, the cone and the aperture are not calculated when *k* is below 4.
+
+**Counting cell with fewer than 100 data.** The size of 100/n percent is the rule of Fabric8. No publication was found to support it. To use 1%, give `cell=1`.
+
+**Universal stage.**
+- The published example (A1 = 60°, A2 = 30° W) confirms that the plunge is the tilt read, and that the azimuth decreases when A1 increases.
+- The zero of the azimuth and the sign of the tilt depend on the stage and on how the section is mounted. The result can be turned by 180°. Check it with a grain of known orientation.
+- The conversion is for an axis laid down, parallel to the E-W axis of the stage (equatorial position). If the axis was set vertical (polar position), use `90 − tilt` and the opposite side.
+- The refractive index is not corrected.
+
+## Sources
+
+- Fisher, R. A. (1953). Dispersion on a sphere. *Proc. R. Soc. London A* 217, 295-305.
+- Langway, C. C. (1958). [Ice fabrics and the universal stage](https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-7e92-4ef8-e053-411ac80adeb3/content). SIPRE Technical Report 62.
+- Woodcock, N. H. (1977). Specification of fabric shapes using an eigenvalue method. *Geol. Soc. Am. Bull.* 88, 1231-1236.
+- Doubled angles: [Multimodal Distributions for Circular Axial Data](https://arxiv.org/pdf/2504.04681v2).
+- Circular kurtosis: [arXiv 2601.19117](https://arxiv.org/pdf/2601.19117) and [arXiv 1712.01824](https://arxiv.org/pdf/1712.01824).
+- Programs: [APSG](https://github.com/ondrolexa/apsg) and [mplstereonet](https://mplstereonet.readthedocs.io/en/latest/mplstereonet.html).
+
+Fisher (1953), Woodcock (1977) and Wallbrecher (1986) were not read in the original. The formulas of Fisher and Woodcock were checked through programs and papers that cite them; those of Wallbrecher, through the Fabric8 help.

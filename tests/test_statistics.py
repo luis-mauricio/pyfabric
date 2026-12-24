@@ -117,3 +117,35 @@ def test_read_directions(tmp_path):
     path.write_text("azimuth,length\n10,0\n", encoding="utf-8")
     with pytest.raises(ValueError, match="greater than 0"):
         read_directions(path, lengths=True)
+
+
+# Checks against theory and publications: see docs/validation.en-US.md.
+
+
+def test_cylindricity_agrees_with_woodcock():
+    for name in ("foliation", "fold"):
+        result = principal_axes(read_planes(DATA / f"{name}.csv"))
+        low, middle, high = result.eigenvalues
+        k = np.log(high / middle) / np.log(middle / low)
+        assert result.is_girdle == (k <= 1)
+        assert result.cylindricity == pytest.approx(np.degrees(np.arctan(1 / k)) / 0.9)
+
+
+def test_circular_aperture_is_smaller_than_the_opening():
+    for opening, expected in [(60, 49), (90, 74), (120, 100)]:
+        t = np.radians(np.linspace(-opening / 2, opening / 2, 2001))
+        arc = Line.from_vector(np.column_stack([np.cos(t), np.sin(t), 0 * t]))
+        assert principal_axes(arc).circular_aperture == pytest.approx(expected, abs=1)
+
+
+def test_mean_is_close_to_doubled_angles():
+    azimuths = np.random.default_rng(3).normal(120, 10, 40)
+    doubled = np.degrees(np.angle(np.exp(2j * np.radians(azimuths)).sum())) / 2 % 180
+    assert circular_statistics(azimuths).mean == pytest.approx(doubled, abs=0.2)
+
+
+def test_universal_stage_published_example():
+    """Langway (1958), figure 6: A1 = 60, A2 = 30 W. Which end is zero is a convention."""
+    trends = [float(Line.from_universal_stage(60, tilt).trend) for tilt in (30, -30)]
+    assert sorted(trends) == [30, 210]
+    assert Line.from_universal_stage(60, 30).plunge == 30

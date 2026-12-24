@@ -74,7 +74,7 @@ Para guias passo a passo, execute `jupyter lab` e abra os notebooks de `examples
 | `tests/` | Testes |
 | `examples/` | Notebooks, em inglês e português |
 | `data/` | Dados sintéticos de exemplo |
-| `docs/` | [Erros encontrados no Fabric8](docs/fabric8_errors.pt-BR.md) e suas soluções |
+| `docs/` | [Erros encontrados no Fabric8](docs/fabric8_errors.pt-BR.md) e suas soluções; [conferência com fontes independentes](docs/validation.pt-BR.md) |
 
 ## Crédito
 
