@@ -2,7 +2,7 @@
 
 # Erros encontrados no Fabric8 e soluções no pyfabric
 
-Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 4, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
+Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 5, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
 
 **Como cada erro foi verificado**
 
@@ -43,6 +43,17 @@ O programa original (`Fabric8.exe`) não foi executado; isso está previsto para
 | 26 | Grupo sem resultados na lista | `Clounit3.pas:107` | Executado |
 | 27 | Distâncias arredondadas mudam os grupos | `Clounit2.pas:43`, `108` | Executado |
 | 28 | Divisão por zero se λ1 for 0 | `Unit45.pas:608`, `Unit47.pas:617`, `Unit77.pas:506` | Lido |
+| 29 | Fator de forma por iteração: polos convertidos duas vezes e lado do ângulo perdido | `Unit99.pas:742-743`, `Paleostress.pas:65` | Executado |
+| 30 | Fator de forma direto: linha de mergulho no lugar do polo, e σ1 e σ3 trocados no Mohr | `Unit100.pas:739`, `797` | Executado |
+| 31 | Ângulo da estria no plano errado em parte das direções | `FormFak.pas:143`, `Unit100.pas:776` | Executado |
+| 32 | Método dos autovalores troca λ2 e λ3 no lugar errado | `Unit34.pas:911`, `930` | Executado |
+| 33 | Linhas teóricas do Hoeppener giradas para o lado errado | `Kalkulat.pas:619` | Executado |
+| 34 | Movimento invertido ao corrigir uma estria quase horizontal | `Kalkulat.pas:755` | Executado |
+| 35 | Contornos dos diedros não correspondem à legenda | `Unit29.pas:1108` | Executado |
+| 36 | Estrias de falhas normais giradas como se apontassem para cima | `FormFak.pas:58` | Executado |
+| 37 | Sentido da estria teórica invertido se σ1 estiver no plano da falha | `Kalkulat.pas:735` | Executado |
+| 38 | Seta do Hoeppener sem lado definido em estrias horizontais | `Plotten.pas:713` | Lido |
+| 39 | Divisão por zero no diagrama de Mohr | `Unit91.pas:619`, `691` | Lido |
 
 ## Leitura e conversão de dados
 
@@ -201,12 +212,74 @@ O programa original (`Fabric8.exe`) não foi executado; isso está previsto para
 - **Erro:** os autovalores são dados com três casas decimais. Em uma trama muito forte, λ1 pode ser arredondado para 0, e ln(λ3/λ1) tem uma divisão por zero.
 - **Solução:** os diagramas usam as medidas diretamente. Se um autovalor digitado for 0, uma mensagem pede mais casas decimais.
 
+## Falhas
+
+### 29. Fator de forma por iteração
+- **Erro:** os planos já foram convertidos em polos, mas a fórmula os converte de novo. Além disso, os ângulos das estrias acima de 90° são dobrados, e perde-se o lado para o qual a estria se inclina.
+- **Efeito:** com estrias simuladas perfeitas, em 45 conjuntos:
+
+| R verdadeiro | R do Fabric8 | Desvio médio do Fabric8 | R do pyfabric |
+|---|---|---|---|
+| 0,20 | 0,12 a 0,30 | 4° a 7° | 0,20 |
+| 0,50 | 0,34 a 0,75 | 8° a 19° | 0,50 |
+| 0,80 | 0,55 a 1,00 | 11° a 20° | 0,80 |
+
+- **Solução:** o ângulo entre a estria medida e a teórica é calculado com vetores.
+
+### 30. Fator de forma direto
+- **Erro:** a fórmula precisa do polo do plano, mas recebe a linha de mergulho. No diagrama de Mohr, a tensão normal também usa a direção de σ3 onde deveria usar a de σ1.
+- **Efeito:** nos mesmos conjuntos, só 8% das falhas tiveram um R a menos de 0,05 do verdadeiro. A média para R = 0,80 foi de 0,11 a 0,73. O pyfabric dá de 0,78 a 0,81.
+- **Solução:** o R e as tensões são calculados com vetores, a partir do polo.
+
+### 31. Ângulo da estria no plano
+- **Erro:** o ângulo entre a direção do plano e a estria depende da comparação de dois azimutes, que só funciona em algumas direções. Ele também varia de 2 em 2 graus.
+- **Efeito:** em 44% das falhas simuladas, o ângulo teve erro maior que 10°. Isso afeta o método direto e a primeira estimativa do método dos autovalores.
+- **Solução:** a mesma do número 30.
+
+### 32. Troca dos autovalores
+- **Erro:** de R = 0 a R = 1, os dois maiores autovalores trocam de lugar. O Fabric8 decide onde pelos valores: quando λ2 diminui, ou quando a primeira estimativa de R é 0,5 ou mais. Isso nem sempre corresponde à troca real.
+- **Efeito:** com estrias perfeitas e a primeira estimativa correta, 15% de 1.080 conjuntos tiveram erro acima de 0,05 no R.
+- **Solução:** cada autovalor é identificado pela direção do seu eixo, mais próxima de σ1 ou de σ3. A interpolação é a do Fabric8.
+
+### 33. Linhas teóricas do Hoeppener
+- **Erro:** a última rotação usa o ângulo até σ3 sem o sentido e, por isso, pode girar para o lado errado.
+- **Efeito:** as linhas podem ficar cerca de 25° erradas. Isso aconteceu com σ1 060/00 e σ3 000/90, e com σ3 300/00, mas não com 120/00, que é o mesmo eixo. Essas linhas servem para escolher as medidas a eliminar; portanto, dados bons poderiam ser descartados.
+- **Solução:** as linhas são calculadas diretamente a partir dos eixos de tensão.
+
+### 34. Correção da estria
+- **Erro:** a estria é levada para a direção mais próxima dentro do plano. Se ela passar a cair para o outro lado, o sinal continua o mesmo, e o movimento se inverte.
+- **Efeito:** só em estrias quase horizontais; 1% dos dados simulados. Para o plano 070/37 e a estria 165/−2, o resultado é 342/−1, o movimento oposto.
+- **Solução:** o sentido muda junto com o lado, e o movimento é mantido.
+
+### 35. Contornos dos diedros
+- **Erro:** os níveis são distribuídos entre o mínimo e o máximo, mas a legenda mostra 20, 40, 60, 80 e 95%.
+- **Efeito:** com 40 falhas, as linhas ficam em cerca de 2, 27, 51, 75 e 99%.
+- **Solução:** cada cor começa na porcentagem de falhas mostrada na legenda.
+
+### 36. Rotação das estrias de falhas normais
+- **Erro:** o sinal negativo indica falha normal, mas a rotação o lê como uma linha que aponta para cima. Por isso, a iteração e o método dos autovalores giram outra linha.
+- **Solução:** o sentido é separado da orientação da estria.
+
+### 37. Sentido da estria teórica
+- **Erro:** o sentido depende de o polo estar a mais ou a menos de 90° de σ1. Se σ1 estiver no plano da falha, o ângulo é exatamente 90°, e o sentido pode sair invertido.
+- **Efeito:** 6 de 1.408 planos simulados. A direção da estria sai certa.
+- **Solução:** o sentido vem da tensão de cisalhamento.
+
+### 38. Seta do Hoeppener em estrias horizontais
+- **Erro:** o lado da seta é escolhido pela ponta mais próxima do centro. Em uma estria horizontal, as duas pontas estão à mesma distância, e o arredondamento em pixels decide.
+- **Solução:** a seta segue o movimento da capa.
+
+### 39. Diagrama de Mohr com zero
+- **Erro:** há divisão por zero se o ângulo ou a maior tensão for 0. Se a maior tensão for negativa, a escala fica invertida.
+- **Solução:** todos os ângulos e tensões são aceitos.
+
 ## Diferenças que não são erros
 
 Escolhas do Fabric8 que o pyfabric mudou:
 
 - **Arredondamento:** o Fabric8 arredonda azimute e mergulho para graus inteiros; o pyfabric não arredonda nos cálculos.
 - **Malha dos contornos:** o Fabric8 desenha as linhas interpolando pontos a cada 3°; o pyfabric usa uma malha fina. O máximo, a posição e os níveis são calculados nos mesmos pontos do Fabric8 e coincidem.
+- **Diedros:** o Fabric8 suaviza as contagens, e o usuário marca σ1 e σ3 com o mouse. O pyfabric desenha as contagens exatas e informa o centro das melhores áreas; também é possível usar outros eixos. O máximo e o mínimo são contados em uma malha com o mesmo espaçamento do Fabric8.
 
 ## Erros na ajuda do Fabric8
 
@@ -215,7 +288,8 @@ O código está certo nestes casos:
 - **Curtose:** a fórmula da ajuda tem `(1 − R̄)` onde deveria ter `R̄⁴`. A forma do código aparece em publicações sobre estatística circular.
 - **Clodat:** o manual pede no mínimo 4 medidas por agrupamento e compara só as aberturas. O código pede 5 e usa o cone de confiança mais a abertura. O pyfabric segue o código.
 - **Parâmetro de concentração:** a ajuda mostra `2 ≥ k ≥ ∞`; os sinais estão invertidos.
+- **Fator de forma:** um arquivo antigo da ajuda diz que R = 0,5 se σ2 = (σ1 − σ3)/2. O correto é (σ1 + σ3)/2, como na ajuda mais nova.
 
 ## Testes
 
-Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 17, conferido à parte.
+Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_faults.py`](../tests/test_faults.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 17 e o 36, conferidos à parte.

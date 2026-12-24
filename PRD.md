@@ -51,9 +51,9 @@ Criar um conjunto de código Python aberto e gratuito, distribuído pelo GitHub,
 | **2C** | Recursos encontrados na leitura completa das telas: gravação, colunas, pares e círculos mínimos | Concluída |
 | **3** | Estatística de orientação, roseta e contornos de densidade | Concluída |
 | **4** | Autovalores: Woodcock, Vollmer, R%-G%, significância e Clodat | Concluída |
-| **5** | Falhas: estrias, Hoeppener, diedros, fator de forma e Mohr | Planejada |
+| **5** | Falhas: estrias, Hoeppener, diedros, fator de forma e Mohr | Concluída |
 | **6** | Dobras: Fourier, T'α/α e isógonas | Planejada |
-| **7** | Strain: Rf/φ, Fry, Panozzo, Wellman, Flinn/Hsü, Talbot e cisalhamento | Planejada |
+| **7** | Strain: Mohr de deformação, Rf/φ, Fry, Panozzo, Wellman, Flinn/Hsü, Talbot e cisalhamento | Planejada |
 | **8** | Mapa estrutural, reconstrução de dados a partir de imagem e imagem no fundo do estereograma | Planejada |
 | **9** | Validação final, documentação e exemplos | Planejada |
 | **10** | Interface gráfica, com clique no estereograma para ver a medida e traçar o círculo máximo | Planejada |
@@ -227,6 +227,32 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - [x] **4.7** Relatar os erros do Fabric8 e as soluções (nº 22 a 28)
 
 **Validação:** o Clodat foi transcrito em Python para os testes. Sem os erros relatados, ele e o pyfabric dão os mesmos grupos e reuniões em 400 conjuntos simulados (1.177 grupos), com diferenças só de arredondamento. Os índices coincidem com o APSG.
+
+### Sprint 5: Falhas
+
+**Decisões**
+
+- **Sentido do movimento:** o sinal segue o Fabric8 (caimento negativo é falha normal). Também é aceita uma coluna `sense`, com `normal` ou `reverse`.
+- **σ1 e σ3:** o Fabric8 pede que sejam marcados com o mouse. O pyfabric calcula o centro das áreas de maior e menor compressão, e o usuário pode informar outros eixos. É um acréscimo, aprovado.
+- **Fator de forma:** os três métodos do Fabric8 (iteração, autovalores e direto), corrigidos.
+- **Troca dos autovalores:** decidida pela direção dos eixos, porque a regra do Fabric8 falha em 15% dos conjuntos simulados (erro 32 do relatório).
+- **Contornos dos diedros:** porcentagem real das falhas. A opção do Fabric8 com cossenos ao quadrado também existe (`smooth=True`).
+- **Mohr de deformação:** está na mesma tela do Fabric8, mas fica para a Sprint 7.
+- **Remover medidas com o mouse no Hoeppener:** Sprint 10. Por enquanto, o desvio de cada falha permite escolhê-las no código.
+
+**Tarefas**
+
+- [x] **5.0** Ler as telas e rotinas do Fabric8, comparar com outras fontes e apresentar o resumo
+- [x] **5.1** Ler, corrigir e gravar falhas com estrias e sentido
+- [x] **5.2** Desenhar estrias e o diagrama de Hoeppener, com as linhas teóricas
+- [x] **5.3** Calcular e desenhar os diedros
+- [x] **5.4** Calcular estrias teóricas e tensões nos planos
+- [x] **5.5** Calcular o fator de forma pelos três métodos
+- [x] **5.6** Desenhar o diagrama de Mohr em 2D e 3D
+- [x] **5.7** Acrescentar falhas sintéticas e um notebook de exemplo
+- [x] **5.8** Relatar os erros do Fabric8 e as soluções (nº 29 a 39)
+
+**Validação:** as rotinas originais foram transcritas em Python para os testes. A correção da estria, os diedros e a estria teórica coincidem com o pyfabric, exceto por arredondamento e pelos erros relatados. Os diedros são idênticos aos do APSG, e os três métodos recuperam o R de falhas simuladas.
 
 ## 4. Comparação com o Fabric8: Sprints 0 a 2
 

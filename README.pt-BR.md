@@ -4,7 +4,7 @@
 
 Código Python aberto para análise de dados de geologia estrutural, a partir dos métodos do Fabric8.
 
-> **Em desenvolvimento.** Já disponível: leitura e gravação de dados, ângulos, interseções, rotações, estereogramas, estatística, rosetas, contornos de densidade, diagramas de forma da trama, teste de significância e agrupamentos. Veja o [plano](PRD.md).
+> **Em desenvolvimento.** Já disponível: leitura e gravação de dados, ângulos, interseções, rotações, estereogramas, estatística, rosetas, contornos de densidade, diagramas de forma da trama, teste de significância, agrupamentos e análise de falhas. Veja o [plano](PRD.md).
 
 ## Como usar
 
@@ -74,6 +74,19 @@ net = Stereonet()
 print(net.clusters(joints))
 print(significance(joints))
 WoodcockDiagram({"Foliação": foliation, "Juntas": joints}).save("woodcock.png")
+```
+
+Falhas: direções de σ1 e σ3 e fator de forma R:
+
+```python
+from pyfabric import read_faults, stress_ratio
+
+faults = read_faults("data/faults.csv")
+net = Stereonet()
+axes = net.dihedra(faults)
+print(axes)
+print(stress_ratio(faults, axes.sigma1, axes.sigma3))
+net.save("dihedra.png")
 ```
 
 Para guias passo a passo, execute `jupyter lab` e abra os notebooks de `examples/` que terminam em `pt-BR`.

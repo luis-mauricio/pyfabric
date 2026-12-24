@@ -15,6 +15,9 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 | Woodcock and Vollmer indices | APSG 2.1.1 | Same |
 | Limits of the significance test | Values of Woodcock and Naylor (1983), quoted in another paper | **Close**: 95% limit of 2.08 for 50 data (2.09 quoted) and 2.63 for 30 (2.72 quoted). The quoted eigenvalues have only two decimal places |
 | Clusters (Clodat) | None found for the complete method | Only compared with Fabric8 and with data of known groups |
+| Right dihedra | APSG 2.1.1 | Same (40 faults, 2,000 directions) |
+| Theoretical striations (Bott, 1959) | Formula used by Fabric8, compared with the shear stress calculated with vectors | Same, except for rounding |
+| Stress ratio | Simulated striations with a known R | Recovered by the three methods; with an error of 8° in the striations and 60 faults, the typical error of R is 0.02 to 0.04 for iteration and eigenvalues, and up to 0.07 for the direct method |
 | Spherical aperture | Angular standard deviation, 81°/√*k* | Almost the same for clustered data; it contains about 65% of the data |
 | Circular aperture | Girdles with a known opening | **Smaller than the real opening** (see below) |
 | Counting | mplstereonet 0.6.3, 1% cell | Same at 3,721 points for each data set |
@@ -47,6 +50,13 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 - "Not separated" is a practical rule: the circles (cone + aperture) of two groups overlap. It is not a formal statistical test.
 - A chain of close measurements is one group, even if its ends are far apart.
 
+**Faults and stress.**
+- The dihedra show areas where σ1 and σ3 can be, not a single solution, and [do not give R](https://en.wikipedia.org/wiki/Paleostress_inversion). With 60 simulated faults, the centres of the areas were typically 2° to 7° from the true axes. Fewer faults, or faults with similar directions, give larger areas.
+- R depends on σ1 and σ3. If they are wrong, R is wrong as well.
+- The theoretical striations assume that a fault slips in the direction of the largest shear stress, and that all faults had the same stress. [Numerical models](https://opac.geologie.ac.at/ais312/dokumente/EGU/EGU2014-4103.pdf) show that this is not always so.
+- The fluctuation does not consider the sense, as in Fabric8. pyfabric reports how many faults moved against the expected sense.
+- The direct method leaves out faults that no R explains, and tends towards 0.5 if the data are scattered. Prefer the iteration.
+
 **Counting cell with fewer than 100 data.** The size of 100/n percent is the rule of Fabric8. No publication was found to support it. To use 1%, give `cell=1`.
 
 **Scalar product.** pyfabric follows Fabric8, which finds the mean density from the pixels of the plot, without the ones at the edge.
@@ -62,8 +72,10 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 
 ## Sources
 
+- Bott, M. H. P. (1959). The mechanics of oblique slip faulting. *Geol. Mag.* 96, 109-117.
 - Fisher, R. A. (1953). Dispersion on a sphere. *Proc. R. Soc. London A* 217, 295-305.
 - Langway, C. C. (1958). [Ice fabrics and the universal stage](https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-7e92-4ef8-e053-411ac80adeb3/content). SIPRE Technical Report 62.
+- Wallbrecher, E., Fritz, H. and Unzog, W. (1996). Estimation of the shape factor of a palaeostress ellipsoid by comparison with theoretical slickenline patterns and application of an eigenvalue method. *Tectonophysics* 255, 177.
 - Woodcock, N. H. (1977). Specification of fabric shapes using an eigenvalue method. *Geol. Soc. Am. Bull.* 88, 1231-1236.
 - Woodcock, N. H. and Naylor, M. A. (1983). [Randomness testing in three-dimensional orientation data](https://www.sciencedirect.com/science/article/abs/pii/0191814183900585). *J. Struct. Geol.* 5, 539-548.
 - Limits quoted from that paper: [Random variation of fabric eigenvalues](https://www.researchgate.net/publication/230522370_Random_variation_of_fabric_eigenvalues_Implications_for_the_use_of_A-axis_fabric_data_to_differentiate_till_facies).
@@ -71,4 +83,4 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 - Circular kurtosis: [arXiv 2601.19117](https://arxiv.org/pdf/2601.19117) and [arXiv 1712.01824](https://arxiv.org/pdf/1712.01824).
 - Programs: [APSG](https://github.com/ondrolexa/apsg) and [mplstereonet](https://mplstereonet.readthedocs.io/en/latest/mplstereonet.html).
 
-Fisher (1953), Woodcock (1977), Woodcock and Naylor (1983) and Wallbrecher (1986) were not read in the original. The formulas of Fisher and Woodcock were checked through programs and papers that cite them; those of Wallbrecher, through the Fabric8 help.
+Bott (1959), Fisher (1953), Woodcock (1977), Woodcock and Naylor (1983), Wallbrecher (1986) and Wallbrecher et al. (1996) were not read in the original. The formulas of Fisher and Woodcock were checked through programs and papers that cite them; those of Wallbrecher, through the Fabric8 help.

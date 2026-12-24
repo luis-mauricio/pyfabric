@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from .faults import Fault
 from .notation import parse_line, parse_number, parse_plane, to_degrees
 from .orientation import Line, Plane
 
@@ -25,6 +26,7 @@ _ALIASES = {
     "angle": {"angle", "angulo"},
     "azimuth": {"azimuth", "azimute", "direction", "strike", "direcao", "trend"},
     "length": {"length", "comprimento"},
+    "sense": {"sense", "movement", "sentido", "movimento", "sentidodomovimento"},
     "orientation": {"orientation", "attitude", "atitude", "orientacao"},
 }
 _TEXT = {Plane: {"plane", "plano"}, Line: {"line", "linha"}}
@@ -118,7 +120,11 @@ def _locate(names, wanted):
 def _keys(kind):
     """Columns that a kind of measurement can use."""
     horizontal = ("azimuth", "length")
-    return [kind] if kind in horizontal else [key for key in _ALIASES if key not in horizontal]
+    if kind in horizontal:
+        return [kind]
+    if kind == "striation":
+        return ["trend", "plunge", "sense"]
+    return [key for key in _ALIASES if key not in (*horizontal, "sense")]
 
 
 def _find_columns(names, kind, suffix, columns):
@@ -195,6 +201,33 @@ def _line_parser(found, unit, right_hand_rule):
     return None, "trend and plunge, strike, plunge and side, or orientation"
 
 
+_SENSES = {
+    "reverse": 1, "r": 1, "inversa": 1, "inverso": 1, "reversa": 1, "i": 1, "1": 1, "+1": 1,
+    "+": 1, "normal": -1, "n": -1, "-1": -1, "-": -1,
+}
+
+
+def _striation_parser(found, unit, right_hand_rule):
+    """Trend, plunge and sense. Without a column for the sense, the sign of the plunge."""
+    def parse(trend, plunge, sense=None):
+        plunge = plunge.strip()
+        negative = plunge[0] in "-−"
+        line = Line(to_degrees(parse_number(trend), unit),
+                    to_degrees(parse_number(plunge.lstrip("-−+")), unit))
+        if sense is None:
+            return float(line.trend), float(line.plunge), -1 if negative else 1
+        if negative:
+            raise ValueError(f"with a column for the sense, the plunge {plunge} cannot be negative")
+        key = sense.strip().lower().removesuffix(".0")
+        if key not in _SENSES:
+            raise ValueError(f'the sense must be "normal" or "reverse", got {sense!r}')
+        return float(line.trend), float(line.plunge), _SENSES[key]
+
+    if "trend" in found and "plunge" in found:
+        return ("trend", "plunge", *(["sense"] if "sense" in found else [])), parse
+    return None, "trend and plunge, and sense (optional)"
+
+
 def _number_parser(key, maximum, zero, is_angle=True):
     def parse(text, unit):
         value = parse_number(text)
@@ -218,6 +251,7 @@ def _number_parser(key, maximum, zero, is_angle=True):
 _PARSERS = {
     Plane: _plane_parser,
     Line: _line_parser,
+    "striation": _striation_parser,
     "pitch": _number_parser("pitch", 180, zero=True),
     "angle": _number_parser("angle", 90, zero=False),
     "azimuth": _number_parser("azimuth", 360, zero=True),
@@ -405,6 +439,27 @@ def read_pairs(
     ))
 
 
+def read_faults(
+    path, *, columns=None, sheet=0, header=1, rows=None, right_hand_rule=False, unit="deg",
+    on_error="raise",
+):
+    """Read fault planes with striations and return a Fault.
+
+    Each row has a plane, as in read_planes, the trend and the plunge of the
+    striation, and the movement of the hanging wall, in one of two forms:
+    - a column sense, with "normal" or "reverse"
+    - without this column, the sign of the plunge, as in Fabric8: negative for
+      normal faults, positive for reverse ones (-0 is also accepted)
+
+    See Fault for horizontal striations, and read_planes for the other options.
+    """
+    planes, striations = _load(
+        path, [(Plane, ""), ("striation", "")], columns=columns, sheet=sheet, header=header,
+        rows=rows, right_hand_rule=right_hand_rule, unit=unit, on_error=on_error,
+    )
+    return Fault(planes, Line(striations[:, 0], striations[:, 1]), striations[:, 2])
+
+
 def read_small_circles(
     path, *, columns=None, sheet=0, header=1, rows=None, unit="deg", on_error="raise"
 ):
@@ -444,6 +499,7 @@ def write_data(path, *data, decimal=".", overwrite=False, **values):
 
     Each item fills columns such as dip_direction and dip, numbered if there is
     more than one of the same kind. Named values become columns with that name.
+    Faults fill dip_direction, dip, trend, plunge and sense, as read_faults expects.
     Numbers are saved with up to 6 decimal places.
 
     decimal: "." or ",". With a comma, the columns of a CSV file are separated
@@ -458,6 +514,12 @@ def write_data(path, *data, decimal=".", overwrite=False, **values):
     if path.exists() and not overwrite:
         raise FileExistsError(f"{path} already exists; use overwrite=True to replace it")
     table = {}
+    faults = [item for item in data if isinstance(item, Fault)]
+    if faults:
+        if len(data) > 1:
+            raise ValueError("save the faults alone, or with named values")
+        data, sense = (faults[0].plane, faults[0].striation), faults[0].sense
+        values = {"sense": np.where(sense > 0, "reverse", "normal"), **values}
     kinds = [type(item) for item in data]
     for i, item in enumerate(data):
         if not isinstance(item, (Plane, Line)):

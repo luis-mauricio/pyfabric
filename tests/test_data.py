@@ -69,3 +69,16 @@ def test_joints():
         assert axial_angle(eigenvectors(poles[start:start + n])[-1], expected) < 4
         start += n
     assert len(t) == start + a["scattered"]
+
+
+def test_faults():
+    """The striations are in the fault planes, and most faults agree with the stress."""
+    t, a = pd.read_csv(DATA / "faults.csv"), ANSWERS["faults"]
+    normals = -vectors(t.dip_direction + 180, 90 - t.dip)
+    lines = vectors(t.trend, abs(t.plunge))
+    assert np.abs(np.sum(normals * lines, axis=1)).max() < 0.01
+    slips = lines * -np.sign(t.plunge.to_numpy())[:, None]
+    # Compressional dihedra: sigma 1 is on opposite sides of the plane and of its auxiliary.
+    first, third = to_vector(*a["sigma1"]), to_vector(*a["sigma3"])
+    assert np.mean((normals @ first) * (slips @ first) < 0) > 0.9
+    assert np.mean((normals @ third) * (slips @ third) > 0) > 0.9

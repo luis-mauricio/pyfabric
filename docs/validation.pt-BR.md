@@ -15,6 +15,9 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 | Índices de Woodcock e de Vollmer | APSG 2.1.1 | Coincide |
 | Limites do teste de significância | Valores de Woodcock e Naylor (1983), citados em outro trabalho | **Próximo**: limite de 95% de 2,08 para 50 medidas (2,09 citado) e 2,63 para 30 (2,72 citado). Os autovalores citados têm só duas casas decimais |
 | Agrupamentos (Clodat) | Nenhuma encontrada para o método completo | Só comparado com o Fabric8 e com dados de grupos conhecidos |
+| Diedros retos | APSG 2.1.1 | Coincide (40 falhas, 2.000 direções) |
+| Estrias teóricas (Bott, 1959) | Fórmula usada pelo Fabric8, comparada com a tensão de cisalhamento calculada com vetores | Coincide, exceto por arredondamento |
+| Fator de forma R | Estrias simuladas com R conhecido | Recuperado pelos três métodos; com erro de 8° nas estrias e 60 falhas, o erro típico de R é de 0,02 a 0,04 na iteração e nos autovalores, e até 0,07 no método direto |
 | Abertura esférica | Desvio-padrão angular, 81°/√*k* | Quase igual em dados concentrados; contém cerca de 65% das medidas |
 | Abertura circular | Guirlandas com abertura conhecida | **Menor que a abertura real** (ver abaixo) |
 | Contagem por calota | mplstereonet 0.6.3, calota de 1% | Coincide em 3.721 pontos por conjunto |
@@ -47,6 +50,13 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 - "Sem separação" é uma regra prática: os círculos (cone + abertura) de dois grupos se sobrepõem. Não é um teste estatístico formal.
 - Uma cadeia de medidas próximas forma um só grupo, mesmo que as pontas estejam distantes.
 
+**Falhas e tensões.**
+- Os diedros mostram áreas onde σ1 e σ3 podem estar, não uma solução única, e [não dão o R](https://en.wikipedia.org/wiki/Paleostress_inversion). Com 60 falhas simuladas, o centro das áreas ficou tipicamente de 2° a 7° dos eixos verdadeiros. Poucas falhas, ou falhas com direções parecidas, dão áreas maiores.
+- O R depende de σ1 e σ3. Se eles estiverem errados, o R também estará.
+- As estrias teóricas supõem que a falha desliza na direção da maior tensão de cisalhamento, e que todas as falhas tiveram a mesma tensão. [Modelos numéricos](https://opac.geologie.ac.at/ais312/dokumente/EGU/EGU2014-4103.pdf) mostram que nem sempre é assim.
+- A flutuação não considera o sentido, como no Fabric8. O pyfabric informa quantas falhas se moveram contra o sentido esperado.
+- O método direto deixa de fora as falhas que nenhum R explica e tende a 0,5 se os dados forem dispersos. Prefira a iteração.
+
 **Calota com menos de 100 medidas.** O tamanho de 100/n por cento é a regra do Fabric8. Não foi encontrada uma publicação que a justifique. Para usar 1%, informe `cell=1`.
 
 **Produto escalar.** O pyfabric segue o Fabric8, que calcula a densidade média com os pixels do desenho, sem os da borda.
@@ -62,8 +72,10 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 
 ## Fontes
 
+- Bott, M. H. P. (1959). The mechanics of oblique slip faulting. *Geol. Mag.* 96, 109-117.
 - Fisher, R. A. (1953). Dispersion on a sphere. *Proc. R. Soc. London A* 217, 295-305.
 - Langway, C. C. (1958). [Ice fabrics and the universal stage](https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-7e92-4ef8-e053-411ac80adeb3/content). SIPRE Technical Report 62.
+- Wallbrecher, E., Fritz, H. and Unzog, W. (1996). Estimation of the shape factor of a palaeostress ellipsoid by comparison with theoretical slickenline patterns and application of an eigenvalue method. *Tectonophysics* 255, 177.
 - Woodcock, N. H. (1977). Specification of fabric shapes using an eigenvalue method. *Geol. Soc. Am. Bull.* 88, 1231-1236.
 - Woodcock, N. H. and Naylor, M. A. (1983). [Randomness testing in three-dimensional orientation data](https://www.sciencedirect.com/science/article/abs/pii/0191814183900585). *J. Struct. Geol.* 5, 539-548.
 - Limites citados desse trabalho: [Random variation of fabric eigenvalues](https://www.researchgate.net/publication/230522370_Random_variation_of_fabric_eigenvalues_Implications_for_the_use_of_A-axis_fabric_data_to_differentiate_till_facies).
@@ -71,4 +83,4 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 - Curtose circular: [arXiv 2601.19117](https://arxiv.org/pdf/2601.19117) e [arXiv 1712.01824](https://arxiv.org/pdf/1712.01824).
 - Programas: [APSG](https://github.com/ondrolexa/apsg) e [mplstereonet](https://mplstereonet.readthedocs.io/en/latest/mplstereonet.html).
 
-Fisher (1953), Woodcock (1977), Woodcock e Naylor (1983) e Wallbrecher (1986) não foram lidos no original. As fórmulas de Fisher e Woodcock foram conferidas por programas e trabalhos que os citam; as de Wallbrecher, pela ajuda do Fabric8.
+Bott (1959), Fisher (1953), Woodcock (1977), Woodcock e Naylor (1983), Wallbrecher (1986) e Wallbrecher et al. (1996) não foram lidos no original. As fórmulas de Fisher e Woodcock foram conferidas por programas e trabalhos que os citam; as de Wallbrecher, pela ajuda do Fabric8.

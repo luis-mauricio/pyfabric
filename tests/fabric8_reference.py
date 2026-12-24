@@ -2,13 +2,14 @@
 
 Line-by-line ports of procedures in Kalkulat.pas (Abc, Rotieren, Rechnen,
 Algorithmus), of the pitch code in Unit4.pas, of the drawing code in Plotten.pas
-and NetzProj.pas, of the statistics, rose and density code, and of the strike
+and NetzProj.pas, of the statistics, rose, density and fault code, of the strike
 conversions in the screens, and of Clodat (CloUnit1 to Clounit4). Calculations keep
 the behaviour of the original, including the rounding to whole degrees.
 
 Copyright (c) 2017 arnewallbrecher, MIT License (see LICENSE).
 """
 
+import math
 from math import acos, atan, cos, log, pi, sin, sqrt, tan
 
 BO = pi / 180
@@ -633,3 +634,206 @@ def clodat(data, planes, multiple=2.0, confidence=99, drop=True, rounded=True, r
         merke[:len(read)] = read
         pools.append({"groups": tuple(i + 1 for i in chain), **param(merke, signum)})
     return clusters, groups, pools
+
+
+# Faults (Sprint 5). Planes are (dip direction, dip) and striations (trend, signed plunge),
+# negative for normal faults.
+
+
+def rotate_signed(angle, trend, plunge, steps, azimuth, inclination):
+    """Rotieren of Kalkulat.pas for lines, with the sign that it also returns."""
+    axis_a, axis_f, parts = abc(angle, trend, plunge)
+    axis = (math.cos(axis_a) * math.cos(axis_f), math.sin(axis_a) * math.cos(axis_f),
+            math.sin(axis_f))
+    e1, e2, e3 = axis
+    am, fm, ta, fi, sign = math.radians(azimuth), math.radians(inclination), 0.0, 0.0, 1
+    for number, (a, b, c) in enumerate(parts[:steps] if steps else parts):
+        if number:
+            am, fm = ta, fi
+        matrix = ((a + b * e1 * e1, b * e1 * e2 - c * e3, b * e1 * e3 + c * e2),
+                  (b * e1 * e2 + c * e3, a + b * e2 * e2, b * e2 * e3 - c * e1),
+                  (b * e1 * e3 - c * e2, b * e2 * e3 + c * e1, a + b * e3 * e3))
+        x = (math.cos(am) * math.cos(fm), math.cos(fm) * math.sin(am), math.sin(fm))
+        y = [sum(row[i] * x[i] for i in range(3)) for row in matrix]
+        if y[2] <= 0:
+            y, sign = [-v for v in y], -1
+        ta = math.atan2(y[1], y[0]) % (2 * math.pi)
+        fi = math.pi / 2 if y[2] > 0.999 else math.atan(y[2] / math.sqrt(1 - y[2] ** 2))
+    return round(math.degrees(ta)) % 360, round(math.degrees(fi)), sign
+
+
+def _half_chord(a1, a2, f2):
+    """Rechnen for a horizontal line and another line: angle from the chord, 0 to 180."""
+    a1, a2, f2 = map(math.radians, (a1, a2, f2))
+    chord = math.hypot(math.sin(a1) + math.sin(a2) * math.cos(f2),
+                       math.cos(a1) + math.cos(a2) * math.cos(f2), math.sin(f2))
+    half = min(chord / 2, 1)
+    return 2 * round(math.degrees(math.acos(half)))
+
+
+def korrdaten(plane, striation):
+    """Korrdaten of Kalkulat.pas: move the striation to the plane, in whole degrees."""
+    a, f = rechnen_element(4, plane[0] + 180, 90 - plane[1], striation[0], abs(striation[1]))
+    a, f = rechnen_element(1, plane[0], plane[1], a, f)
+    return a, -f if striation[1] < 0 else f
+
+
+def al2(planes, striations, points):
+    """Al2 of Harnisch.pas: number of faults with each point in compression."""
+    def direction(angle, trend, azimuth, inclination):
+        t = math.radians(angle)
+        e1, e2 = math.cos(math.radians(trend)), math.sin(math.radians(trend))
+        a, f = math.radians(azimuth), math.radians(inclination)
+        x = (math.cos(a) * math.cos(f), math.sin(a) * math.cos(f), math.sin(f))
+        c, s = math.cos(t), math.sin(t)
+        b = 1 - c
+        y = ((c + b * e1 * e1) * x[0] + b * e1 * e2 * x[1] + s * e2 * x[2],
+             b * e1 * e2 * x[0] + (c + b * e2 * e2) * x[1] - s * e1 * x[2],
+             -s * e2 * x[0] + s * e1 * x[1] + c * x[2])
+        return math.atan2(y[1], y[0]) + (math.pi if y[2] < 0 else 0)
+
+    counts = [0] * len(points)
+    for (na, nf), (ra, rf) in zip(planes, striations):
+        trend, angle = ra + 90, abs(rf) - 90
+        t = direction(angle, trend, na + 180, 90 - nf)
+        xr, yr = math.cos(t), math.sin(t)
+        if math.hypot(xr + math.cos(math.radians(na + 180)),
+                      yr + math.sin(math.radians(na + 180))) <= math.sqrt(2):
+            xr, yr = -xr, -yr
+        for i, (a, f) in enumerate(points):
+            t = direction(angle, trend, a, f)
+            near = math.hypot(xr + math.cos(t), yr + math.sin(t)) < math.sqrt(2)
+            counts[i] += near != (rf < 0)
+    return counts
+
+
+def sigrot(sigma1, sigma3, lines):
+    """Sigrot of FormFak.pas: turn sigma 1 to the centre and sigma 3 to the south."""
+    trend, angle = (sigma1[0] + 270) % 360, 90 - sigma1[1]
+    turn = (540 - rotate_signed(angle, trend, 0, 1, *sigma3)[0]) % 360
+    turned = [rotate_signed(angle, trend, 0, 0, a, f) for a, f in lines]
+    return [((a + turn) % 360, f) for a, f, _ in turned]
+
+
+def _cosines(pole):
+    a, f = math.radians(pole[0]), math.radians(pole[1])
+    return (-math.cos(a) * math.cos(f), -math.sin(a) * math.cos(f), -math.sin(f) or -0.0001)
+
+
+def bott_angle(pole, ratio, zero=0.01):
+    """Formula of Bott as in Maxscher (FormFak.pas): pitch from 0 to 180, whole degrees."""
+    m1, m, n = _cosines(pole)
+    tangent = n / (m1 * m or 0.0001) * (m * m - (1 - n * n) / (ratio or zero))
+    angle = round(math.degrees(math.atan(tangent)))
+    return angle + 180 if angle < 0 else angle
+
+
+def maxscher(pole, ratio):
+    """Maxscher of FormFak.pas: theoretical striation, in the frame of Sigrot."""
+    return rotate_signed(bott_angle(pole, ratio), *pole, 1, (pole[0] + 90) % 360, 0)[:2]
+
+
+def measured_angle(pole, line):
+    """Pitch of a measured striation, as in Rrechnen of FormFak.pas."""
+    strike = pole[0] + 90
+    angle = _half_chord(strike, *line)
+    if strike > line[0]:
+        angle = 180 - angle
+    return angle
+
+
+def direct(planes, striations, sigma1, sigma3, poles=False):
+    """Direct method of Unit100.pas. Returns (R, normal stress, shear stress) of each
+    fault. poles=True corrects the use of the dip line instead of the pole."""
+    if poles:
+        planes = [((a + 180) % 360, 90 - f) for a, f in planes]
+    result = []
+    for pole, line in zip(sigrot(sigma1, sigma3, planes),
+                          sigrot(sigma1, sigma3, [(a, abs(f)) for a, f in striations])):
+        m1, m, n = _cosines(pole)
+        below = m * m * n - math.tan(math.radians(measured_angle(pole, line))) * m1 * m
+        r = abs((1 - n * n) * n / (below or 0.0001))
+        if r > 1.01:
+            continue
+        q = min(r, 0.99)
+        normal = m * m * q + m1 * m1
+        result.append((r, normal, math.sqrt(abs(m1 * m1 * (1 - q) - normal**2 + normal * q))))
+    return result
+
+
+def iteration(planes, striations, sigma1, sigma3):
+    """Iteration of Unit99.pas, with SBott. Returns R and the fluctuation."""
+    poles = sigrot(sigma1, sigma3, [((a + 180) % 360, 90 - f) for a, f in planes])
+    lines, sums = sigrot(sigma1, sigma3, striations), []
+    for step in range(101):
+        total = 0
+        for i, (pole, line) in enumerate(zip(poles, lines)):
+            # The poles are converted a second time here.
+            theory = bott_angle(((pole[0] + 180) % 360, 90 - pole[1]), step / 100, 0.001) % 180
+            theory = min(theory, 180 - theory)
+            angle = _half_chord((pole[0] - 90) % 360, *line)
+            angle = min(angle, 180 - angle)
+            total += math.sin(math.radians(abs(angle - theory)))
+            lines[i] = (line[0], -abs(line[1]))
+        sums.append(total / len(poles))
+    least = min(sums)
+    return max(i for i, s in enumerate(sums) if s == least) / 100, math.degrees(math.asin(least))
+
+
+def eigenvalue_ratio(measured, table, first_ratio):
+    """Interpolation of Unit34.pas. Eigenvalues with the smallest first."""
+    table, measured = [list(row) for row in table], list(measured)
+    if first_ratio >= 0.5:
+        measured[1], measured[2] = measured[2], measured[1]
+    for i in range(1, 11):
+        if table[i - 1][1] > table[i][1]:
+            table[i][1], table[i][2] = table[i][2], table[i][1]
+    start = 0
+    for i in range(11):
+        if measured[1] > table[i][1]:
+            start = i
+    if start == 10:
+        return 1.0
+    x0, x1, x = (row[1] + 0.5 * row[0] for row in (table[start], table[start + 1], measured))
+    return min(1, (start + (x - x0) / (x1 - x0)) / 10)
+
+
+def glvert(pole, sigma1, sigma3, ratio):
+    """Glvert of Kalkulat.pas: a pole and its theoretical striation, turned to the axes."""
+    angle, trend = 90 - sigma1[1], sigma1[0] + 90
+    south = rotate_signed(angle, trend, 0, 1, 180, 0)[:2]
+    v = [(math.sin(math.radians(a)) * math.cos(math.radians(f)),
+          math.cos(math.radians(a)) * math.cos(math.radians(f)), math.sin(math.radians(f)))
+         for a, f in (sigma3, south)]
+    chord = math.sqrt(sum((p + q) ** 2 for p, q in zip(*v)))
+    turn = 2 * round(math.degrees(math.acos(min(chord / 2, 1))))  # always positive
+    result = []
+    for line in (pole, maxscher(pole, ratio)):
+        line = rotate_signed(angle, trend, 0, 1, *line)[:2]
+        result.append(rotate_signed(-turn, *sigma1, 1, *line)[:2])
+    return result
+
+
+def bott(plane, sigma1, sigma3, ratio):
+    """Bott of Kalkulat.pas: theoretical striation of a plane, with sign."""
+    pole, angle, trend = ((plane[0] + 180) % 360, 90 - plane[1]), 90 - sigma1[1], sigma1[0] - 90
+    turn = rotate_signed(angle, trend, 0, 1, *sigma3)[0] - 180
+    a, f, _ = rotate_signed(angle, trend, 0, 1, *pole)
+    a, f, _ = rotate_signed(-turn, 0, 90, 1, a, f)
+    theta = bott_angle((a, f), ratio)
+    a, f, s1 = rotate_signed(theta, a, f, 1, a + 90, 0)
+    a, f, s2 = rotate_signed(turn, 0, 90, 1, a, f)
+    a, f, s3 = rotate_signed(-angle, trend, 0, 1, a, f)
+    v = [(math.sin(math.radians(p)) * math.cos(math.radians(q)),
+          math.cos(math.radians(p)) * math.cos(math.radians(q)), math.sin(math.radians(q)))
+         for p, q in (sigma1, pole)]
+    chord = math.sqrt(sum((p + q) ** 2 for p, q in zip(*v)))
+    f = -f * s1 * s2 * s3
+    return a, -f if 2 * math.acos(min(chord / 2, 1)) >= math.pi / 2 else f
+
+
+def dihedra_levels(minimum, maximum, largest_count):
+    """Contour levels of Unit29.pas, drawn with the labels 20, 40, 60, 80 and 95%."""
+    first = minimum + maximum / largest_count
+    last = maximum - maximum / (2 * largest_count)
+    return [first + (last - first) * i / 4 for i in range(5)]

@@ -23,6 +23,7 @@ ANSWERS = {
     "fractures": {"strikes": (45, 135), "spread": 8, "n": 40},
     "joints": {"planes": ((225, 85), (140, 80), (330, 25)), "kappa": 80, "n": (30, 25, 20),
                "scattered": 10},
+    "faults": {"sigma1": (30, 0), "sigma3": (120, 0), "ratio": 0.4, "noise": 5, "n": 40},
 }
 
 
@@ -97,6 +98,29 @@ def generate():
     random = rng.normal(size=(a["scattered"], 3))
     poles.append(random / np.linalg.norm(random, axis=1)[:, None])
     data["joints"] = ("dip_direction,dip", np.column_stack(poles_to_planes(np.vstack(poles))))
+
+    # Faults that slip in the direction of the largest shear stress.
+    a = ANSWERS["faults"]
+    s1, s3 = to_vector(*a["sigma1"]), to_vector(*a["sigma3"])
+    s2 = np.cross(s1, s3)
+    tensor = np.outer(s1, s1) + a["ratio"] * np.outer(s2, s2)
+    normals, slips = [], []
+    while len(normals) < a["n"]:
+        normal = rng.normal(size=3)
+        normal /= np.linalg.norm(normal)
+        normal *= -np.sign(normal[2])  # up, into the hanging wall
+        dip = np.degrees(np.arccos(-normal[2]))
+        shear = tensor @ normal - (normal @ tensor @ normal) * normal
+        if 20 < dip < 88 and np.linalg.norm(shear) > 0.2:  # faults need enough shear stress
+            turn = np.radians(rng.normal(0, a["noise"]))
+            slip = -shear / np.linalg.norm(shear)
+            normals.append(normal)
+            slips.append(np.cos(turn) * slip + np.sin(turn) * np.cross(normal, slip))
+    normals, slips = np.array(normals), np.array(slips)
+    # As in Fabric8, a negative plunge is a normal fault: the hanging wall moved down.
+    trend, plunge = to_angles(slips)
+    data["faults"] = ("dip_direction,dip,trend,plunge", np.column_stack(
+        [*poles_to_planes(normals), trend, np.where(slips[:, 2] > 0, -plunge, plunge)]))
     return data
 
 

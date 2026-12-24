@@ -4,7 +4,7 @@
 
 Open Python code for structural geology data analysis, based on the methods of Fabric8.
 
-> **Work in progress.** Available now: reading and saving data, angles, intersections, rotations, stereonets, statistics, rose diagrams, density contours, fabric shape diagrams, significance test and clusters. See the [plan](PRD.md) (in Portuguese).
+> **Work in progress.** Available now: reading and saving data, angles, intersections, rotations, stereonets, statistics, rose diagrams, density contours, fabric shape diagrams, significance test, clusters and fault analysis. See the [plan](PRD.md) (in Portuguese).
 
 ## Getting started
 
@@ -74,6 +74,19 @@ net = Stereonet()
 print(net.clusters(joints))
 print(significance(joints))
 WoodcockDiagram({"Foliation": foliation, "Joints": joints}).save("woodcock.png")
+```
+
+Faults: directions of σ1 and σ3, and the stress ratio R:
+
+```python
+from pyfabric import read_faults, stress_ratio
+
+faults = read_faults("data/faults.csv")
+net = Stereonet()
+axes = net.dihedra(faults)
+print(axes)
+print(stress_ratio(faults, axes.sigma1, axes.sigma3))
+net.save("dihedra.png")
 ```
 
 For step-by-step guides, run `jupyter lab` and open the notebooks in `examples/` that end in `en-US`.

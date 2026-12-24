@@ -2,7 +2,7 @@
 
 # Errors found in Fabric8 and solutions in pyfabric
 
-Errors found in the Fabric8 source code during the migration, up to Sprint 4, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
+Errors found in the Fabric8 source code during the migration, up to Sprint 5, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
 
 **How each error was checked**
 
@@ -43,6 +43,17 @@ The original program (`Fabric8.exe`) was not run; this is planned for the end of
 | 26 | Group without results in the list | `Clounit3.pas:107` | Run |
 | 27 | Rounded distances change the groups | `Clounit2.pas:43`, `108` | Run |
 | 28 | Division by zero if λ1 is 0 | `Unit45.pas:608`, `Unit47.pas:617`, `Unit77.pas:506` | Read |
+| 29 | Stress ratio by iteration: poles converted twice, and the side of the angle lost | `Unit99.pas:742-743`, `Paleostress.pas:65` | Run |
+| 30 | Direct stress ratio: dip line used as the pole, and σ1 and σ3 exchanged in the Mohr diagram | `Unit100.pas:739`, `797` | Run |
+| 31 | Wrong angle of the striation in the plane, in part of the directions | `FormFak.pas:143`, `Unit100.pas:776` | Run |
+| 32 | Eigenvalue method exchanges λ2 and λ3 in the wrong place | `Unit34.pas:911`, `930` | Run |
+| 33 | Theoretical lines of the Hoeppener diagram turned the wrong way | `Kalkulat.pas:619` | Run |
+| 34 | Movement reversed when an almost horizontal striation is corrected | `Kalkulat.pas:755` | Run |
+| 35 | Contours of the dihedra do not match the legend | `Unit29.pas:1108` | Run |
+| 36 | Striations of normal faults rotated as if they pointed up | `FormFak.pas:58` | Run |
+| 37 | Sense of the theoretical striation reversed if σ1 is in the fault plane | `Kalkulat.pas:735` | Run |
+| 38 | Hoeppener arrow without a defined side for horizontal striations | `Plotten.pas:713` | Read |
+| 39 | Division by zero in the Mohr diagram | `Unit91.pas:619`, `691` | Read |
 
 ## Reading and converting data
 
@@ -201,12 +212,74 @@ The original program (`Fabric8.exe`) was not run; this is planned for the end of
 - **Error:** the eigenvalues are given with three decimal places. In a very strong fabric, λ1 can be rounded to 0, and ln(λ3/λ1) has a division by zero.
 - **Solution:** the diagrams use the data directly. If a typed eigenvalue is 0, a message asks for more decimal places.
 
+## Faults
+
+### 29. Stress ratio by iteration
+- **Error:** the planes are already converted to poles, but the formula converts them again. The angles of the striations above 90° are also folded, and the side to which the striation is inclined is lost.
+- **Effect:** with perfect simulated striations, in 45 data sets:
+
+| True R | R of Fabric8 | Mean deviation of Fabric8 | R of pyfabric |
+|---|---|---|---|
+| 0.20 | 0.12 to 0.30 | 4° to 7° | 0.20 |
+| 0.50 | 0.34 to 0.75 | 8° to 19° | 0.50 |
+| 0.80 | 0.55 to 1.00 | 11° to 20° | 0.80 |
+
+- **Solution:** the angle between the measured and the theoretical striation is calculated with vectors.
+
+### 30. Direct stress ratio
+- **Error:** the formula needs the pole of the plane, but receives the dip line. In the Mohr diagram, the normal stress also uses the σ3 direction where it should use σ1.
+- **Effect:** in the same data sets, only 8% of the faults had a ratio within 0.05 of the true one. The mean for R = 0.80 went from 0.11 to 0.73. pyfabric gives 0.78 to 0.81.
+- **Solution:** the ratio and the stresses are calculated with vectors, from the pole.
+
+### 31. Angle of the striation in the plane
+- **Error:** the angle between the strike and the striation depends on comparing two azimuths, which only works for some directions. It also changes in steps of 2°.
+- **Effect:** in 44% of the simulated faults, the angle was more than 10° wrong. It affects the direct method and the first estimate of the eigenvalue method.
+- **Solution:** the same as number 30.
+
+### 32. Exchange of eigenvalues
+- **Error:** from R = 0 to R = 1, the two largest eigenvalues exchange places. Fabric8 decides where by the values: when λ2 decreases, or when the first estimate of R is 0.5 or more. This does not always match the real exchange.
+- **Effect:** with perfect striations and the correct first estimate, 15% of 1,080 data sets had an error above 0.05 in R.
+- **Solution:** each eigenvalue is identified by the direction of its axis, closer to σ1 or to σ3. The interpolation is the one of Fabric8.
+
+### 33. Theoretical lines of the Hoeppener diagram
+- **Error:** the last rotation uses the angle to σ3 without its sense, so it can turn to the wrong side.
+- **Effect:** the lines can be about 25° wrong. This happened with σ1 060/00 and σ3 000/90, and with σ3 300/00, but not with 120/00, which is the same axis. These lines are used to choose the data to remove, so good data could be left out.
+- **Solution:** the lines are calculated directly from the stress axes.
+
+### 34. Correction of the striation
+- **Error:** the striation is moved to the nearest direction in the plane. If it starts to plunge to the other side, the sign stays the same, and the movement is reversed.
+- **Effect:** only in almost horizontal striations; 1% of the simulated data. For the plane 070/37 and the striation 165/−2, the result is 342/−1, the opposite movement.
+- **Solution:** the sense changes with the side, and the movement is kept.
+
+### 35. Contours of the dihedra
+- **Error:** the levels are spread between the minimum and the maximum, but the legend shows 20, 40, 60, 80 and 95%.
+- **Effect:** with 40 faults, the lines are at about 2, 27, 51, 75 and 99%.
+- **Solution:** each colour starts at the percentage of the faults shown in the legend.
+
+### 36. Rotation of the striations of normal faults
+- **Error:** the negative sign shows a normal fault, but the rotation reads it as a line that points up. The iteration and the eigenvalue method therefore rotate another line.
+- **Solution:** the sense is separate from the orientation of the striation.
+
+### 37. Sense of the theoretical striation
+- **Error:** the sense depends on whether the pole is more or less than 90° from σ1. If σ1 is in the fault plane, the angle is exactly 90°, and the sense can be reversed.
+- **Effect:** 6 of 1,408 simulated planes. The direction of the striation is right.
+- **Solution:** the sense comes from the shear stress.
+
+### 38. Hoeppener arrow for horizontal striations
+- **Error:** the side of the arrow is chosen by the end closer to the centre. For a horizontal striation, both ends are at the same distance, and the rounding to pixels decides.
+- **Solution:** the arrow follows the movement of the hanging wall.
+
+### 39. Mohr diagram with zero
+- **Error:** there is a division by zero if the angle or the largest stress is 0. If the largest stress is negative, the scale is reversed.
+- **Solution:** every angle and stress is accepted.
+
 ## Differences that are not errors
 
 Choices of Fabric8 that pyfabric changed:
 
 - **Rounding:** Fabric8 rounds azimuth and dip to whole degrees; pyfabric does not round in calculations.
 - **Contour grid:** Fabric8 draws the lines by interpolating points every 3°; pyfabric uses a fine grid. The maximum, its position and the levels are calculated at the same points as in Fabric8, and they match.
+- **Dihedra:** Fabric8 smooths the counts and the user clicks on σ1 and σ3. pyfabric draws the exact counts and gives the centres of the best areas; other axes can be used. The maximum and the minimum are counted on the same grid spacing as in Fabric8.
 
 ## Errors in the Fabric8 help
 
@@ -215,7 +288,8 @@ The code is right in these cases:
 - **Kurtosis:** the formula in the help has `(1 − R̄)` where it should have `R̄⁴`. The form in the code appears in publications on circular statistics.
 - **Clodat:** the manual asks for at least 4 measurements in a cluster and compares only the apertures. The code asks for 5, and uses the cone of confidence plus the aperture. pyfabric follows the code.
 - **Concentration parameter:** the help shows `2 ≥ k ≥ ∞`; the signs are reversed.
+- **Stress ratio:** an old help file says that R = 0.5 if σ2 = (σ1 − σ3)/2. The correct value is (σ1 + σ3)/2, as in the newer help.
 
 ## Tests
 
-The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except number 17, which was checked separately.
+The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_faults.py`](../tests/test_faults.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except numbers 17 and 36, which were checked separately.

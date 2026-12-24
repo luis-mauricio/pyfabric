@@ -11,6 +11,7 @@
 | `fold.csv` | 60 planes of a cylindrical fold (4° noise) | Axis 040/20 |
 | `fractures.csv` | 80 strikes in two sets (8° spread) | Strikes 045 and 135 |
 | `joints.csv` | 85 planes: three sets (Fisher, κ = 80) of 30, 25 and 20 planes, and 10 in any direction | 225/85, 140/80 and 330/25 |
+| `faults.csv` | 40 faults with striations (5° noise). A negative plunge is a normal fault | σ1 030/00, σ3 120/00, R = 0.4 |
 
 Because of the scatter, the mean of the measurements is close to this value, but not identical. The mean plane of `foliation.csv`, for example, is 124/29, in Fabric8 as well as in pyfabric.
 

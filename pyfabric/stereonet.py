@@ -15,6 +15,15 @@ from .density import (
     density_grid,
     scalar_product_mean,
 )
+from .faults import (
+    _axes_matrix,
+    _check_ratio,
+    _require_faults,
+    _square_grid,
+    _traction,
+    compression_count,
+    right_dihedra,
+)
 from .orientation import Line, Plane
 from .projection import (
     _check_hemisphere,
@@ -346,6 +355,136 @@ class Stereonet:
         others = np.concatenate([result.isolated, *result.rejected]).astype(int)
         if len(others):
             plot(data[others], label="In no group", color="0.6")
+        return result
+
+    def _arrows(self, starts, ends, color):
+        for start, end in zip(starts, ends):
+            self.ax.annotate(
+                "", xy=end, xytext=start, zorder=6, annotation_clip=False,
+                arrowprops={"arrowstyle": "-|>", "color": color, "linewidth": 1.2,
+                            "shrinkA": 0, "shrinkB": 0, "mutation_scale": 8},
+            )
+
+    def faults(self, faults, label=None, arrows=0.1, **options):
+        """Plot fault planes and striations, with arrows for the hanging wall.
+
+        The arrows show the horizontal direction in which the hanging wall moved.
+        arrows: length of the arrows, or 0 for none.
+        """
+        _require_faults(faults)
+        style = self._style(options, linewidth=1)
+        self.planes(faults.plane, label=label, **style)
+        color = style.get("color", style.get("c"))
+        lines, slips = np.atleast_2d(faults.striation.vector), np.atleast_2d(faults.slip)
+        self._points(lines, None, {"color": color})
+        across = np.hypot(slips[:, 0], slips[:, 1])
+        moved = across > 1e-6  # vertical movement has no horizontal direction
+        if arrows and np.any(moved):
+            start = np.column_stack(
+                project_vectors(lines[moved], self.projection, self.hemisphere))
+            step = slips[moved][:, [1, 0]] / across[moved, None]
+            self._arrows(start, start + arrows * step, color)
+
+    def hoeppener(self, faults, label=None, arrows=5, **options):
+        """Plot the poles of fault planes, with arrows for the hanging wall (Hoeppener, 1955).
+
+        arrows: length of each half of the arrow, in degrees.
+        """
+        _require_faults(faults)
+        if not 0 < arrows <= 30:
+            raise ValueError("arrows must be greater than 0 and at most 30")
+        style = self._style(options)
+        color = style.get("color", style.get("c"))
+        self._points(faults.plane.vector, label, style)
+        self._arrows(*self._arc_ends(
+            np.atleast_2d(faults.plane.vector), np.atleast_2d(faults.slip), arrows), color)
+
+    def _arc_ends(self, poles, slips, angle):
+        """Ends of short arcs around the poles, in the direction of the movement."""
+        side = _check_hemisphere(self.hemisphere) * np.tan(np.radians(angle))
+        ends = []
+        for sign in (-1, 1):
+            v = poles + sign * side * slips
+            v = v / np.linalg.norm(v, axis=1)[:, None]
+            ends.append(np.column_stack(project_vectors(v, self.projection, self.hemisphere)))
+        return ends
+
+    def slip_lines(self, sigma1, sigma3, ratio, label=None, **options):
+        """Draw the theoretical striations at the poles of planes in every direction.
+
+        Compare them with the arrows of `hoeppener`. Each short line shows the
+        direction of the largest shear stress (Bott, 1959) on the plane with a pole there.
+        """
+        axes, ratio = _axes_matrix(sigma1, sigma3), float(_check_ratio(ratio))
+        poles = _square_grid(10)
+        _, shear = _traction(poles, axes, ratio)
+        length = np.linalg.norm(shear, axis=1)
+        # Leave out the edge, where each line would appear twice, and planes without shear.
+        shown = (length > 0.02) & (poles[:, 2] > 0.02)
+        start, end = self._arc_ends(poles[shown], shear[shown] / length[shown, None], 3)
+        gaps = np.full(len(start), np.nan)
+        style = self._style(options, linewidth=0.9, zorder=2.5)
+        self.ax.plot(np.column_stack([start[:, 0], end[:, 0], gaps]).ravel(),
+                     np.column_stack([start[:, 1], end[:, 1], gaps]).ravel(),
+                     label=label or f"Theoretical, R = {ratio:g}", **style)
+
+    def stress_axes(self, sigma1, sigma3, color="black"):
+        """Mark sigma 1, 2 and 3. Sigma 3 is made perpendicular to sigma 1."""
+        for vector, number in zip(Line.from_vector(_axes_matrix(sigma1, sigma3)).vector, "123"):
+            self._mark(vector, f"σ{number}", color)
+
+    def dihedra(self, faults, levels=(20, 40, 60, 80, 95), style="steps", smooth=False,
+                cmap="Blues", axes=True):
+        """Draw the right dihedra: directions in compression in most of the faults.
+
+        levels: percentages of the faults.
+        style: "steps" (one colour between two levels) or "lines".
+        smooth: True spreads the counts with squared cosines, an option of Fabric8
+            that gives wide, rounded areas. The levels are then percentages of the maximum.
+        axes: mark the centres of the areas, σ1 and σ3, and σ2.
+
+        Only for the equal-area projection and the lower hemisphere. Returns the
+        result of right_dihedra.
+        """
+        if (self.projection, self.hemisphere) != ("equal_area", "lower"):
+            raise ValueError("dihedra need the equal-area projection and the lower hemisphere")
+        if style not in ("lines", "steps"):
+            raise ValueError(f'style must be "lines" or "steps", got {style!r}')
+        levels = np.atleast_1d(np.asarray(levels, dtype=float))
+        if levels.ndim != 1 or not np.all(np.diff(levels, prepend=0) > 0) or levels[-1] > 100:
+            raise ValueError("levels must be increasing percentages, up to 100")
+        result = right_dihedra(faults)
+        along = np.linspace(-1.01, 1.01, 401)
+        x, y = np.meshgrid(along, along)
+        r2 = np.minimum(x**2 + y**2, 1.03)
+        scale = np.sqrt(2 - r2)
+        points = np.stack([y * scale, x * scale, 1 - r2], axis=-1)
+        if smooth:
+            grid = _square_grid(10)
+            weights = (compression_count(faults, grid) / (2 * result.n)) ** 2
+            values = np.sum((points @ (grid.T * weights) @ grid) * points, axis=-1)
+            limits = levels / 100 * values[x**2 + y**2 <= 1].max()
+        else:
+            values = compression_count(faults, points).astype(float)
+            # Between two whole numbers of faults, so that the lines are clean.
+            limits = np.ceil(levels / 100 * result.n - 1e-9) - 0.5
+        colours = plt.get_cmap(cmap)(np.linspace(0.2, 0.9, len(levels)))
+        # With few faults, several levels can have the same number: keep the highest.
+        keep = np.append(np.diff(limits) > 0, True) & (limits < values.max())
+        if style == "steps":
+            drawn = self.ax.contourf(along, along, values, levels=[*limits[keep], np.inf],
+                                     colors=colours[keep], zorder=1.5)
+            mark = {"linestyle": "none", "marker": "s", "markersize": 9}
+        else:
+            drawn = self.ax.contour(along, along, values, levels=limits[keep],
+                                    colors=colours[keep], linewidths=1.2, zorder=2.5)
+            mark = {"linestyle": "-"}
+        drawn.set_clip_path(Circle((0, 0), 1, transform=self.ax.transData))
+        unit = "% of the maximum" if smooth else "% of the faults"
+        for level, colour in zip(levels[keep], colours[keep]):
+            self.ax.plot([], [], color=colour, label=f"≥ {level:g}{unit}", **mark)
+        if axes:
+            self.stress_axes(result.sigma1, result.sigma3)
         return result
 
     def counting_net(self, divisions=12, cell=1, color="0.6"):

@@ -10,6 +10,14 @@ from .fabric_shape import (
     fabric_indices,
     significance,
 )
+from .faults import (
+    Fault,
+    resolved_stress,
+    right_dihedra,
+    stress_axes,
+    stress_ratio,
+    theoretical_striations,
+)
 from .geometry import (
     angle_between,
     intersection,
@@ -19,6 +27,7 @@ from .geometry import (
     rotate,
     symmetry_plane,
 )
+from .mohr import MohrDiagram, stress_on_plane
 from .notation import parse_line, parse_plane, to_compass
 from .orientation import Line, Plane
 from .projection import project, unproject
@@ -28,6 +37,7 @@ from .stereonet import Stereonet
 from .tables import (
     DataError,
     read_directions,
+    read_faults,
     read_lines,
     read_pairs,
     read_planes,
@@ -37,7 +47,9 @@ from .tables import (
 
 __all__ = [
     "DataError",
+    "Fault",
     "Line",
+    "MohrDiagram",
     "OrientationCylindricityDiagram",
     "Plane",
     "RoseDiagram",
@@ -60,14 +72,21 @@ __all__ = [
     "principal_axes",
     "project",
     "read_directions",
+    "read_faults",
     "read_lines",
     "read_pairs",
     "read_planes",
     "read_small_circles",
+    "resolved_stress",
+    "right_dihedra",
     "rose_sectors",
     "rotate",
     "significance",
+    "stress_axes",
+    "stress_on_plane",
+    "stress_ratio",
     "symmetry_plane",
+    "theoretical_striations",
     "to_compass",
     "unproject",
     "write_data",
