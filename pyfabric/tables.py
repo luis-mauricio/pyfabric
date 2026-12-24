@@ -23,6 +23,8 @@ _ALIASES = {
     "side": {"side", "dipside", "lado", "ladodomergulho", "ladodocaimento"},
     "pitch": {"pitch", "rake", "obliquidade"},
     "angle": {"angle", "angulo"},
+    "azimuth": {"azimuth", "azimute", "direction", "strike", "direcao", "trend"},
+    "length": {"length", "comprimento"},
     "orientation": {"orientation", "attitude", "atitude", "orientacao"},
 }
 _TEXT = {Plane: {"plane", "plano"}, Line: {"line", "linha"}}
@@ -113,16 +115,23 @@ def _locate(names, wanted):
     raise ValueError(f"there is no column {wanted!r}")
 
 
+def _keys(kind):
+    """Columns that a kind of measurement can use."""
+    horizontal = ("azimuth", "length")
+    return [kind] if kind in horizontal else [key for key in _ALIASES if key not in horizontal]
+
+
 def _find_columns(names, kind, suffix, columns):
     """Position of each known column. suffix: "", "1" or "2"."""
     found = {}
     if columns is not None:
         for key, wanted in columns.items():
-            if key in ([f"{k}_{suffix}" for k in _ALIASES] if suffix else _ALIASES):
+            if key in [f"{k}_{suffix}" if suffix else k for k in _keys(kind)]:
                 found[key.removesuffix(f"_{suffix}")] = _locate(names, wanted)
         return found
     for i, name in enumerate(names):
-        for key, aliases in _ALIASES.items():
+        for key in _keys(kind):
+            aliases = _ALIASES[key]
             if key == "orientation":
                 aliases = aliases | _TEXT.get(kind, set())
             if name is not None and _simplify(name) in {alias + suffix for alias in aliases}:
@@ -186,11 +195,15 @@ def _line_parser(found, unit, right_hand_rule):
     return None, "trend and plunge, strike, plunge and side, or orientation"
 
 
-def _number_parser(key, maximum, zero):
+def _number_parser(key, maximum, zero, is_angle=True):
     def parse(text, unit):
-        value = to_degrees(parse_number(text), unit)
+        value = parse_number(text)
+        if is_angle:
+            value = to_degrees(value, unit)
         if not 0 <= value <= maximum or (value == 0 and not zero):
-            limits = f"between 0 and {maximum}" if zero else f"greater than 0 and at most {maximum}"
+            limits = f"between 0 and {maximum}" if zero else "greater than 0"
+            if not zero and maximum < np.inf:
+                limits += f" and at most {maximum}"
             raise ValueError(f"{key} must be {limits}, got {value:g}")
         return value
 
@@ -207,6 +220,8 @@ _PARSERS = {
     Line: _line_parser,
     "pitch": _number_parser("pitch", 180, zero=True),
     "angle": _number_parser("angle", 90, zero=False),
+    "azimuth": _number_parser("azimuth", 360, zero=True),
+    "length": _number_parser("length", np.inf, zero=False, is_angle=False),
 }
 
 
@@ -240,7 +255,8 @@ def _check_options(parts, columns, header, rows, on_error):
     if header is None and columns is None:
         raise ValueError('without a header, give the columns: {"dip_direction": "A", "dip": "B"}')
     if columns is not None:
-        valid = [f"{key}_{suffix}" if suffix else key for _, suffix in parts for key in _ALIASES]
+        valid = [f"{key}_{suffix}" if suffix else key for kind, suffix in parts
+                 for key in _keys(kind)]
         for key in columns:
             if key not in valid:
                 raise ValueError(f"unknown measurement {key!r} in columns; use one of {valid}")
@@ -401,6 +417,23 @@ def read_small_circles(
         path, [(Line, ""), ("angle", "")], columns=columns, sheet=sheet, header=header,
         rows=rows, right_hand_rule=False, unit=unit, on_error=on_error,
     ))
+
+
+def read_directions(
+    path, *, lengths=False, columns=None, sheet=0, header=1, rows=None, unit="deg",
+    on_error="raise",
+):
+    """Read horizontal directions: a column azimuth, direction, strike or trend.
+
+    With lengths=True, it also reads the column length and returns two arrays:
+    azimuths and lengths. See read_planes for the other options.
+    """
+    parts = [("azimuth", ""), ("length", "")] if lengths else [("azimuth", "")]
+    results = _load(
+        path, parts, columns=columns, sheet=sheet, header=header, rows=rows,
+        right_hand_rule=False, unit=unit, on_error=on_error,
+    )
+    return tuple(results) if lengths else results[0]
 
 
 def write_data(path, *data, decimal=".", overwrite=False, **values):

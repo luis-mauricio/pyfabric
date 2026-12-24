@@ -1,0 +1,155 @@
+[Português](fabric8_errors.pt-BR.md)
+
+# Errors found in Fabric8 and solutions in pyfabric
+
+Errors found in the Fabric8 source code during the migration, up to Sprint 3, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
+
+**How each error was checked**
+
+- **Run:** the original routine was transcribed to Python, and the error appeared with test data.
+- **Read:** the error was identified by reading the code, without running the routine.
+
+The original program (`Fabric8.exe`) was not run. Before citing one of these errors in a publication, confirm it in the program.
+
+## Summary
+
+| No. | Error | Where | Check |
+|---|---|---|---|
+| 1 | Dips of 0 and 90 and azimuth 0 changed when opening files | `Dateien.pas:239` | Read |
+| 2 | Dips above 87° become 85° in files of pairs | `Dateien.pas:138` | Read |
+| 3 | A strike above 180° reverses the side of the dip | `Unit5.pas:664` | Run |
+| 4 | A plane that dips east ends up dipping west | `Unit5.pas:638` | Run |
+| 5 | A click on the edge of the net shows a plunge of 90° | `Unit12.pas:3039` | Read |
+| 6 | Constant 1.14148 instead of √2 | `Kalkulat.pas:372` | Run |
+| 7 | A nearly vertical mean loses its azimuth | `Kalkulat.pas:413` | Run |
+| 8 | A mean close to N or S can point the opposite way | `Kalkulat.pas:412` | Run |
+| 9 | Cone of confidence with a negative angle | `Kalkulat.pas:398` | Run |
+| 10 | Girdle arc always in the Lambert projection | `Plotten.pas:501` | Read |
+| 11 | Lineaments with length added as if they had a sense | `Einausga.pas:376` | Run |
+| 12 | Directions with a sense treated as if they had none | `Einausga.pas:376` | Run |
+| 13 | Wrong skewness and kurtosis | `Einausga.pas:374`, `386`, `407` | Run |
+| 14 | Azimuth 360 is not counted in the rose diagram | `Rose.pas:115` | Run |
+| 15 | Floating intervals too wide, and with a gap at north | `Rose.pas:131-142` | Run |
+| 16 | Contours at the wrong level with fewer than 100 data | `Isolinie1.pas:94` | Read |
+| 17 | Position of the maximum shifted by 3° | `Isolinie1.pas:66` | Run |
+| 18 | User-defined levels rounded to whole numbers | `Isolinie1.pas:80` | Read |
+| 19 | Colour steps do not match the legend | `Plotten.pas:1118` | Read |
+| 20 | Counting sometimes misses a point of the grid | `Iso.pas:35` | Run |
+
+## Reading and converting data
+
+### 1. Values changed when opening files
+- **Error:** a dip of 90 becomes 89, a dip of 0 becomes 1 and azimuth 0 becomes 1, without a warning.
+- **Solution:** values are read as they are. Impossible values give a message with the row number.
+
+### 2. Steep dips in files of pairs
+- **Error:** in the first measurement of each pair, a value above 87° becomes 85°.
+- **Solution:** no value is changed.
+
+### 3. Strike above 180°
+- **Error:** when a file is converted from strike to dip direction, the plane dips to the opposite side if the strike is above 180°. Typing the same data gives the right result.
+- **Solution:** the same correct conversion for every kind of input.
+
+### 4. Plane that dips due east
+- **Error:** `090/30`, converted to strike and back, becomes `270/30`.
+- **Solution:** the side of the dip is kept for all 360 azimuths tested.
+
+### 5. Click on the edge of the net
+- **Error:** in the equal-area projection, a click on the edge shows a plunge of 90° instead of 0°.
+- **Solution:** `unproject` returns 0° at the edge. Clicking on the plot is planned for Sprint 10.
+
+## Statistics of planes and lines
+
+### 6. Constant 1.14148
+- **Error:** to add measurements without polarity, the program reverses the vectors more than 90° from the partial mean. The correct limit is √2 = 1.41421; the code uses 1.14148, probably a typing error. Vectors between 90° and 110.4° are not reversed.
+- **Effect:** none for clustered data. For very scattered data, the mean changes. The symmetry plane of two planes can also be wrong: for `090/50` and `270/50`, it is horizontal instead of vertical.
+- **Solution:** the exact limit of 90°. In addition, the reversal starts at the main eigenvector and repeats until it is stable, so the mean does not depend on the order of the data.
+
+### 7. Nearly vertical mean
+- **Error:** when the mean plunge is above about 82°, the azimuth is replaced by 0. The same happens to planes with a mean dip below about 8°, because their pole is nearly vertical.
+- **Example:** bedding with a mean of `056/05` is given as `000/05`.
+- **Solution:** the azimuth is always calculated. The same replacement in the eigenvectors (`Kalkulat.pas:265`, above 87°) was also removed.
+
+### 8. Mean close to north or south
+- **Error:** the azimuth is rounded before finding the quadrant. A mean of 179.7 becomes 0, and one of 359.7 becomes 180. It only affects means less than 0.5° from N or S, on one side. The eigenvectors have the same code (`Kalkulat.pas:264`).
+- **Solution:** the quadrant is found without rounding.
+
+### 9. Negative cone of confidence
+- **Error:** with 2 or 3 scattered data, the angle of the cone can be negative, such as −31.5°.
+- **Solution:** the cone is "not defined" when it is wider than 90°. The cone and the aperture are also "not defined" when *k* is below 4, where Fabric8 shows 0.
+
+### 10. Girdle arc
+- **Error:** the arc of the circular aperture is always drawn in the Lambert projection. In the other three projections, it does not follow the data.
+- **Solution:** the arc uses the projection of the plot.
+
+## Circular statistics
+
+### 11. Lineaments with length
+- **Error:** directions with length, such as photolineaments, are added as if they had a sense, even in the range from 0 to 180°.
+- **Example:** lineaments around N-S, with azimuths such as 002 and 178, give a mean of 090.
+- **Solution:** `polar=False` (the default) treats the data as axes, with or without length.
+
+### 12. Directions with a sense
+- **Error:** the option from 0 to 360° is not used in the calculation. Opposite palaeocurrents are reversed and added as if they were the same.
+- **Example:** in one test, the mean was 076 instead of 101, and the preferred orientation was negative.
+- **Solution:** `polar=True` adds the directions without reversing any.
+
+### 13. Skewness and kurtosis
+- **Error:** three independent causes:
+  - when a direction is reversed, the program also reverses the double-angle term, which should not change (lines 386-387);
+  - the lengths are not used in this term, although the result is divided by their sum (lines 374-375);
+  - the skewness is calculated before the quadrant is corrected, so its sign can be wrong (line 407).
+- **Example:** the same data set, with half of the data written in the opposite direction, gave a kurtosis of −1670 instead of 2.96.
+- **Solution:** the three causes were corrected. Reversing a measurement does not change the result, and a length of 3 counts as three measurements.
+
+## Rose diagram
+
+### 14. Azimuth 360
+- **Error:** a measurement typed as 360 is not counted in any sector.
+- **Solution:** 360 is the same as 0.
+
+### 15. Floating intervals
+- **Error:** with an interval of 20° and an increment of 4°, each sector adds up 24°. In the rose from 0 to 360°, the sectors close to north lose data.
+- **Solution:** each sector has exactly the chosen width, and the count continues across north.
+
+## Density contours
+
+### 16. Fewer than 100 data
+- **Error:** the counting cell grows to hold one measurement on average, but the level of the contours does not follow. With 50 data, the line "1" is 0.5 times an even distribution.
+- **Solution:** the density is always calculated in multiples of an even distribution, for any number of data.
+
+### 17. Position of the maximum
+- **Error:** the position given is 3° too high in azimuth and 3° too high in inclination.
+- **Solution:** the position of the point with the highest density itself is given.
+
+### 18. User-defined levels
+- **Error:** the program accepts levels with one decimal place, but rounds them to whole numbers for contour lines.
+- **Solution:** the levels are used as given.
+
+### 19. Colour steps
+- **Error:** in the steps mode of the counting method, the colours always change at 1, 2, 4, 8 and 16 data. The legend shows other values.
+- **Solution:** the colours and the legend use the same levels.
+
+### 20. Points missed in the count
+- **Error:** the search for grid points inside the counting cell sometimes misses a point at its rim: 7 in about 106,000 points tested. The effect on the plot is negligible.
+- **Solution:** the distance to every measurement is calculated at every point.
+
+## Differences that are not errors
+
+Choices of Fabric8 that pyfabric changed:
+
+- **Rounding:** Fabric8 rounds azimuth and dip to whole degrees; pyfabric does not round in calculations.
+- **Contour grid:** Fabric8 counts at points every 3° and interpolates; pyfabric uses a fine grid.
+- **Scalar product levels:** Fabric8 uses the maximum found with the counting cell; pyfabric uses the maximum of the method itself.
+- **User-defined levels:** in pyfabric, they are always multiples of an even distribution.
+
+## Errors in the Fabric8 help
+
+The code is right in these cases:
+
+- **Kurtosis:** the formula in the help has `(1 − R̄)` where it should have `R̄⁴`. The form in the code appears in publications on circular statistics.
+- **Concentration parameter:** the help shows `2 ≥ k ≥ ∞`; the signs are reversed.
+
+## Tests
+
+The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except number 17, which was checked separately.

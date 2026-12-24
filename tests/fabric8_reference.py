@@ -2,13 +2,14 @@
 
 Line-by-line ports of procedures in Kalkulat.pas (Abc, Rotieren, Rechnen,
 Algorithmus), of the pitch code in Unit4.pas, of the drawing code in Plotten.pas
-and NetzProj.pas, and of the strike conversions in the screens. Calculations keep
+and NetzProj.pas, of the statistics, rose and density code, and of the strike
+conversions in the screens. Calculations keep
 the behaviour of the original, including the rounding to whole degrees.
 
 Copyright (c) 2017 arnewallbrecher, MIT License (see LICENSE).
 """
 
-from math import atan, cos, pi, sin, sqrt, tan
+from math import acos, atan, cos, log, pi, sin, sqrt, tan
 
 BO = pi / 180
 
@@ -254,3 +255,237 @@ def line_from_strike(strike, side):
     if strike < 90:
         return strike + 180
     return strike - 180 if strike > 270 else strike
+
+
+# Statistics (Kalkulat.pas, Einausga.pas), rose (Rose.pas) and density (Iso.pas,
+# Plotten.pas).
+
+
+def algorithmus(data, planes, confidence=99, limit=1.14148):
+    """Kalkulat.pas:318: azimuth, inclination, Rp, k, cone and aperture."""
+    n = len(data)
+    sx = sy = sz = zq = 0.0
+    for i, (a, f) in enumerate(data):
+        a, f = a * BO, f * BO
+        if planes:
+            a, f = a + pi, pi / 2 - f
+        x, y, z = sin(a) * cos(f), cos(a) * cos(f), -sin(f)
+        if i >= 1:
+            w = sqrt(sx * sx + sy * sy + sz * sz)
+            zq = sz / w
+            if sqrt((sx / w + x) ** 2 + (sy / w + y) ** 2 + (zq + z) ** 2) <= limit:
+                x, y, z = -x, -y, -z
+        sx, sy, sz = sx + x, sy + y, sz + z
+    h = sqrt(sx * sx + sy * sy + sz * sz)
+    xh, yh, zh = sx / h, sy / h, sz / h
+    rp = abs((2 * h - n) * 100 / n)
+    k = abs((n - 1) / (n - h))
+    sf = sqrt(2 * (1 - 1 / n) / k)
+    ab = atan(sf / sqrt(1 - sf * sf)) / BO if sf < 1 else 90
+    ct = 1 - (n - h) / h * ((100 / (100 - confidence)) ** (1 / (n - 1)) - 1)
+    gr = atan(sqrt(1 - ct * ct) / ct) / BO if abs(ct) <= 1 else 0
+    if k < 4:
+        gr = ab = 0
+    if zq > 0:
+        xh, yh, zh = -xh, -yh, -zh
+    la = round((pi / 2 if yh == 0 else atan(xh / yh)) / BO)
+    if abs(zh) > 0.99:
+        la = 0
+    if la < 0:
+        la += 180
+    if xh < 0:
+        la += 180
+    zh = abs(zh)
+    lp = 90 if zh == 1 else round(atan(zh / sqrt(1 - zh * zh)) / BO)
+    if planes:
+        la, lp = la + 180, 90 - lp
+    return la % 360, lp, rp, k, gr, ab
+
+
+def eigenwerte(data, planes):
+    """Kalkulat.pas:135: eigenvalues, axes (rounded), cylindricity and aperture.
+
+    The Jacobi iterations of the original, on rows and columns from 0 to 2.
+    """
+    q = [[0.0] * 3 for _ in range(3)]
+    for a, f in data:
+        a, f = a * BO, f * BO
+        if planes:
+            a, f = a + pi, pi / 2 - f
+        v = sin(a) * cos(f), cos(a) * cos(f), -sin(f)
+        for i in range(3):
+            for j in range(3):
+                q[i][j] += v[i] * v[j]
+    turns = []
+    while True:
+        big, i, j = max((abs(q[k][m]), k, m) for k in range(2) for m in range(k + 1, 3))
+        if big <= 0.00001:
+            break
+        am, u = -q[i][j], 0.5 * (q[i][i] - q[j][j])
+        om = am / sqrt(am * am + u * u)
+        om = -om if u < 0 else om
+        sn = om / sqrt(2 * (1 + sqrt(1 - om * om)))
+        cx = sqrt(1 - sn * sn)
+        turns.append((i, j, sn, cx))
+        for k in range(3):
+            q[i][k], q[j][k] = cx * q[i][k] - sn * q[j][k], sn * q[i][k] + cx * q[j][k]
+        for k in range(3):
+            q[k][i], q[k][j] = cx * q[k][i] - sn * q[k][j], sn * q[k][i] + cx * q[k][j]
+    values = [q[i][i] / len(data) for i in range(3)]
+    axes = [[float(i == j) for j in range(3)] for i in range(3)]
+    for i, j, sn, cx in turns:
+        for k in range(3):
+            axes[i][k], axes[j][k] = (
+                cx * axes[i][k] - sn * axes[j][k], sn * axes[i][k] + cx * axes[j][k]
+            )
+    order = sorted(range(3), key=lambda i: values[i])
+    v = [max(values[i], 0.00001) for i in order]
+    g3 = atan(log(v[1] / v[0]) / (log(v[2] / v[1]) or 0.000001)) / BO
+    wv = sqrt(2 * v[1])
+    aperture = round(2 * atan(wv / sqrt(1 - wv * wv)) / BO) if wv < 1 else 0
+    # Directions as (north, east, down); the original then rounds the angles.
+    return v, [(axes[i][1], axes[i][0], -axes[i][2]) for i in order], round(g3 / 0.9), aperture
+
+
+def ausgabe6(azimuths, lengths=None):
+    """Einausga.pas:348: mean, normalized sum, Rp, skewness and kurtosis."""
+    sx = sy = xs = ys = total = 0.0
+    for i, azimuth in enumerate(azimuths):
+        factor = 1 if lengths is None else lengths[i]
+        a = azimuth * BO
+        x, y, xx, yy = factor * cos(a), factor * sin(a), cos(2 * a), sin(2 * a)
+        if lengths is None and i > 0:
+            w = sqrt(sx * sx + sy * sy)
+            if sqrt((sx / w + x) ** 2 + (sy / w + y) ** 2) <= 1.4142:
+                x, y, xx, yy = -x, -y, -xx, -yy
+        sx, sy, xs, ys, total = sx + x, sy + y, xs + xx, ys + yy, total + factor
+    rn, r2 = sqrt(sx * sx + sy * sy) / total, sqrt(xs * xs + ys * ys) / total
+    rp = 100 * (pi * rn / 2 - 1) / (pi / 2 - 1) if lengths is None else 100 * rn
+    vm, m2 = atan(sy / sx), atan(ys / xs)
+    if vm < 0:
+        vm += pi
+    g1 = r2 * sin(m2 - 2 * vm) / (1 - rn) ** 1.5
+    if m2 < 0:
+        m2 += pi
+    if ys < 0:
+        m2 += pi
+    if sy < 0:
+        vm += pi
+    g2 = (r2 * cos(m2 - 2 * vm) - rn**4) / (1 - rn) ** 2
+    return vm / BO, rn, rp, g1, g2
+
+
+def klassen(azimuths, interval, polar, increment=None):
+    """Rose.pas:82: {centre: count}. With increment, the floating sectors."""
+    rr = 180 if polar else 0
+    step = increment or interval
+    if not polar:
+        azimuths = [a - 180 if a > 179 else a for a in azimuths]
+    n = [0] * 1000
+    for j in range(0, 180 + rr, step):
+        n[j] = sum(j <= a < j + step for a in azimuths)
+    half = interval // 2
+    if increment is None:
+        return {j + half: n[j] for j in range(0, 180 + rr, step)}
+    if not polar:
+        for x in range(0, interval + 1, step):
+            n[x + 180] = n[x]
+    return {
+        i: sum(n[j] for j in range(i - half, i + half + 1, step))
+        for i in range(half, 180 + rr + half + 1, step)
+    }
+
+
+def countp(data, cell):
+    """Iso.pas:35: {(azimuth, inclination): count} on the nodes of its grid."""
+    counts = {}
+
+    def outside(lp, le, ip, ie):
+        cosine = sin(ie * BO) * sin(ip * BO)
+        cosine += cos(ip * BO) * cos(ie * BO) * cos((lp - le) * BO)
+        return -abs(cosine) + (100 - cell) / 100 >= 0
+
+    def brkr(ip, ie, lpp, j, le):
+        def add(lp):
+            counts[lp, ip] = counts.get((lp, ip), 0) + 1
+
+        lp, found = lpp, False
+        while True:
+            if outside(lp, le, ip, ie):
+                lp = lpp
+                while True:
+                    lp = (lp + j) % 360 if lp + j >= 360 else lp + j
+                    if outside(lp, le, ip, ie):
+                        return found
+                    add(lp)
+                    found = True
+            add(lp)
+            found = True
+            lp = (lp or 360) - j
+            if lp == lpp:
+                return found
+
+    js1, js2 = [0] * 9, [0] * 9
+    for le, ie in data:
+        if ie > 84:
+            j, js1[8], js2[8] = 24, 84, 90
+        elif ie > 72:
+            j, js1[4], js2[4] = 12, 72, 84
+        elif ie > 48:
+            j, js1[2], js2[2] = 6, 48, 72
+        else:
+            j, js1[1], js2[1] = 3, 0, 48
+        first = lpp = le // j * j % 360
+        ip = start = ie // 3 * 3
+        jj = j
+        while True:
+            brkr(ip, ie, lpp, j, le)
+            if ip == 0:
+                break
+            if ip == js1[j // 3]:
+                j //= 2
+            ip -= 3
+        lpp, j = (180 + lpp) % 360, j or 1
+        while True:
+            if ip == js2[j // 3]:
+                j *= 2
+                lpp = lpp // j * j
+            found = brkr(ip, ie, lpp, j, le)
+            if ip >= 90:
+                break
+            ip += 3
+            if not found:
+                break
+        if ip >= 90 and found:
+            continue
+        lpp, ip, j = first, start, jj
+        while ip < 90:
+            if ip == js2[j // 3]:
+                j *= 2
+                lpp = lpp // j * j
+            ip += 3
+            if not brkr(ip, ie, lpp, j, le):
+                break
+    return counts
+
+
+def cospowi(data, smoothing, radius=60):
+    """Plotten.pas:1153: {(x, y): density / mean density}, x to the right, y up."""
+    vectors = [(cos(a * BO) * cos(f * BO), sin(a * BO) * cos(f * BO), sin(f * BO))
+               for a, f in data]
+    result = {}
+    for y in range(-radius, radius + 1):
+        for x in range(-radius, radius + 1):
+            if x * x + y * y <= (radius - 2) ** 2:
+                rho = sqrt(x * x + y * y) or 0.000001
+                phi = pi / 2 - acos(1 - (rho / radius) ** 2)
+                v = y / rho * cos(phi), x / rho * cos(phi), sin(phi)
+                total = 0.0
+                for d in vectors:
+                    tau = v[0] * d[0] + v[1] * d[1] + v[2] * d[2]
+                    for _ in range(11 - smoothing):
+                        tau *= tau
+                    total += tau
+                result[x / radius, y / radius] = total
+    mean = sum(result.values()) / len(result)
+    return {point: value / mean for point, value in result.items()}

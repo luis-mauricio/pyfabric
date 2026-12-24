@@ -171,23 +171,31 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - Clique no estereograma: Sprint 10. Imagem no fundo: Sprint 8.
 - Relatório em Word (RTF), impressão e calibração de plotter: fora.
 
-### Sprint 3: Estatística, roseta e contornos (tarefas preliminares)
+### Sprint 3: Estatística, roseta e contornos
 
 **Decisões**
 
-- Na orientação média, usar o critério geométrico correto (√2) para inverter vetores, e não o `1.14148` de `Kalkulat.pas:372`, provável erro de digitação do Fabric8.
-
-- Contornos: calota de contagem em múltiplos da distribuição uniforme (padrão do Fabric8) e, como opção, produto escalar com suavização (também do Fabric8).
+- **Média:** critério correto de 90° (√2) para inverter vetores, repetido até estabilizar, sem depender da ordem dos dados.
+- **Valores sem sentido estatístico:** aparecem como "não definido".
+- **Contornos:** contagem por calota (padrão) ou produto escalar, em uma malha fina, em linhas, faixas ou gradiente. Só em igual-área e hemisfério inferior, como no Fabric8.
+- **Níveis:** cinco, em escala logarítmica, de 1× até 80% do máximo do próprio método, ou definidos pelo usuário. Sempre em múltiplos da distribuição uniforme.
+- **Roseta:** raio proporcional à contagem. Um intervalo que não divide o círculo exatamente gera erro.
+- **Erros do Fabric8:** não são reproduzidos. A lista completa, com as soluções, está em [`docs/fabric8_errors.pt-BR.md`](docs/fabric8_errors.pt-BR.md).
 
 **Tarefas**
 
-- [ ] **3.0** Ler as telas de estatística, roseta e contornos, e a da rede de contagem (`Unit75.pas`), e apresentar o resumo
-- [ ] **3.1** Calcular orientação média, concentração e cone de confiança
-- [ ] **3.2** Calcular autovalores, eixos principais e orientação de guirlandas (eixo de dobra)
-- [ ] **3.3** Calcular estatística circular (média e dispersão de direções em 2D)
-- [ ] **3.4** Desenhar rosetas para direções (0 a 360°) e para alinhamentos sem sentido
-- [ ] **3.5** Desenhar contornos de densidade no estereograma
-- [ ] **3.6** Criar um notebook com a análise completa de um conjunto de dados
+- [x] **3.0** Ler as telas e rotinas do Fabric8 e apresentar o resumo
+- [x] **3.1** Calcular orientação média, concentração, cone de confiança e abertura esférica
+- [x] **3.2** Calcular autovalores, eixos principais, cilindricidade e abertura circular
+- [x] **3.3** Calcular estatística circular, com ou sem sentido e com ou sem comprimento
+- [x] **3.4** Desenhar rosetas em blocos, estrela e intervalos flutuantes
+- [x] **3.5** Desenhar contornos de densidade no estereograma
+- [x] **3.6** Criar um notebook com a análise completa de um conjunto de dados
+- [x] **3.7** Desenhar a rede de contagem
+- [x] **3.8** Ler direções e comprimentos de arquivos (percebido durante a sprint)
+- [x] **3.9** Relatar os erros do Fabric8 e as soluções
+
+**Validação:** resultados comparados com os algoritmos originais transcritos (`tests/test_statistics_against_fabric8.py`). Fora dos erros relatados, coincidem na estatística e na roseta em blocos. Na contagem, a diferença é menor que 0,1% dos pontos; no produto escalar, há um fator constante, porque o Fabric8 calcula a densidade média somando pixels.
 
 ## 4. Comparação com o Fabric8: Sprints 0 a 2
 
@@ -217,7 +225,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 | Projeções, círculos máximos e mínimos e rede inclinada | Nenhuma (arredondamento numérico) | |
 | Direção e lado N/S para sentido de mergulho ou caimento | Nenhuma na digitação e no Excel | O Fabric8 erra ao converter arquivos (abaixo) |
 
-**Erros do Fabric8 que o pyfabric não reproduz**
+**Erros do Fabric8 que o pyfabric não reproduz** (lista completa em [`docs/fabric8_errors.pt-BR.md`](docs/fabric8_errors.pt-BR.md))
 
 - Ao abrir arquivos, mergulho 90 vira 89, 0 vira 1 e sentido 0 vira 1, sem aviso (`Dateien.pas:239`). Em arquivos de pares, a primeira medida acima de 87 vira 85 (`Dateien.pas:138`).
 - Ao converter um arquivo com direção acima de 180, o plano mergulha para o lado oposto (`Unit5.pas:664`).

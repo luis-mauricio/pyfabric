@@ -1,0 +1,119 @@
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from pyfabric import (
+    Line,
+    Plane,
+    angle_between,
+    circular_statistics,
+    mean_orientation,
+    principal_axes,
+    read_directions,
+    read_lines,
+    read_planes,
+    rotate,
+)
+
+DATA = Path(__file__).parents[1] / "data"
+
+
+def test_example_data():
+    foliation = mean_orientation(read_planes(DATA / "foliation.csv"))
+    assert angle_between(foliation.mean, Plane(120, 30)) < foliation.confidence_cone
+    lineation = mean_orientation(read_lines(DATA / "lineation.csv"))
+    assert angle_between(lineation.mean, Line(210, 25)) < lineation.confidence_cone
+    fold = principal_axes(read_planes(DATA / "fold.csv"))
+    assert fold.is_girdle
+    assert angle_between(fold.axes[0], Line(40, 20)) < 2
+    assert angle_between(fold.girdle, Line(40, 20)) == pytest.approx(90, abs=2)
+    assert not principal_axes(read_planes(DATA / "foliation.csv")).is_girdle
+
+
+def test_known_mean():
+    result = mean_orientation(Line([80, 100], [0, 0]))
+    assert angle_between(result.mean, Line(90, 0)) == pytest.approx(0, abs=1e-6)
+    assert result.resultant == pytest.approx(2 * np.cos(np.radians(10)))
+
+
+def test_mean_across_the_horizontal():
+    """Lines that plunge slightly north and slightly south have a horizontal mean."""
+    result = mean_orientation(Line([0, 180, 0, 180], [5, 5, 2, 2]))
+    assert angle_between(result.mean, Line(0, 0)) == pytest.approx(0, abs=1e-6)
+
+
+def test_identical_data():
+    result = mean_orientation(Plane([120] * 5, [30] * 5))
+    assert np.isinf(result.concentration)
+    assert result.confidence_cone == result.spherical_aperture == 0
+    assert result.preferred_orientation == pytest.approx(100)
+    principal_axes(Plane([120] * 5, [30] * 5))
+
+
+def test_scattered_data_have_no_cone():
+    result = mean_orientation(Line([0, 90, 0], [0, 0, 90]))
+    assert np.isnan(result.confidence_cone) and np.isnan(result.spherical_aperture)
+    assert "not defined" in str(result)
+
+
+def test_rotation_moves_the_results():
+    planes = read_planes(DATA / "foliation.csv")
+    turned = rotate(planes, Line(70, 35), 80)
+    a, b = mean_orientation(planes), mean_orientation(turned)
+    assert angle_between(rotate(a.mean, Line(70, 35), 80), b.mean) == pytest.approx(0, abs=1e-6)
+    assert a.confidence_cone == pytest.approx(b.confidence_cone)
+    np.testing.assert_allclose(principal_axes(planes).eigenvalues,
+                               principal_axes(turned).eigenvalues)
+
+
+def test_known_eigenvalues():
+    result = principal_axes(Line([0, 90, 0], [0, 0, 90]))
+    np.testing.assert_allclose(result.eigenvalues, [1 / 3] * 3)
+    girdle = principal_axes(Line(np.arange(0, 180, 10), np.zeros(18)))
+    np.testing.assert_allclose(girdle.eigenvalues, [0, 0.5, 0.5], atol=1e-12)
+    assert girdle.cylindricity == pytest.approx(100)
+    assert girdle.circular_aperture == pytest.approx(180, abs=1e-4)
+    assert girdle.axes[0].plunge == pytest.approx(90)
+
+
+def test_input_errors():
+    with pytest.raises(ValueError, match="at least 2"):
+        mean_orientation(Plane(120, 30))
+    with pytest.raises(TypeError):
+        principal_axes([(120, 30)])
+    with pytest.raises(ValueError, match="confidence"):
+        mean_orientation(Plane([1, 2], [3, 4]), confidence=100)
+    for azimuths, lengths in [([], None), ([400], None), ([10], [1, 2]), ([10], [-1]), ([10], [0])]:
+        with pytest.raises(ValueError):
+            circular_statistics(azimuths, lengths)
+
+
+def test_circular_statistics():
+    polar = circular_statistics([350, 10], polar=True)
+    assert min(polar.mean, 360 - polar.mean) == pytest.approx(0, abs=1e-9)
+    assert polar.skewness == pytest.approx(0, abs=1e-9)
+    assert circular_statistics([100, 120], lengths=[1, 1]).mean == pytest.approx(110)
+    # A length of 3 counts as three directions.
+    a, b = circular_statistics([10, 50], [3, 1]), circular_statistics([10, 10, 10, 50])
+    assert (a.mean, a.skewness, a.kurtosis) == pytest.approx((b.mean, b.skewness, b.kurtosis))
+    even = circular_statistics(np.arange(0, 360, 10), polar=True)
+    assert np.isnan(even.mean) and even.preferred_orientation == pytest.approx(0, abs=1e-9)
+    assert np.isnan(circular_statistics([30, 30]).skewness)
+    axes = circular_statistics(np.arange(0, 180, 1))
+    assert axes.preferred_orientation == pytest.approx(0, abs=0.1)
+
+
+def test_read_directions(tmp_path):
+    strikes = read_directions(DATA / "fractures.csv")
+    assert len(strikes) == 80
+    path = tmp_path / "lineaments.csv"
+    path.write_text("Direção;Comprimento\n045;1200,5\n360;800\n", encoding="utf-8")
+    azimuths, lengths = read_directions(path, lengths=True)
+    assert list(azimuths) == [45, 360] and list(lengths) == [1200.5, 800]
+    path.write_text("azimuth,length\n100,50\n", encoding="utf-8")
+    azimuths, lengths = read_directions(path, lengths=True, unit="gon")
+    assert azimuths[0] == 90 and lengths[0] == 50  # the unit does not change the length
+    path.write_text("azimuth,length\n10,0\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="greater than 0"):
+        read_directions(path, lengths=True)

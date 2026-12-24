@@ -6,6 +6,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Circle
 
+from .density import Contours, cell_angle, contour_levels, density_grid
 from .orientation import Line, Plane
 from .projection import (
     _check_hemisphere,
@@ -14,7 +15,9 @@ from .projection import (
     project_vectors,
     small_circle,
     small_circle_area,
+    unproject,
 )
+from .statistics import mean_orientation, principal_axes
 
 # Okabe-Ito colours, distinguishable by people with colour blindness.
 _COLOURS = ("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#000000")
@@ -178,6 +181,117 @@ class Stereonet:
                         facecolor=line.get_color() if fill is True else fill,
                         edgecolor="none", alpha=0.3, zorder=2,
                     )
+
+    def contours(
+        self, data, method="count", levels=None, cell=None, smoothing=4, style="lines",
+        cmap="Blues",
+    ):
+        """Draw the density of lines, or of the poles of planes.
+
+        Densities are multiples of an even distribution. Only for the equal-area
+        projection and the lower hemisphere.
+
+        method, cell, smoothing: see pyfabric.density.density.
+        levels: increasing densities. The default is five levels on a
+            logarithmic scale, from 1 to 80% of the maximum.
+        style: "lines", "steps" (one colour between two levels) or "floating"
+            (continuous colours, above the first level).
+        cmap: Matplotlib colour map, such as "Greys".
+
+        Returns the maximum density, its position and the levels.
+        """
+        if (self.projection, self.hemisphere) != ("equal_area", "lower"):
+            raise ValueError("contours need the equal-area projection and the lower hemisphere")
+        if style not in ("lines", "steps", "floating"):
+            raise ValueError(f'style must be "lines", "steps" or "floating", got {style!r}')
+        along, values, maximum, position = density_grid(data, method, cell, smoothing)
+        if levels is None:
+            levels = contour_levels(maximum)
+        else:
+            levels = np.atleast_1d(np.asarray(levels, dtype=float))
+            if levels.ndim != 1 or not np.all(np.diff(levels, prepend=0) > 0):
+                raise ValueError("levels must be positive and increasing")
+        colours = plt.get_cmap(cmap)(np.linspace(0.35, 1, len(levels)))
+        if style == "floating":
+            shown = np.ma.masked_invalid(values)
+            drawn = self.ax.imshow(
+                np.ma.masked_less_equal(shown, levels[0]), cmap=cmap, vmin=0, vmax=maximum,
+                extent=[along[0], along[-1]] * 2, origin="lower", interpolation="bilinear",
+                zorder=1.5,
+            )
+            self.figure.colorbar(
+                drawn, ax=self.ax, shrink=0.6, label="Multiples of an even distribution"
+            )
+        elif style == "steps":
+            drawn = self.ax.contourf(
+                along, along, values, levels=[*levels, np.inf], colors=colours, zorder=1.5
+            )
+        else:
+            drawn = self.ax.contour(
+                along, along, values, levels=levels, colors=colours, linewidths=1.2, zorder=2.5
+            )
+        drawn.set_clip_path(Circle((0, 0), 1, transform=self.ax.transData))
+        if style != "floating":
+            mark = {"linestyle": "-"} if style == "lines" else {
+                "linestyle": "none", "marker": "s", "markersize": 9}
+            for level, colour in zip(levels, colours):
+                self.ax.plot([], [], color=colour, label=f"{level:.1f} ×", **mark)
+        return Contours(maximum=maximum, position=position, levels=levels)
+
+    def statistics(self, data, confidence=99, color="black"):
+        """Plot the mean (C) and the principal axes (1, 2 and 3) of planes or lines.
+
+        It also draws the cone of confidence and the aperture: a small circle for
+        clusters, or an arc for girdles. Returns the results of mean_orientation
+        and principal_axes.
+        """
+        mean, axes = mean_orientation(data, confidence), principal_axes(data)
+        centre = Line.from_vector(mean.mean.vector)
+        for vector, name in [*zip(axes.axes.vector, "123"), (centre.vector, "C")]:
+            x, y = project_vectors(vector, self.projection, self.hemisphere)
+            self.ax.text(
+                x, y, name, color="white", fontsize=9, ha="center", va="center", zorder=7,
+                bbox={"boxstyle": "circle,pad=0.2", "facecolor": color, "edgecolor": "white"},
+            )
+        cone, aperture = mean.confidence_cone, mean.spherical_aperture
+        if 0 < cone < aperture:
+            self.small_circle(
+                centre, cone, label=f"Cone of confidence ({confidence:g}%)", color=color,
+                linestyle=":",
+            )
+        if axes.is_girdle:
+            half = np.radians(axes.circular_aperture / 2)
+            t = np.linspace(-half, half, 361)[:, None]
+            arc = np.cos(t) * axes.axes[2].vector + np.sin(t) * axes.axes[1].vector
+            # Where the arc passes the edge, it continues on the opposite side.
+            up = arc[:, 2] < 0
+            arc[up] *= -1
+            cuts = np.flatnonzero(np.diff(up)) + 1
+            for i, part in enumerate(np.split(arc, cuts)):
+                self._curve(
+                    part, color=color, linewidth=1.5, zorder=3,
+                    label="Circular aperture" if i == 0 else None,
+                )
+        elif aperture > 0:
+            self.small_circle(centre, aperture, label="Spherical aperture", color=color)
+        return mean, axes
+
+    def counting_net(self, divisions=12, cell=1, color="0.6"):
+        """Draw the cells used to count densities, on the knots of a square grid.
+
+        divisions: number of squares along the diameter.
+        cell: size of the cells, in percent of the hemisphere.
+        """
+        if divisions not in range(2, 51):
+            raise ValueError(f"divisions must be a whole number from 2 to 50, got {divisions}")
+        along = np.linspace(-1, 1, divisions + 1)
+        x, y = (a.ravel() for a in np.meshgrid(along, along))
+        inside = x**2 + y**2 <= 1 + 1e-9
+        knots = unproject(x[inside], y[inside], self.projection, self.hemisphere)
+        self.small_circle(knots, cell_angle(cell), color=color, linewidth=0.7, linestyle="-")
+        self._curve(
+            knots.vector, color=color, marker="o", markersize=2, linestyle="none", zorder=3
+        )
 
     def legend(self, **options):
         """Show the legend, to the right of the stereonet by default."""

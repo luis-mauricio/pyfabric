@@ -4,7 +4,7 @@
 
 Open Python code for structural geology data analysis, based on the methods of Fabric8.
 
-> **Work in progress.** Available now: reading and saving data, angles, intersections, rotations and stereonets. Statistics, rose diagrams and density contours come next. See the [plan](PRD.md) (in Portuguese).
+> **Work in progress.** Available now: reading and saving data, angles, intersections, rotations, stereonets, statistics, rose diagrams and density contours. See the [plan](PRD.md) (in Portuguese).
 
 ## Getting started
 
@@ -52,6 +52,18 @@ net.poles(foliation, label="Foliation")
 net.save("stereonet.png")
 ```
 
+Density contours and a rose diagram:
+
+```python
+from pyfabric import RoseDiagram, mean_orientation, read_directions
+
+net = Stereonet()
+net.contours(foliation)
+print(mean_orientation(foliation))
+
+RoseDiagram(read_directions("data/fractures.csv")).save("rose.png")
+```
+
 For step-by-step guides, run `jupyter lab` and open the notebooks in `examples/` that end in `en-US`.
 
 ## Folders
@@ -62,6 +74,7 @@ For step-by-step guides, run `jupyter lab` and open the notebooks in `examples/`
 | `tests/` | Tests |
 | `examples/` | Notebooks, in English and Portuguese |
 | `data/` | Synthetic example data |
+| `docs/` | [Errors found in Fabric8](docs/fabric8_errors.en-US.md) and their solutions |
 
 ## Credits
 
