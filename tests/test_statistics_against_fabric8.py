@@ -13,6 +13,7 @@ import pytest
 from pyfabric import (
     Line,
     Plane,
+    Stereonet,
     angle_between,
     circular_statistics,
     density,
@@ -24,7 +25,7 @@ from pyfabric import (
     read_lines,
     read_planes,
 )
-from pyfabric.density import contour_levels, count_maximum
+from pyfabric.density import contour_levels, count_maximum, density_grid
 
 DATA = Path(__file__).parents[1] / "data"
 
@@ -201,17 +202,29 @@ def test_count_density():
     assert different / total < 0.001  # its search sometimes misses a node at the rim of a cell
 
 
-def test_scalar_product_density():
+@pytest.mark.parametrize("smoothing", [1, 4, 7, 10])
+@pytest.mark.parametrize("dips", [(0, 89), (0, 3)])
+def test_scalar_product_density(smoothing, dips):
+    """Same values at every pixel of the plot of Fabric8, with its radius of 306 pixels."""
     rng = np.random.default_rng(9)
-    for smoothing in (4, 7, 10):
-        data = cluster(rng, 15, 20)
-        expected = fabric8.cospowi(data, smoothing)
-        positions = unproject(*np.array(list(expected)).T)
-        ours = density(lines(data), positions, "scalar_product", smoothing=smoothing)
-        ratio = ours / np.array(list(expected.values()))
-        assert np.ptp(ratio) < 1e-6
-        # Fabric8 finds the mean density by adding pixels, without the ones at the edge.
-        assert ratio[0] == pytest.approx(1, abs=0.07)
+    data = [(int(a), int(d)) for a, d in zip(rng.integers(0, 360, 6), rng.integers(*dips, 6))]
+    expected = fabric8.cospowi(data, smoothing, 306)
+    values = np.array(list(expected.values()))
+    positions = unproject(*np.array(list(expected)).T)
+    ours = density(lines(data), positions, "scalar_product", smoothing=smoothing)
+    np.testing.assert_allclose(ours, values, rtol=1e-6, atol=1e-9)
+    _, _, maximum, position = density_grid(lines(data), "scalar_product", smoothing=smoothing)
+    assert maximum == pytest.approx(values.max())
+    assert angle_between(position, unproject(*max(expected, key=expected.get))) < 1e-4
+
+
+def test_scalar_product_typed_levels():
+    """As in Fabric8 (Plotten.pas:1272), they are the plain sum of the powers."""
+    data = lines(cluster(np.random.default_rng(9), 15, 20))
+    result = Stereonet().contours(data, method="scalar_product", levels=[2, 4])
+    cosines = result.position.vector @ data.vector.T
+    assert result.unit == "sum"
+    assert result.maximum == pytest.approx(np.sum(np.abs(cosines) ** 128))
 
 
 def test_contour_maximum_and_levels():

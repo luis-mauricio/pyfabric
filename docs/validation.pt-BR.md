@@ -15,7 +15,7 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 | Abertura esférica | Desvio-padrão angular, 81°/√*k* | Quase igual em dados concentrados; contém cerca de 65% das medidas |
 | Abertura circular | Guirlandas com abertura conhecida | **Menor que a abertura real** (ver abaixo) |
 | Contagem por calota | mplstereonet 0.6.3, calota de 1% | Coincide em 3.721 pontos por conjunto |
-| Produto escalar | Só teste interno: a densidade média é 1 | Sem fonte independente |
+| Produto escalar | Só a densidade média exata, que deve ser 1 | **Próxima, não igual**: segue o cálculo do Fabric8 (ver abaixo) |
 | Média, assimetria e curtose de direções com sentido | astropy 8.0.3 e pycircstat2 0.1.15 | Coincide |
 | Média de direções sem sentido | Método dos ângulos dobrados | **Próxima, não igual** em dados dispersos (ver abaixo) |
 | Setores da roseta | Histograma do NumPy | Coincide |
@@ -38,6 +38,11 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 **Planos e linhas muito dispersos.** *k*, o cone e a abertura usam a distribuição de Fisher, feita para vetores com sentido. Para eixos, ela só é adequada em dados concentrados. O APSG recomenda as distribuições de Watson ou de Bingham. Por isso, o cone e a abertura não são calculados com *k* menor que 4.
 
 **Calota com menos de 100 medidas.** O tamanho de 100/n por cento é a regra do Fabric8. Não foi encontrada uma publicação que a justifique. Para usar 1%, informe `cell=1`.
+
+**Produto escalar.** O pyfabric segue o Fabric8, que calcula a densidade média com os pixels do desenho, sem os da borda.
+- Essa média difere da exata. Para uma medida qualquer, ela vai de 11% menor a 1% maior com `smoothing=4` (padrão), e até 36% menor com `smoothing=1`.
+- O desvio é maior com linhas quase horizontais ou planos quase verticais. Nesses casos, as densidades ficam altas demais, na mesma proporção em todo o diagrama.
+- Níveis escolhidos pelo usuário são a soma dos cossenos elevados à potência, e crescem com o número de medidas. Não servem para comparar conjuntos de tamanhos diferentes.
 
 **Platina universal.**
 - O exemplo publicado (A1 = 60°, A2 = 30° W) confirma que o caimento é igual à inclinação lida e que o azimute diminui quando A1 aumenta.

@@ -15,7 +15,7 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 | Spherical aperture | Angular standard deviation, 81°/√*k* | Almost the same for clustered data; it contains about 65% of the data |
 | Circular aperture | Girdles with a known opening | **Smaller than the real opening** (see below) |
 | Counting | mplstereonet 0.6.3, 1% cell | Same at 3,721 points for each data set |
-| Scalar product | Internal test only: the mean density is 1 | No independent source |
+| Scalar product | Only the exact mean density, which must be 1 | **Close, not equal**: it follows the calculation of Fabric8 (see below) |
 | Mean, skewness and kurtosis of directions with a sense | astropy 8.0.3 and pycircstat2 0.1.15 | Same |
 | Mean of directions without a sense | Doubled angles | **Close, not equal** for scattered data (see below) |
 | Sectors of the rose diagram | NumPy histogram | Same |
@@ -38,6 +38,11 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 **Very scattered planes and lines.** *k*, the cone and the aperture use the Fisher distribution, made for vectors with a sense. For axes, it is only suitable for clustered data. APSG recommends the Watson or Bingham distributions. For this reason, the cone and the aperture are not calculated when *k* is below 4.
 
 **Counting cell with fewer than 100 data.** The size of 100/n percent is the rule of Fabric8. No publication was found to support it. To use 1%, give `cell=1`.
+
+**Scalar product.** pyfabric follows Fabric8, which finds the mean density from the pixels of the plot, without the ones at the edge.
+- This mean differs from the exact one. For a single measurement, it goes from 11% lower to 1% higher with `smoothing=4` (default), and down to 36% lower with `smoothing=1`.
+- The deviation is larger for almost horizontal lines or almost vertical planes. The densities are then too high, by the same factor over the whole plot.
+- Levels chosen by the user are the sum of the powers of the cosines, and grow with the number of data. They are not suitable for comparing data sets of different sizes.
 
 **Universal stage.**
 - The published example (A1 = 60°, A2 = 30° W) confirms that the plunge is the tilt read, and that the azimuth decreases when A1 increases.

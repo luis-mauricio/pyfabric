@@ -147,8 +147,6 @@ Choices of Fabric8 that pyfabric changed:
 
 - **Rounding:** Fabric8 rounds azimuth and dip to whole degrees; pyfabric does not round in calculations.
 - **Contour grid:** Fabric8 draws the lines by interpolating points every 3°; pyfabric uses a fine grid. The maximum, its position and the levels are calculated at the same points as in Fabric8, and they match.
-- **Scalar product:** Fabric8 finds the mean density by adding the pixels of the plot; pyfabric uses the exact value. The difference is a constant factor, up to about 3%.
-- **User-defined levels of the scalar product:** in Fabric8, they are the plain sum of the powers of the cosines; in pyfabric, multiples of an even distribution. In the counting method, both use the percentage of data inside the cell.
 
 ## Errors in the Fabric8 help
 

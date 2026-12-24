@@ -154,4 +154,4 @@ def test_chosen_levels_are_percentages(planes):
         inside = np.count_nonzero(angles < cell_angle(cell or 1))
         assert result.maximum == pytest.approx(100 * inside / len(planes))
     scalar = Stereonet().contours(planes, method="scalar_product", levels=[2, 10])
-    assert scalar.unit == "×"
+    assert scalar.unit == "sum"

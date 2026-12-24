@@ -198,7 +198,7 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - [x] **3.8** Ler direções e comprimentos de arquivos (percebido durante a sprint)
 - [x] **3.9** Relatar os erros do Fabric8 e as soluções
 
-**Validação:** resultados comparados com os algoritmos originais transcritos (`tests/test_statistics_against_fabric8.py`). Fora dos erros relatados, coincidem na estatística e na roseta em blocos. Na contagem, a diferença é menor que 0,1% dos pontos; no produto escalar, há um fator constante, porque o Fabric8 calcula a densidade média somando pixels.
+**Validação:** resultados comparados com os algoritmos originais transcritos (`tests/test_statistics_against_fabric8.py`). Fora dos erros relatados, coincidem na estatística e na roseta em blocos. Na contagem, a diferença é menor que 0,1% dos pontos. O produto escalar foi igualado depois, por decisão do usuário: mesma densidade média (pixels do desenho), mesmo máximo e mesmos níveis manuais (soma direta).
 
 **Revisão de valores (regra 5):** todos os cálculos das Sprints 1 a 3 têm teste de comparação com o algoritmo original, incluindo gon e platina universal. A revisão encontrou o erro nº 21 do relatório.
 

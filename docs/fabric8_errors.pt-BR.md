@@ -147,8 +147,6 @@ Escolhas do Fabric8 que o pyfabric mudou:
 
 - **Arredondamento:** o Fabric8 arredonda azimute e mergulho para graus inteiros; o pyfabric não arredonda nos cálculos.
 - **Malha dos contornos:** o Fabric8 desenha as linhas interpolando pontos a cada 3°; o pyfabric usa uma malha fina. O máximo, a posição e os níveis são calculados nos mesmos pontos do Fabric8 e coincidem.
-- **Produto escalar:** o Fabric8 calcula a densidade média somando os pixels do desenho; o pyfabric usa o valor exato. A diferença é um fator constante, de até cerca de 3%.
-- **Níveis manuais do produto escalar:** no Fabric8, são a soma direta dos cossenos elevados à potência; no pyfabric, múltiplos da distribuição uniforme. No método da calota, os dois usam a porcentagem de medidas dentro da calota.
 
 ## Erros na ajuda do Fabric8
 

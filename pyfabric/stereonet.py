@@ -6,7 +6,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Circle
 
-from .density import Contours, cell_angle, contour_levels, count_maximum, density_grid
+from .density import (
+    Contours,
+    cell_angle,
+    contour_levels,
+    count_maximum,
+    density_grid,
+    scalar_product_mean,
+)
 from .orientation import Line, Plane
 from .projection import (
     _check_hemisphere,
@@ -191,7 +198,9 @@ class Stereonet:
         Densities are multiples of an even distribution (×). As in Fabric8, if you
         choose the levels of the counting method, they are the percentage of the
         data inside the cell, and the default cell is 1. With a cell of 1, both
-        numbers are the same. Only for the equal-area projection and the lower
+        numbers are the same. For the scalar product, the levels you choose are
+        the sum of the powers of the cosines, which grows with the number of
+        data. Only for the equal-area projection and the lower
         hemisphere.
 
         method, cell, smoothing: see pyfabric.density.density.
@@ -209,6 +218,7 @@ class Stereonet:
         if style not in ("lines", "steps", "floating"):
             raise ValueError(f'style must be "lines", "steps" or "floating", got {style!r}')
         percent = method == "count" and levels is not None
+        summed = method == "scalar_product" and levels is not None
         if percent and cell is None:
             cell = 1
         along, values, maximum, position = density_grid(data, method, cell, smoothing)
@@ -217,7 +227,10 @@ class Stereonet:
             maximum, position = counted
         if percent:
             values, maximum = values * cell, maximum * cell
-        unit = "%" if percent else "×"
+        if summed:
+            mean = scalar_product_mean(data, smoothing)
+            values, maximum = values * mean, maximum * mean
+        unit = "%" if percent else "sum" if summed else "×"
         if levels is None:
             levels = contour_levels(counted[0])
         else:
@@ -234,7 +247,8 @@ class Stereonet:
             )
             self.figure.colorbar(
                 drawn, ax=self.ax, shrink=0.6,
-                label="Percent of the data" if percent else "Multiples of an even distribution",
+                label={"%": "Percent of the data", "sum": "Sum of the powers of the cosines",
+                       "×": "Multiples of an even distribution"}[unit],
             )
         elif style == "steps":
             drawn = self.ax.contourf(

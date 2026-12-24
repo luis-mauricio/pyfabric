@@ -1,13 +1,15 @@
 """Density of planes and lines on the stereonet.
 
 Densities are multiples of an even distribution: 1 is the density that the data
-would have if they were spread evenly over the hemisphere.
+would have if they were spread evenly over the hemisphere. For the scalar product,
+the mean density is found as in Fabric8, from the pixels of its plot.
 
 Reference: Schmidt, W. (1925). Gefuegestatistik. Tschermaks Mineral. Petrogr.
 Mitt. 38, 392-423.
 """
 
 from dataclasses import dataclass
+from functools import lru_cache
 
 import numpy as np
 
@@ -15,6 +17,10 @@ from .orientation import Line, Plane
 from .statistics import _vectors
 
 METHODS = ("count", "scalar_product")
+
+# Radius of the plot of Fabric8, in pixels: 660 / 2 - 24. The scalar product uses
+# the pixels up to 2 pixels from the edge.
+PLOT_RADIUS = 306
 
 
 def cell_angle(cell):
@@ -49,23 +55,54 @@ def _density(vectors, positions, method, cell, smoothing):
     elif method == "scalar_product":
         if cell is not None:
             raise ValueError('cell is only for method="count"')
-        if smoothing not in range(1, 11):
-            raise ValueError(f"smoothing must be a whole number from 1 to 10, got {smoothing}")
-        power = 2 ** (11 - smoothing)
-        factor = (power + 1) / n  # the mean of cos ** p over the hemisphere is 1 / (p + 1)
+        return _power_sums(vectors, positions, smoothing) / _plot_sums(vectors, smoothing)[0]
     else:
         raise ValueError(f"method must be one of {METHODS}, got {method!r}")
+    return factor * _sums(
+        vectors, positions, lambda cosine: np.count_nonzero(np.abs(cosine) > limit, axis=1))
+
+
+def _sums(vectors, positions, function):
     positions = np.asarray(positions)
     flat = positions.reshape(-1, 3)
     result = np.empty(len(flat))
-    step = max(1, 4_000_000 // n)  # limits the memory used by large data sets
+    step = max(1, 1_000_000 // len(vectors))  # limits the memory used by large data sets
     for i in range(0, len(flat), step):
-        cosine = np.abs(flat[i : i + step] @ vectors.T)
-        if method == "count":
-            result[i : i + step] = np.count_nonzero(cosine > limit, axis=1)
-        else:
-            result[i : i + step] = np.sum(cosine**power, axis=1)
-    return factor * result.reshape(positions.shape[:-1])
+        result[i : i + step] = function(flat[i : i + step] @ vectors.T)
+    return result.reshape(positions.shape[:-1])
+
+
+def _power_sums(vectors, positions, smoothing):
+    """Sum over the data of cos ** (2 ** (11 - smoothing))."""
+    if smoothing not in range(1, 11):
+        raise ValueError(f"smoothing must be a whole number from 1 to 10, got {smoothing}")
+
+    def function(cosine):
+        for _ in range(11 - smoothing):
+            cosine *= cosine
+        return cosine.sum(axis=1)
+
+    return _sums(vectors, positions, function)
+
+
+@lru_cache(maxsize=1)
+def _plot_pixels():
+    """Vectors of the pixels of the plot of Fabric8, from the top left."""
+    along = np.arange(-PLOT_RADIUS, PLOT_RADIUS + 1)
+    x, y = np.meshgrid(along, along[::-1])
+    inside = x**2 + y**2 <= (PLOT_RADIUS - 2) ** 2
+    x, y = x[inside] / PLOT_RADIUS, y[inside] / PLOT_RADIUS
+    r2 = x**2 + y**2
+    scale = np.sqrt(2 - r2)
+    return np.column_stack([y * scale, x * scale, 1 - r2])
+
+
+def _plot_sums(vectors, smoothing):
+    """Mean and maximum of the sums over the plot of Fabric8, and vector of the maximum."""
+    pixels = _plot_pixels()
+    sums = _power_sums(vectors, pixels, smoothing)
+    top = np.argmax(sums)
+    return sums.mean(), sums[top], pixels[top]
 
 
 @dataclass(frozen=True)
@@ -75,7 +112,9 @@ class Contours:
     maximum: float  #: highest density
     position: Plane | Line  #: orientation with the highest density (one of them, if several)
     levels: np.ndarray
-    unit: str  #: "×" for multiples of an even distribution, "%" for percent of the data
+    #: "×" for multiples of an even distribution, "%" for percent of the data, "sum" for
+    #: the sum of the powers of the cosines
+    unit: str
 
     def __str__(self):
         levels = ", ".join(f"{level:.1f}" for level in self.levels)
@@ -103,11 +142,17 @@ def count_maximum(data, cell=None):
     return float(values[top]), type(data).from_vector(nodes[top].vector)
 
 
+def scalar_product_mean(data, smoothing=4):
+    """Mean over the plot of the sum of the powers of the cosines, as in Fabric8."""
+    return float(_plot_sums(_vectors(data, 1), smoothing)[0])
+
+
 def density_grid(data, method="count", cell=None, smoothing=4, size=301):
     """Densities on a square grid over the equal-area, lower-hemisphere net.
 
     Returns the coordinates of the grid, the densities, the maximum inside the
-    net and its position.
+    net and its position. For the scalar product, the maximum is the one of the
+    pixels of the plot of Fabric8.
     """
     vectors = _vectors(data, 1)
     along = np.linspace(-1.01, 1.01, size)
@@ -120,6 +165,10 @@ def density_grid(data, method="count", cell=None, smoothing=4, size=301):
     scale = np.sqrt(2 - r2)
     points = np.stack([y * scale, x * scale, 1 - r2], axis=-1)
     values = np.full(x.shape, np.nan)
+    if method == "scalar_product" and cell is None:
+        mean, maximum, top = _plot_sums(vectors, smoothing)
+        values[inside] = _power_sums(vectors, points[inside], smoothing) / mean
+        return along, values, float(maximum / mean), type(data).from_vector(top)
     values[inside] = _density(vectors, points[inside], method, cell, smoothing)
     net = np.where(x**2 + y**2 <= 1, values, -np.inf)
     top = np.unravel_index(np.argmax(net), net.shape)
