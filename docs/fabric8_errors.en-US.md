@@ -2,14 +2,14 @@
 
 # Errors found in Fabric8 and solutions in pyfabric
 
-Errors found in the Fabric8 source code during the migration, up to Sprint 3, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
+Errors found in the Fabric8 source code during the migration, up to Sprint 4, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
 
 **How each error was checked**
 
 - **Run:** the original routine was transcribed to Python, and the error appeared with test data.
 - **Read:** the error was identified by reading the code, without running the routine.
 
-The original program (`Fabric8.exe`) was not run. Before citing one of these errors in a publication, confirm it in the program.
+The original program (`Fabric8.exe`) was not run; this is planned for the end of the project. Before citing one of these errors in a publication, confirm it in the program.
 
 ## Summary
 
@@ -36,6 +36,13 @@ The original program (`Fabric8.exe`) was not run. Before citing one of these err
 | 19 | Colour steps do not match the legend | `Plotten.pas:1118` | Read |
 | 20 | Counting sometimes misses a point of the grid | `Iso.pas:35` | Run |
 | 21 | The mean changes with the order of the data | `Einausga.pas:376`, `Kalkulat.pas:365` | Run |
+| 22 | Limits of the significance test in the wrong position | `Unit77.pas:453-467` | Read; positions measured on the image |
+| 23 | Clodat ignores some of the data | `Clounit3.pas:66` | Run |
+| 24 | Clodat puts the wrong groups together | `Clounit4.pas:154` | Run |
+| 25 | Two or more sets of groups put together | `Clounit4.pas:135-148` | Run |
+| 26 | Group without results in the list | `Clounit3.pas:107` | Run |
+| 27 | Rounded distances change the groups | `Clounit2.pas:43`, `108` | Run |
+| 28 | Division by zero if λ1 is 0 | `Unit45.pas:608`, `Unit47.pas:617`, `Unit77.pas:506` | Read |
 
 ## Reading and converting data
 
@@ -141,6 +148,59 @@ The original program (`Fabric8.exe`) was not run. Before citing one of these err
 - **Error:** the search for grid points inside the counting cell sometimes misses a point at its rim: 7 in about 106,000 points tested. The effect on the plot is negligible. In 2 of 600 data sets tested, it changed the position of the maximum, or its value by one measurement.
 - **Solution:** the distance to every measurement is calculated at every point.
 
+## Significance test
+
+### 22. Limits in the wrong position
+- **Error:** the 90, 95 and 99% curves are an image, stretched over axes that do not match it. The left edge of the image, which corresponds to about 5 data, is drawn close to 1. The limits are therefore too low.
+- **Effect:** random data often look significant. In simulations with 20 to 100 data, about half of the random data sets were above the 95% curve, instead of 5%.
+
+| Number of data | 95% limit of λ3/λ1 in Fabric8 | Simulated |
+|---|---|---|
+| 10 | 2.85 | 6.75 |
+| 20 | 2.05 | 3.39 |
+| 50 | 1.57 | 2.08 |
+| 100 | 1.37 | 1.67 |
+
+- **Solution:** the limits were calculated by simulation, the method of Woodcock and Naylor (1983), and are drawn on the same axes as the data.
+
+## Clusters (Clodat)
+
+### 23. Ignored data
+- **Error:** a measurement only enters the calculation if the sum of the three components of its vector is below 1.01. This leaves out lines that plunge less than about 13° to the northeast, and nearly vertical planes that dip southwest. They are still counted in *n*. The reason for this condition is not known.
+- **Effect:** the results of a cluster depend on its direction. With 30 joints around 225/85 (`data/joints.csv`), only 8 were used and the group had no results.
+- **Solution:** all the data are used.
+
+### 24. Wrong groups put together
+- **Error:** groups that are not separated are put together to calculate their common statistics. If a cluster was rejected before them, the numbers are shifted, and the program reads the data of another cluster.
+- **Effect:** in 1,500 simulated data sets, 223 had groups put together, and 82 of these had a wrong number.
+- **Solution:** each group keeps its own data.
+
+### 25. Two or more sets of groups put together
+- **Error:** the number of data is not reset, so the second set also counts the data of the first. In addition, the list of groups is cleared each time, and only the last set is shown.
+- **Solution:** each set is calculated separately, and all are shown.
+
+### 26. Group without results
+- **Error:** when the spherical aperture cannot be calculated (*k* below about 2), the program leaves the routine, but the group is still counted. It has a number and no results. In the tests, this practically only happened because of error 23.
+- **Solution:** scattered clusters are rejected, and girdles are always shown.
+
+### 27. Rounded distances
+- **Error:** the distance between two measurements and the limit to link them are rounded to three decimal places. This makes the limit larger than the chosen one, mainly with many data.
+- **Effect:** in 400 simulated data sets with whole degrees, 3% of the data, on average, entered or left a cluster, and the number of clusters changed in 27% of the sets. For the chosen multiple 2:
+
+| Number of data | Correct limit | Fabric8 limit |
+|---|---|---|
+| 50 | 16.2° | 16.4° |
+| 500 | 5.1° | 5.7° |
+| 5000 | 1.6° | 2.6° |
+
+- **Solution:** the angles are compared without rounding.
+
+## Eigenvalue diagrams
+
+### 28. Smallest eigenvalue equal to 0
+- **Error:** the eigenvalues are given with three decimal places. In a very strong fabric, λ1 can be rounded to 0, and ln(λ3/λ1) has a division by zero.
+- **Solution:** the diagrams use the data directly. If a typed eigenvalue is 0, a message asks for more decimal places.
+
 ## Differences that are not errors
 
 Choices of Fabric8 that pyfabric changed:
@@ -153,8 +213,9 @@ Choices of Fabric8 that pyfabric changed:
 The code is right in these cases:
 
 - **Kurtosis:** the formula in the help has `(1 − R̄)` where it should have `R̄⁴`. The form in the code appears in publications on circular statistics.
+- **Clodat:** the manual asks for at least 4 measurements in a cluster and compares only the apertures. The code asks for 5, and uses the cone of confidence plus the aperture. pyfabric follows the code.
 - **Concentration parameter:** the help shows `2 ≥ k ≥ ∞`; the signs are reversed.
 
 ## Tests
 
-The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except number 17, which was checked separately.
+The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except number 17, which was checked separately.

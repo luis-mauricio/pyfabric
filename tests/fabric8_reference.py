@@ -3,7 +3,7 @@
 Line-by-line ports of procedures in Kalkulat.pas (Abc, Rotieren, Rechnen,
 Algorithmus), of the pitch code in Unit4.pas, of the drawing code in Plotten.pas
 and NetzProj.pas, of the statistics, rose and density code, and of the strike
-conversions in the screens. Calculations keep
+conversions in the screens, and of Clodat (CloUnit1 to Clounit4). Calculations keep
 the behaviour of the original, including the rounding to whole degrees.
 
 Copyright (c) 2017 arnewallbrecher, MIT License (see LICENSE).
@@ -532,3 +532,104 @@ def line_from_strike_excel(strike, side):
     if side == "N":
         return strike if strike < 90 else strike + 180
     return strike + 180 if strike < 90 else strike
+
+
+def clodat(data, planes, multiple=2.0, confidence=99, drop=True, rounded=True, reindex=True, reset=False):
+    """CloUnit1.pas to Clounit4.pas: clusters, statistics of the groups and pools.
+
+    Four switches turn errors of the original off:
+    drop=False uses all the data (Clounit3.pas:66); rounded=False links the data
+    without rounding their distances (Clounit2.pas:43); reindex=False pools the right
+    groups (Clounit4.pas:154); reset=True restarts the count of data in each pool
+    (Clounit4.pas:135).
+    Returns the clusters, the groups and the pools.
+    """
+    n = len(data)
+    x = [(0.0, 0.0, 0.0)]  # the original counts from 1
+    for a, f in data:
+        a, f = a * BO, f * BO
+        if planes:
+            a, f = a + pi, pi / 2 - f
+        x.append((sin(a) * cos(f), cos(a) * cos(f), -sin(f)))
+
+    def vecsum(p, q):
+        r = sqrt(sum((c + d) ** 2 for c, d in zip(p, q)))
+        return sqrt(4 - r * r) if r < sqrt(2) else r
+
+    def param(members, count):
+        total, used = [0.0] * 3, []
+        for i, m in enumerate(members[:count], 1):
+            v = x[m]
+            if drop and not sum(v) < 1.01:
+                continue
+            if i >= 2:
+                w = sqrt(sum(c * c for c in total)) or 0.000001
+                if sqrt(sum((c / w + d) ** 2 for c, d in zip(total, v))) < sqrt(2):
+                    v = tuple(-c for c in v)
+            total = [c + d for c, d in zip(total, v)]
+            used.append(m)
+        rr = sqrt(sum(c * c for c in total)) or 0.001
+        k = (count - 1) / ((count - rr) or 0.01)
+        ac = 1 - (count - rr) / rr * ((100 / (100 - confidence)) ** (1 / (count - 1)) - 1)
+        ac = max(-1, min(1, ac)) or 0.0001
+        group = dict(
+            n=count, used=len(used), rp=(2 * rr - count) * 100 / count, k=k,
+            cone=atan(sqrt(1 - ac * ac) / ac) / BO, centre=[c / rr for c in total],
+        )
+        aperture = sqrt(2 * (1 - 1 / count) / k)
+        if aperture >= 1:  # line 107: leaves without filling the group
+            return {"n": count, "used": len(used), "empty": True}
+        group["aperture"] = atan(aperture / sqrt(1 - aperture * aperture)) / BO
+        group["cylindricity"] = eigenwerte([data[m - 1] for m in used if m], planes)[2]
+        return group
+
+    test = 1 - 1 / (n * multiple)
+    whole = round if rounded else (lambda value: value)
+    limit = whole(2000 * test) - (0 if rounded else 1e-9)
+    linked = [
+        [j for j in range(1, n + 1) if j != i and whole(1000 * vecsum(x[i], x[j])) >= limit]
+        for i in range(1, n + 1)
+    ]
+    marked, clusters, groups = set(), [], []
+    for start in range(1, n + 1):
+        if start in marked:
+            continue
+        members = [start]
+        for m in members:  # grows while it is read
+            marked.add(m)
+            members += [j for j in linked[m - 1] if j not in members]
+        if len(members) <= 4:
+            continue
+        clusters.append(sorted(members))
+        group = param(clusters[-1], len(members))
+        if "empty" not in group and group["cylindricity"] < 50 and (
+            group["cone"] > group["aperture"] or group["k"] < 4
+        ):
+            continue
+        groups.append({**group, "cluster": len(clusters)})
+    if any("empty" in g for g in groups):
+        return clusters, groups, []  # the original compares left-over values
+
+    def radius(g):
+        return (g["cone"] + g["aperture"] if g["cylindricity"] <= 50 else 0.1) * BO
+
+    done, pools, signum, merke = set(), [], 0, [0] * (n * 5)
+    for start in range(len(groups)):
+        if start in done:
+            continue
+        chain = [start]
+        for i in chain:
+            done.add(i)
+            chain += [
+                j for j, g in enumerate(groups) if j != i and j not in chain
+                and vecsum(groups[i]["centre"], g["centre"])
+                >= 2 * cos((radius(groups[i]) + radius(g)) / 2)
+            ]
+        if len(chain) < 2:
+            continue
+        chain.sort()
+        signum = sum(groups[i]["n"] for i in chain) + (0 if reset else signum)
+        read = [m for i in chain for m in clusters[i if reindex else groups[i]["cluster"] - 1]]
+        merke[:len(read)] = read
+        pools.append({"groups": tuple(i + 1 for i in chain), **param(merke, signum)})
+    return clusters, groups, pools

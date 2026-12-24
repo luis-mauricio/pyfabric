@@ -49,8 +49,8 @@ Criar um conjunto de código Python aberto e gratuito, distribuído pelo GitHub,
 | **2** | Estereograma: projeções, polos, círculos máximos e mínimos | Concluída |
 | **2B** | Complementos do Fabric8: pitch, gon, platina universal, outras projeções e hemisfério superior | Concluída |
 | **2C** | Recursos encontrados na leitura completa das telas: gravação, colunas, pares e círculos mínimos | Concluída |
-| **3** | Estatística de orientação, roseta e contornos de densidade | Preliminar |
-| **4** | Autovalores: Woodcock, Vollmer, R%-G%, significância e Clodat | Planejada |
+| **3** | Estatística de orientação, roseta e contornos de densidade | Concluída |
+| **4** | Autovalores: Woodcock, Vollmer, R%-G%, significância e Clodat | Concluída |
 | **5** | Falhas: estrias, Hoeppener, diedros, fator de forma e Mohr | Planejada |
 | **6** | Dobras: Fourier, T'α/α e isógonas | Planejada |
 | **7** | Strain: Rf/φ, Fry, Panozzo, Wellman, Flinn/Hsü, Talbot e cisalhamento | Planejada |
@@ -204,6 +204,30 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 
 **Fontes independentes (regra 6):** a comparação com outros programas e publicações está em [`docs/validation.pt-BR.md`](docs/validation.pt-BR.md).
 
+### Sprint 4: Autovalores, significância e agrupamentos
+
+**Decisões**
+
+- **Diagramas:** Woodcock, Vollmer, R%-G% e significância, a partir das medidas ou de valores digitados.
+- **Limites de significância:** calculados por simulação (`tests/significance_limits.py`), porque as curvas do Fabric8 estão na posição errada. O teste exige no mínimo 5 medidas.
+- **Agrupamentos:** critérios do código do Clodat, com no mínimo 5 medidas e círculos de cone + abertura. O manual descreve critérios diferentes.
+- **Distâncias entre medidas:** sem arredondar. O Fabric8 arredonda para três casas, o que muda alguns grupos (erro 27 do relatório).
+- **Separação entre grupos:** é uma regra prática do Fabric8, não um teste estatístico formal. A documentação avisa.
+- **Arquivos `.WOO` e `.RGD`:** fora, como os outros formatos antigos.
+
+**Tarefas**
+
+- [x] **4.0** Ler as telas e rotinas do Fabric8, comparar com outras fontes e apresentar o resumo
+- [x] **4.1** Calcular os índices de Woodcock e de Vollmer
+- [x] **4.2** Desenhar os diagramas de Woodcock, Vollmer e R%-G%
+- [x] **4.3** Fazer o teste de significância e o seu diagrama
+- [x] **4.4** Separar agrupamentos e desenhá-los no estereograma
+- [x] **4.5** Acrescentar dados sintéticos com três famílias de juntas
+- [x] **4.6** Criar um notebook de exemplo
+- [x] **4.7** Relatar os erros do Fabric8 e as soluções (nº 22 a 28)
+
+**Validação:** o Clodat foi transcrito em Python para os testes. Sem os erros relatados, ele e o pyfabric dão os mesmos grupos e reuniões em 400 conjuntos simulados (1.177 grupos), com diferenças só de arredondamento. Os índices coincidem com o APSG.
+
 ## 4. Comparação com o Fabric8: Sprints 0 a 2
 
 Revisão feita após a Sprint 2, pela regra 4.
@@ -275,7 +299,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 
 - [ ] **Análise final:** ao terminar a migração, analisar o projeto inteiro e sugerir novas funcionalidades e melhorias que não existem no Fabric8.
 
-- [ ] **Comparação com o programa original:** executar o `Fabric8.exe` (Windows, ou Wine no Mac) com os arquivos de exemplo e comparar os resultados.
+- [ ] **Comparação com o programa original:** executar o `Fabric8.exe` (Windows, ou Wine no Mac) com os arquivos de exemplo e comparar os resultados. Confirmar também os erros listados em `docs/fabric8_errors.pt-BR.md`. Será feito no final do projeto, por decisão do usuário.
 
 **Ideias anotadas**
 

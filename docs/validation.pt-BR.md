@@ -12,6 +12,9 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 | Orientação média, *k*, cone de confiança | APSG 2.1.1; simulação | Coincide; o cone de 95% contém a média verdadeira em 93% a 96% dos sorteios |
 | Autovalores e eixos | APSG 2.1.1 | Coincide |
 | Cilindricidade | Parâmetro K de Woodcock (1977), calculado com o APSG | Coincide: cilindricidade de 50% equivale a K = 1, o limite entre agrupamento e guirlanda |
+| Índices de Woodcock e de Vollmer | APSG 2.1.1 | Coincide |
+| Limites do teste de significância | Valores de Woodcock e Naylor (1983), citados em outro trabalho | **Próximo**: limite de 95% de 2,08 para 50 medidas (2,09 citado) e 2,63 para 30 (2,72 citado). Os autovalores citados têm só duas casas decimais |
+| Agrupamentos (Clodat) | Nenhuma encontrada para o método completo | Só comparado com o Fabric8 e com dados de grupos conhecidos |
 | Abertura esférica | Desvio-padrão angular, 81°/√*k* | Quase igual em dados concentrados; contém cerca de 65% das medidas |
 | Abertura circular | Guirlandas com abertura conhecida | **Menor que a abertura real** (ver abaixo) |
 | Contagem por calota | mplstereonet 0.6.3, calota de 1% | Coincide em 3.721 pontos por conjunto |
@@ -37,6 +40,13 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 
 **Planos e linhas muito dispersos.** *k*, o cone e a abertura usam a distribuição de Fisher, feita para vetores com sentido. Para eixos, ela só é adequada em dados concentrados. O APSG recomenda as distribuições de Watson ou de Bingham. Por isso, o cone e a abertura não são calculados com *k* menor que 4.
 
+**Teste de significância.** Ele só indica se os dados podem vir de uma distribuição uniforme. Várias famílias em direções diferentes, juntas, podem parecer aleatórias; por isso, um resultado baixo não prova que não há estrutura.
+
+**Agrupamentos.**
+- Os grupos dependem da densidade escolhida. Compare vários valores.
+- "Sem separação" é uma regra prática: os círculos (cone + abertura) de dois grupos se sobrepõem. Não é um teste estatístico formal.
+- Uma cadeia de medidas próximas forma um só grupo, mesmo que as pontas estejam distantes.
+
 **Calota com menos de 100 medidas.** O tamanho de 100/n por cento é a regra do Fabric8. Não foi encontrada uma publicação que a justifique. Para usar 1%, informe `cell=1`.
 
 **Produto escalar.** O pyfabric segue o Fabric8, que calcula a densidade média com os pixels do desenho, sem os da borda.
@@ -55,8 +65,10 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 - Fisher, R. A. (1953). Dispersion on a sphere. *Proc. R. Soc. London A* 217, 295-305.
 - Langway, C. C. (1958). [Ice fabrics and the universal stage](https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-7e92-4ef8-e053-411ac80adeb3/content). SIPRE Technical Report 62.
 - Woodcock, N. H. (1977). Specification of fabric shapes using an eigenvalue method. *Geol. Soc. Am. Bull.* 88, 1231-1236.
+- Woodcock, N. H. and Naylor, M. A. (1983). [Randomness testing in three-dimensional orientation data](https://www.sciencedirect.com/science/article/abs/pii/0191814183900585). *J. Struct. Geol.* 5, 539-548.
+- Limites citados desse trabalho: [Random variation of fabric eigenvalues](https://www.researchgate.net/publication/230522370_Random_variation_of_fabric_eigenvalues_Implications_for_the_use_of_A-axis_fabric_data_to_differentiate_till_facies).
 - Ângulos dobrados: [Multimodal Distributions for Circular Axial Data](https://arxiv.org/pdf/2504.04681v2).
 - Curtose circular: [arXiv 2601.19117](https://arxiv.org/pdf/2601.19117) e [arXiv 1712.01824](https://arxiv.org/pdf/1712.01824).
 - Programas: [APSG](https://github.com/ondrolexa/apsg) e [mplstereonet](https://mplstereonet.readthedocs.io/en/latest/mplstereonet.html).
 
-Fisher (1953), Woodcock (1977) e Wallbrecher (1986) não foram lidos no original. As fórmulas de Fisher e Woodcock foram conferidas por programas e trabalhos que os citam; as de Wallbrecher, pela ajuda do Fabric8.
+Fisher (1953), Woodcock (1977), Woodcock e Naylor (1983) e Wallbrecher (1986) não foram lidos no original. As fórmulas de Fisher e Woodcock foram conferidas por programas e trabalhos que os citam; as de Wallbrecher, pela ajuda do Fabric8.

@@ -6,6 +6,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Circle
 
+from .clusters import find_clusters
 from .density import (
     Contours,
     cell_angle,
@@ -266,6 +267,26 @@ class Stereonet:
                 self.ax.plot([], [], color=colour, label=f"{level:.1f} {unit}", **mark)
         return Contours(maximum=maximum, position=position, levels=levels, unit=unit)
 
+    def _mark(self, vector, name, color):
+        x, y = project_vectors(vector, self.projection, self.hemisphere)
+        self.ax.text(
+            x, y, name, color="white", fontsize=9, ha="center", va="center", zorder=7,
+            bbox={"boxstyle": "circle,pad=0.2", "facecolor": color, "edgecolor": "white"},
+        )
+
+    def _girdle_arc(self, axes, color, label=None):
+        half = np.radians(axes.circular_aperture / 2)
+        t = np.linspace(-half, half, 361)[:, None]
+        arc = np.cos(t) * axes.axes[2].vector + np.sin(t) * axes.axes[1].vector
+        # Where the arc passes the edge, it continues on the opposite side.
+        up = arc[:, 2] < 0
+        arc[up] *= -1
+        cuts = np.flatnonzero(np.diff(up)) + 1
+        for i, part in enumerate(np.split(arc, cuts)):
+            self._curve(
+                part, color=color, linewidth=1.5, zorder=3, label=label if i == 0 else None
+            )
+
     def statistics(self, data, confidence=99, color="black"):
         """Plot the mean (C) and the principal axes (1, 2 and 3) of planes or lines.
 
@@ -276,11 +297,7 @@ class Stereonet:
         mean, axes = mean_orientation(data, confidence), principal_axes(data)
         centre = Line.from_vector(mean.mean.vector)
         for vector, name in [*zip(axes.axes.vector, "123"), (centre.vector, "C")]:
-            x, y = project_vectors(vector, self.projection, self.hemisphere)
-            self.ax.text(
-                x, y, name, color="white", fontsize=9, ha="center", va="center", zorder=7,
-                bbox={"boxstyle": "circle,pad=0.2", "facecolor": color, "edgecolor": "white"},
-            )
+            self._mark(vector, name, color)
         cone, aperture = mean.confidence_cone, mean.spherical_aperture
         if 0 < cone < aperture:
             self.small_circle(
@@ -288,21 +305,48 @@ class Stereonet:
                 linestyle=":",
             )
         if axes.is_girdle:
-            half = np.radians(axes.circular_aperture / 2)
-            t = np.linspace(-half, half, 361)[:, None]
-            arc = np.cos(t) * axes.axes[2].vector + np.sin(t) * axes.axes[1].vector
-            # Where the arc passes the edge, it continues on the opposite side.
-            up = arc[:, 2] < 0
-            arc[up] *= -1
-            cuts = np.flatnonzero(np.diff(up)) + 1
-            for i, part in enumerate(np.split(arc, cuts)):
-                self._curve(
-                    part, color=color, linewidth=1.5, zorder=3,
-                    label="Circular aperture" if i == 0 else None,
-                )
+            self._girdle_arc(axes, color, "Circular aperture")
         elif aperture > 0:
             self.small_circle(centre, aperture, label="Spherical aperture", color=color)
         return mean, axes
+
+    def clusters(self, data, density=2, confidence=99, pooled_color="black"):
+        """Separate planes or lines into clusters and plot them.
+
+        Each group has its own colour. A cluster has two small circles: the cone
+        of confidence (dotted) and the spherical aperture. A girdle has its axes
+        1, 2 and 3 and the arc of its circular aperture. Groups that are not
+        separated also have the circles or the arc of all their data together,
+        in pooled_color. The data in no group are grey.
+
+        Returns the result of find_clusters.
+        """
+        result = find_clusters(data, density, confidence)
+        plot = self.poles if isinstance(data, Plane) else self.lines
+        colours = [next(self._colours) for _ in result.groups]
+        names = [f"Group {i + 1}" for i in range(len(result.groups))]
+        names += [f"Not separated {'+'.join(map(str, pool))}" for pool in result.pools]
+        for i, (group, name) in enumerate(zip(result.groups + result.pooled, names)):
+            together = i >= len(result.groups)
+            colour = pooled_color if together else colours[i]
+            if not together:
+                plot(data[group.members], label=name, color=colour)
+            label = f"{name} (n = {group.n})" if together else None
+            if group.axes.is_girdle:
+                self._girdle_arc(group.axes, colour, label)
+                for vector, number in zip(group.axes.axes.vector, "123"):
+                    self._mark(vector, number, colour)
+                continue
+            centre = Line.from_vector(group.mean.mean.vector)
+            cone, aperture = group.mean.confidence_cone, group.mean.spherical_aperture
+            if aperture > 0:
+                self.small_circle(centre, aperture, color=colour, linestyle="-", label=label)
+            if cone > 0:
+                self.small_circle(centre, cone, color=colour, linestyle=":")
+        others = np.concatenate([result.isolated, *result.rejected]).astype(int)
+        if len(others):
+            plot(data[others], label="In no group", color="0.6")
+        return result
 
     def counting_net(self, divisions=12, cell=1, color="0.6"):
         """Draw the cells used to count densities, on the knots of a square grid.

@@ -1,6 +1,15 @@
 """pyfabric: structural geology data analysis, based on the methods of Fabric8."""
 
+from .clusters import find_clusters
 from .density import density
+from .fabric_shape import (
+    OrientationCylindricityDiagram,
+    SignificanceDiagram,
+    VollmerDiagram,
+    WoodcockDiagram,
+    fabric_indices,
+    significance,
+)
 from .geometry import (
     angle_between,
     intersection,
@@ -29,12 +38,18 @@ from .tables import (
 __all__ = [
     "DataError",
     "Line",
+    "OrientationCylindricityDiagram",
     "Plane",
     "RoseDiagram",
+    "SignificanceDiagram",
     "Stereonet",
+    "VollmerDiagram",
+    "WoodcockDiagram",
     "angle_between",
     "circular_statistics",
     "density",
+    "fabric_indices",
+    "find_clusters",
     "intersection",
     "line_from_pitch",
     "mean_orientation",
@@ -51,6 +66,7 @@ __all__ = [
     "read_small_circles",
     "rose_sectors",
     "rotate",
+    "significance",
     "symmetry_plane",
     "to_compass",
     "unproject",

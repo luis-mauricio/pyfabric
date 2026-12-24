@@ -2,14 +2,14 @@
 
 # Erros encontrados no Fabric8 e soluções no pyfabric
 
-Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 3, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
+Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 4, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
 
 **Como cada erro foi verificado**
 
 - **Executado:** a rotina original foi transcrita em Python e o erro apareceu com dados de teste.
 - **Lido:** o erro foi identificado na leitura do código, sem executar a rotina.
 
-O programa original (`Fabric8.exe`) não foi executado. Antes de citar um destes erros em uma publicação, convém confirmá-lo no programa.
+O programa original (`Fabric8.exe`) não foi executado; isso está previsto para o final do projeto. Antes de citar um destes erros em uma publicação, convém confirmá-lo no programa.
 
 ## Resumo
 
@@ -36,6 +36,13 @@ O programa original (`Fabric8.exe`) não foi executado. Antes de citar um destes
 | 19 | Faixas de cor não correspondem à legenda | `Plotten.pas:1118` | Lido |
 | 20 | A contagem às vezes pula um ponto da malha | `Iso.pas:35` | Executado |
 | 21 | A média muda conforme a ordem das medidas | `Einausga.pas:376`, `Kalkulat.pas:365` | Executado |
+| 22 | Limites do teste de significância na posição errada | `Unit77.pas:453-467` | Lido; posições medidas na imagem |
+| 23 | O Clodat ignora parte das medidas | `Clounit3.pas:66` | Executado |
+| 24 | O Clodat reúne os grupos errados | `Clounit4.pas:154` | Executado |
+| 25 | Duas ou mais reuniões de grupos | `Clounit4.pas:135-148` | Executado |
+| 26 | Grupo sem resultados na lista | `Clounit3.pas:107` | Executado |
+| 27 | Distâncias arredondadas mudam os grupos | `Clounit2.pas:43`, `108` | Executado |
+| 28 | Divisão por zero se λ1 for 0 | `Unit45.pas:608`, `Unit47.pas:617`, `Unit77.pas:506` | Lido |
 
 ## Leitura e conversão de dados
 
@@ -141,6 +148,59 @@ O programa original (`Fabric8.exe`) não foi executado. Antes de citar um destes
 - **Erro:** a busca dos pontos da malha dentro da calota às vezes pula um ponto na borda. Foram 7 em cerca de 106 mil pontos testados; o efeito no gráfico é desprezível. Em 2 de 600 conjuntos testados, isso mudou a posição do máximo ou o seu valor em uma medida.
 - **Solução:** a distância até cada medida é calculada em todos os pontos.
 
+## Teste de significância
+
+### 22. Limites na posição errada
+- **Erro:** as curvas de 90, 95 e 99% são uma imagem, esticada sobre eixos que não correspondem a ela. A borda esquerda da imagem, que equivale a cerca de 5 medidas, é desenhada perto de 1. Por isso, os limites ficam baixos demais.
+- **Efeito:** dados aleatórios parecem significativos com frequência. Em simulações com 20 a 100 medidas, cerca de metade dos conjuntos aleatórios ficou acima da curva de 95%, em vez de 5%.
+
+| Número de medidas | Limite de 95% de λ3/λ1 no Fabric8 | Simulado |
+|---|---|---|
+| 10 | 2,85 | 6,75 |
+| 20 | 2,05 | 3,39 |
+| 50 | 1,57 | 2,08 |
+| 100 | 1,37 | 1,67 |
+
+- **Solução:** os limites foram calculados por simulação, o método de Woodcock e Naylor (1983), e são desenhados nos mesmos eixos dos dados.
+
+## Agrupamentos (Clodat)
+
+### 23. Medidas ignoradas
+- **Erro:** uma medida só entra na conta se a soma das três componentes do seu vetor for menor que 1,01. Ficam de fora linhas com caimento menor que cerca de 13° para nordeste e planos quase verticais que mergulham para sudoeste. Elas continuam contadas em *n*. O motivo dessa condição não é conhecido.
+- **Efeito:** os resultados de um agrupamento dependem da sua direção. Com 30 juntas em torno de 225/85 (`data/joints.csv`), só 8 foram usadas, e o grupo ficou sem resultados.
+- **Solução:** todas as medidas são usadas.
+
+### 24. Reunião dos grupos errados
+- **Erro:** grupos sem separação significativa são reunidos para calcular uma estatística comum. Se um agrupamento foi rejeitado antes deles, a numeração se desloca, e o programa lê as medidas de outro agrupamento.
+- **Efeito:** em 1.500 conjuntos simulados, 223 tiveram grupos reunidos, e 82 destes tinham um número errado.
+- **Solução:** cada grupo guarda as suas próprias medidas.
+
+### 25. Duas ou mais reuniões
+- **Erro:** a contagem de medidas não é zerada, e a segunda reunião conta também as medidas da primeira. Além disso, a lista de grupos é apagada a cada vez, e só a última reunião aparece.
+- **Solução:** cada reunião é calculada separadamente, e todas aparecem.
+
+### 26. Grupo sem resultados
+- **Erro:** quando a abertura esférica não pode ser calculada (*k* abaixo de cerca de 2), o programa sai da rotina, mas o grupo continua contado. Ele fica com número e sem resultados. Nos testes, isso praticamente só aconteceu por causa do erro 23.
+- **Solução:** agrupamentos dispersos são rejeitados, e guirlandas sempre aparecem.
+
+### 27. Distâncias arredondadas
+- **Erro:** a distância entre duas medidas e o limite para ligá-las são arredondados para três casas decimais. Isso torna o limite maior que o escolhido, principalmente com muitas medidas.
+- **Efeito:** em 400 conjuntos simulados com graus inteiros, 3% das medidas, em média, entraram ou saíram de um agrupamento, e o número de agrupamentos mudou em 27% dos conjuntos. Para o múltiplo 2:
+
+| Número de medidas | Limite correto | Limite do Fabric8 |
+|---|---|---|
+| 50 | 16,2° | 16,4° |
+| 500 | 5,1° | 5,7° |
+| 5000 | 1,6° | 2,6° |
+
+- **Solução:** os ângulos são comparados sem arredondar.
+
+## Diagramas de autovalores
+
+### 28. Menor autovalor igual a 0
+- **Erro:** os autovalores são dados com três casas decimais. Em uma trama muito forte, λ1 pode ser arredondado para 0, e ln(λ3/λ1) tem uma divisão por zero.
+- **Solução:** os diagramas usam as medidas diretamente. Se um autovalor digitado for 0, uma mensagem pede mais casas decimais.
+
 ## Diferenças que não são erros
 
 Escolhas do Fabric8 que o pyfabric mudou:
@@ -153,8 +213,9 @@ Escolhas do Fabric8 que o pyfabric mudou:
 O código está certo nestes casos:
 
 - **Curtose:** a fórmula da ajuda tem `(1 − R̄)` onde deveria ter `R̄⁴`. A forma do código aparece em publicações sobre estatística circular.
+- **Clodat:** o manual pede no mínimo 4 medidas por agrupamento e compara só as aberturas. O código pede 5 e usa o cone de confiança mais a abertura. O pyfabric segue o código.
 - **Parâmetro de concentração:** a ajuda mostra `2 ≥ k ≥ ∞`; os sinais estão invertidos.
 
 ## Testes
 
-Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 17, conferido à parte.
+Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 17, conferido à parte.

@@ -10,6 +10,7 @@ Dados **sintéticos**, gerados por `generate_data.py`. Não são medidas de camp
 | `lineation.csv` | 50 linhas concentradas (Fisher, κ = 40) | Linha média 210/25 |
 | `fold.csv` | 60 planos de uma dobra cilíndrica (ruído de 4°) | Eixo 040/20 |
 | `fractures.csv` | 80 direções em duas famílias (desvio de 8°) | Direções 045 e 135 |
+| `joints.csv` | 85 planos: três famílias (Fisher, κ = 80) de 30, 25 e 20 planos, e 10 em qualquer direção | 225/85, 140/80 e 330/25 |
 
 Por causa da dispersão, a média das medidas fica próxima desse valor, mas não é idêntica. O plano médio de `foliation.csv`, por exemplo, é 124/29, tanto no Fabric8 quanto no pyfabric.
 

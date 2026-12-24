@@ -58,3 +58,14 @@ def test_fractures():
     for i, strike in enumerate(a["strikes"]):
         one_set = t.strike[i * a["n"] : (i + 1) * a["n"]]
         assert abs(one_set.mean() - strike) < 4
+
+
+def test_joints():
+    t, a = pd.read_csv(DATA / "joints.csv"), ANSWERS["joints"]
+    poles = vectors(t.dip_direction + 180, 90 - t.dip)
+    start = 0
+    for (direction, dip), n in zip(a["planes"], a["n"]):
+        expected = to_vector(direction + 180, 90 - dip)
+        assert axial_angle(eigenvectors(poles[start:start + n])[-1], expected) < 4
+        start += n
+    assert len(t) == start + a["scattered"]

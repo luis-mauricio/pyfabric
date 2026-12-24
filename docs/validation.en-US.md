@@ -12,6 +12,9 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 | Mean orientation, *k*, cone of confidence | APSG 2.1.1; simulation | Same; the 95% cone contains the true mean in 93% to 96% of the samples |
 | Eigenvalues and axes | APSG 2.1.1 | Same |
 | Cylindricity | Parameter K of Woodcock (1977), calculated with APSG | Same: a cylindricity of 50% is K = 1, the limit between cluster and girdle |
+| Woodcock and Vollmer indices | APSG 2.1.1 | Same |
+| Limits of the significance test | Values of Woodcock and Naylor (1983), quoted in another paper | **Close**: 95% limit of 2.08 for 50 data (2.09 quoted) and 2.63 for 30 (2.72 quoted). The quoted eigenvalues have only two decimal places |
+| Clusters (Clodat) | None found for the complete method | Only compared with Fabric8 and with data of known groups |
 | Spherical aperture | Angular standard deviation, 81°/√*k* | Almost the same for clustered data; it contains about 65% of the data |
 | Circular aperture | Girdles with a known opening | **Smaller than the real opening** (see below) |
 | Counting | mplstereonet 0.6.3, 1% cell | Same at 3,721 points for each data set |
@@ -37,6 +40,13 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 
 **Very scattered planes and lines.** *k*, the cone and the aperture use the Fisher distribution, made for vectors with a sense. For axes, it is only suitable for clustered data. APSG recommends the Watson or Bingham distributions. For this reason, the cone and the aperture are not calculated when *k* is below 4.
 
+**Significance test.** It only tells whether the data can come from an even distribution. Several sets in different directions can look random together, so a low result does not prove that there is no structure.
+
+**Clusters.**
+- The groups depend on the chosen density. Compare several values.
+- "Not separated" is a practical rule: the circles (cone + aperture) of two groups overlap. It is not a formal statistical test.
+- A chain of close measurements is one group, even if its ends are far apart.
+
 **Counting cell with fewer than 100 data.** The size of 100/n percent is the rule of Fabric8. No publication was found to support it. To use 1%, give `cell=1`.
 
 **Scalar product.** pyfabric follows Fabric8, which finds the mean density from the pixels of the plot, without the ones at the edge.
@@ -55,8 +65,10 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 - Fisher, R. A. (1953). Dispersion on a sphere. *Proc. R. Soc. London A* 217, 295-305.
 - Langway, C. C. (1958). [Ice fabrics and the universal stage](https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-7e92-4ef8-e053-411ac80adeb3/content). SIPRE Technical Report 62.
 - Woodcock, N. H. (1977). Specification of fabric shapes using an eigenvalue method. *Geol. Soc. Am. Bull.* 88, 1231-1236.
+- Woodcock, N. H. and Naylor, M. A. (1983). [Randomness testing in three-dimensional orientation data](https://www.sciencedirect.com/science/article/abs/pii/0191814183900585). *J. Struct. Geol.* 5, 539-548.
+- Limits quoted from that paper: [Random variation of fabric eigenvalues](https://www.researchgate.net/publication/230522370_Random_variation_of_fabric_eigenvalues_Implications_for_the_use_of_A-axis_fabric_data_to_differentiate_till_facies).
 - Doubled angles: [Multimodal Distributions for Circular Axial Data](https://arxiv.org/pdf/2504.04681v2).
 - Circular kurtosis: [arXiv 2601.19117](https://arxiv.org/pdf/2601.19117) and [arXiv 1712.01824](https://arxiv.org/pdf/1712.01824).
 - Programs: [APSG](https://github.com/ondrolexa/apsg) and [mplstereonet](https://mplstereonet.readthedocs.io/en/latest/mplstereonet.html).
 
-Fisher (1953), Woodcock (1977) and Wallbrecher (1986) were not read in the original. The formulas of Fisher and Woodcock were checked through programs and papers that cite them; those of Wallbrecher, through the Fabric8 help.
+Fisher (1953), Woodcock (1977), Woodcock and Naylor (1983) and Wallbrecher (1986) were not read in the original. The formulas of Fisher and Woodcock were checked through programs and papers that cite them; those of Wallbrecher, through the Fabric8 help.

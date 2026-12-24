@@ -21,6 +21,8 @@ ANSWERS = {
     "lineation": {"trend": 210, "plunge": 25, "kappa": 40, "n": 50},
     "fold": {"trend": 40, "plunge": 20, "noise": 4, "n": 60},
     "fractures": {"strikes": (45, 135), "spread": 8, "n": 40},
+    "joints": {"planes": ((225, 85), (140, 80), (330, 25)), "kappa": 80, "n": (30, 25, 20),
+               "scattered": 10},
 }
 
 
@@ -87,6 +89,14 @@ def generate():
     a = ANSWERS["fractures"]
     sets = [rng.normal(s, a["spread"], a["n"]) % 180 for s in a["strikes"]]
     data["fractures"] = ("strike", np.concatenate(sets)[:, None])
+
+    # Three joint sets and planes in any direction.
+    a = ANSWERS["joints"]
+    poles = [fisher(rng, to_vector(d + 180, 90 - i), a["kappa"], n)
+             for (d, i), n in zip(a["planes"], a["n"])]
+    random = rng.normal(size=(a["scattered"], 3))
+    poles.append(random / np.linalg.norm(random, axis=1)[:, None])
+    data["joints"] = ("dip_direction,dip", np.column_stack(poles_to_planes(np.vstack(poles))))
     return data
 
 
