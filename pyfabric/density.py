@@ -72,13 +72,15 @@ def _density(vectors, positions, method, cell, smoothing):
 class Contours:
     """Result of Stereonet.contours."""
 
-    maximum: float  #: highest density, in multiples of an even distribution
+    maximum: float  #: highest density
     position: Plane | Line  #: orientation with the highest density (one of them, if several)
     levels: np.ndarray
+    unit: str  #: "×" for multiples of an even distribution, "%" for percent of the data
 
     def __str__(self):
         levels = ", ".join(f"{level:.1f}" for level in self.levels)
-        return f"Maximum: {self.maximum:.1f} at {self.position}\nLevels: {levels}"
+        return (f"Maximum: {self.maximum:.1f} {self.unit} at {self.position}\n"
+                f"Levels ({self.unit}): {levels}")
 
 
 def _nodes():

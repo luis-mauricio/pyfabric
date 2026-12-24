@@ -75,6 +75,14 @@ def test_mean_does_not_depend_on_order():
     assert changes > 0
 
 
+def test_order_of_directions_is_wrong():
+    first, second = [20, 30, 80, 170], [80, 170, 20, 30]
+    assert fabric8.ausgabe6(first)[0] == pytest.approx(29.1, abs=0.1)
+    assert fabric8.ausgabe6(second)[0] == pytest.approx(173.1, abs=0.1)
+    assert circular_statistics(first).mean == pytest.approx(29.1, abs=0.1)
+    assert circular_statistics(second).mean == pytest.approx(29.1, abs=0.1)
+
+
 def test_steep_mean_is_wrong():
     data = [(55, 5), (60, 4), (57, 6), (52, 5), (59, 5)]
     assert fabric8.algorithmus(data, True)[:2] == (0, 5)

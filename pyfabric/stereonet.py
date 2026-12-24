@@ -188,8 +188,11 @@ class Stereonet:
     ):
         """Draw the density of lines, or of the poles of planes.
 
-        Densities are multiples of an even distribution. Only for the equal-area
-        projection and the lower hemisphere.
+        Densities are multiples of an even distribution (×). As in Fabric8, if you
+        choose the levels of the counting method, they are the percentage of the
+        data inside the cell, and the default cell is 1. With a cell of 1, both
+        numbers are the same. Only for the equal-area projection and the lower
+        hemisphere.
 
         method, cell, smoothing: see pyfabric.density.density.
         levels: increasing densities. The default is five levels on a
@@ -205,10 +208,16 @@ class Stereonet:
             raise ValueError("contours need the equal-area projection and the lower hemisphere")
         if style not in ("lines", "steps", "floating"):
             raise ValueError(f'style must be "lines", "steps" or "floating", got {style!r}')
+        percent = method == "count" and levels is not None
+        if percent and cell is None:
+            cell = 1
         along, values, maximum, position = density_grid(data, method, cell, smoothing)
         counted = count_maximum(data, cell)
         if method == "count":
             maximum, position = counted
+        if percent:
+            values, maximum = values * cell, maximum * cell
+        unit = "%" if percent else "×"
         if levels is None:
             levels = contour_levels(counted[0])
         else:
@@ -224,7 +233,8 @@ class Stereonet:
                 zorder=1.5,
             )
             self.figure.colorbar(
-                drawn, ax=self.ax, shrink=0.6, label="Multiples of an even distribution"
+                drawn, ax=self.ax, shrink=0.6,
+                label="Percent of the data" if percent else "Multiples of an even distribution",
             )
         elif style == "steps":
             drawn = self.ax.contourf(
@@ -239,8 +249,8 @@ class Stereonet:
             mark = {"linestyle": "-"} if style == "lines" else {
                 "linestyle": "none", "marker": "s", "markersize": 9}
             for level, colour in zip(levels, colours):
-                self.ax.plot([], [], color=colour, label=f"{level:.1f} ×", **mark)
-        return Contours(maximum=maximum, position=position, levels=levels)
+                self.ax.plot([], [], color=colour, label=f"{level:.1f} {unit}", **mark)
+        return Contours(maximum=maximum, position=position, levels=levels, unit=unit)
 
     def statistics(self, data, confidence=99, color="black"):
         """Plot the mean (C) and the principal axes (1, 2 and 3) of planes or lines.

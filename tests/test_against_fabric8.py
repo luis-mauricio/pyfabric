@@ -175,3 +175,30 @@ def test_strike_round_trip():
         if fabric8.plane_from_strike_file(strike, side) % 360 != direction:
             wrong.append(direction)
     assert wrong == [90]
+
+
+def test_gon():
+    for azimuth in range(401):
+        for inclination in range(0, 101, 5):
+            line = Line.from_gon(azimuth, inclination)
+            a, i = fabric8.neugrad(azimuth, inclination)
+            assert abs((line.trend - a + 180) % 360 - 180) < 0.501
+            assert abs(line.plunge - i) < 0.501
+
+
+@pytest.mark.parametrize("kind", ["axis", "pole"])
+@pytest.mark.parametrize("stage", ["Leitz", "Zeiss"])
+def test_universal_stage(kind, stage):
+    for azimuth in range(0, 361, 5):
+        for tilt in range(-90, 91, 5):
+            line = Line.from_universal_stage(azimuth, tilt, kind, stage)
+            expected = fabric8.utisch(azimuth, tilt, kind, stage)
+            assert (line.trend, line.plunge) == pytest.approx(expected)
+
+
+def test_line_from_strike_in_excel():
+    for strike in range(1, 360):
+        for side in "NS":
+            if strike % 90:
+                line = parse_line(f"{strike:03d}/30{side}")
+                assert line.trend == fabric8.line_from_strike_excel(strike, side)

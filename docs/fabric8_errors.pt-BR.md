@@ -35,6 +35,7 @@ O programa original (`Fabric8.exe`) não foi executado. Antes de citar um destes
 | 18 | Níveis manuais arredondados para inteiros | `Isolinie1.pas:80` | Lido |
 | 19 | Faixas de cor não correspondem à legenda | `Plotten.pas:1118` | Lido |
 | 20 | A contagem às vezes pula um ponto da malha | `Iso.pas:35` | Executado |
+| 21 | A média muda conforme a ordem das medidas | `Einausga.pas:376`, `Kalkulat.pas:365` | Executado |
 
 ## Leitura e conversão de dados
 
@@ -87,12 +88,12 @@ O programa original (`Fabric8.exe`) não foi executado. Antes de citar um destes
 ### 11. Alinhamentos com comprimento
 - **Erro:** direções com comprimento, como fotolineamentos, são somadas como se tivessem sentido, mesmo na faixa de 0 a 180°.
 - **Exemplo:** lineamentos em torno de N-S, com azimutes como 002 e 178, dão média 090.
-- **Solução:** `polar=False` (padrão) trata as medidas como eixos, com ou sem comprimento.
+- **Solução:** `polar=False` (padrão) trata as medidas como eixos, com ou sem comprimento. O grau de orientação usa a fórmula dos eixos, `(πR̄ − 2)/(π − 2)`; o Fabric8 usa `R̄` neste caso.
 
 ### 12. Direções com sentido
 - **Erro:** a opção de 0 a 360° não é usada no cálculo. Paleocorrentes opostas são invertidas e somadas como se fossem iguais.
 - **Exemplo:** em um teste, a média foi 076 em vez de 101, e o grau de orientação foi negativo.
-- **Solução:** `polar=True` soma as direções sem inverter nenhuma.
+- **Solução:** `polar=True` soma as direções sem inverter nenhuma. O grau de orientação é `R̄`, como o Fabric8 faz nas direções com comprimento.
 
 ### 13. Assimetria e curtose
 - **Erro:** três causas independentes:
@@ -101,6 +102,12 @@ O programa original (`Fabric8.exe`) não foi executado. Antes de citar um destes
   - a assimetria é calculada antes da correção do quadrante e pode sair com o sinal trocado (linha 407).
 - **Exemplo:** o mesmo conjunto, com metade das medidas anotada no sentido oposto, deu curtose −1670 em vez de 2,96.
 - **Solução:** as três causas foram corrigidas. Inverter uma medida não altera o resultado, e um comprimento 3 equivale a três medidas.
+
+### 21. A média muda conforme a ordem das medidas
+- **Erro:** cada medida é comparada só com a soma das anteriores, e o programa não volta para conferir as primeiras. Com dados dispersos, a mesma lista em outra ordem dá outra média. Vale para direções (0 a 180°) e também para planos e linhas.
+- **Exemplo:** as direções 020, 030, 080 e 170 dão média 029. Na ordem 080, 170, 020, 030, dão 173.
+- **Efeito:** nenhum em dados concentrados. Em testes com 30 direções, a ordem mudou a média do Fabric8 em 1% dos conjuntos com desvio de 20° e em 36% com desvio de 30°.
+- **Solução:** a inversão começa em uma direção que não depende da ordem e se repete até nenhuma medida mudar de lado. A soma vetorial obtida é, em geral, a maior possível, mas isso não é garantido em dados muito dispersos.
 
 ## Roseta
 
@@ -140,8 +147,8 @@ Escolhas do Fabric8 que o pyfabric mudou:
 
 - **Arredondamento:** o Fabric8 arredonda azimute e mergulho para graus inteiros; o pyfabric não arredonda nos cálculos.
 - **Malha dos contornos:** o Fabric8 desenha as linhas interpolando pontos a cada 3°; o pyfabric usa uma malha fina. O máximo, a posição e os níveis são calculados nos mesmos pontos do Fabric8 e coincidem.
-- **Produto escalar:** o Fabric8 calcula a densidade média somando os pixels do desenho; o pyfabric usa o valor exato. A diferença é um fator constante, pequeno.
-- **Níveis manuais:** no Fabric8, são a porcentagem de medidas dentro da calota ou, no produto escalar, a soma direta. No pyfabric, são sempre múltiplos da distribuição uniforme. Com a calota de 1%, os números são iguais; com outro tamanho, divida a porcentagem pelo tamanho da calota.
+- **Produto escalar:** o Fabric8 calcula a densidade média somando os pixels do desenho; o pyfabric usa o valor exato. A diferença é um fator constante, de até cerca de 3%.
+- **Níveis manuais do produto escalar:** no Fabric8, são a soma direta dos cossenos elevados à potência; no pyfabric, múltiplos da distribuição uniforme. No método da calota, os dois usam a porcentagem de medidas dentro da calota.
 
 ## Erros na ajuda do Fabric8
 

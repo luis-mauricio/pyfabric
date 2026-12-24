@@ -501,3 +501,34 @@ def cospowi(data, smoothing, radius=60):
                 result[x / radius, y / radius] = total
     mean = sum(result.values()) / len(result)
     return {point: value / mean for point, value in result.items()}
+
+
+# Conversions of typed data.
+
+
+def neugrad(azimuth, inclination):
+    """Standard.pas:77: gon to whole degrees."""
+    return round(azimuth - azimuth / 10), round(inclination - inclination / 10)
+
+
+def utisch(azimuth, tilt, kind, stage):
+    """Einausga.pas:42: universal stage; kind "axis" is type 3, "pole" is type 4."""
+    a = 360 - azimuth
+    if kind == "axis":
+        a = a + 90 if tilt <= 0 else a - 90
+    elif tilt < 0:
+        a -= 180
+    if stage == "Zeiss":
+        a -= 90
+    if a < 0:
+        a += 360
+    return a % 360, abs(tilt)
+
+
+def line_from_strike_excel(strike, side):
+    """Unit64.pas:678 and 692."""
+    if strike >= 180:
+        strike -= 180
+    if side == "N":
+        return strike if strike < 90 else strike + 180
+    return strike + 180 if strike < 90 else strike

@@ -139,3 +139,19 @@ def test_rose(style, polar, tmp_path):
     rose.save(tmp_path / "rose.svg")
     with pytest.raises(ValueError, match="style"):
         RoseDiagram([10], style="pie")
+
+
+def test_chosen_levels_are_percentages(planes):
+    """As in Fabric8: percentage of the data inside the cell, of 1% by default."""
+    default = Stereonet().contours(planes)
+    assert default.unit == "×"
+    for cell in (None, 1, 4):
+        net = Stereonet()
+        result = net.contours(planes, levels=[2, 10], cell=cell)
+        top = Line.from_vector(result.position.vector[None])
+        assert result.unit == "%" and "10.0 %" in net.ax.get_legend_handles_labels()[1]
+        angles = angle_between(Line.from_vector(planes.vector), top)
+        inside = np.count_nonzero(angles < cell_angle(cell or 1))
+        assert result.maximum == pytest.approx(100 * inside / len(planes))
+    scalar = Stereonet().contours(planes, method="scalar_product", levels=[2, 10])
+    assert scalar.unit == "×"

@@ -35,6 +35,7 @@ The original program (`Fabric8.exe`) was not run. Before citing one of these err
 | 18 | User-defined levels rounded to whole numbers | `Isolinie1.pas:80` | Read |
 | 19 | Colour steps do not match the legend | `Plotten.pas:1118` | Read |
 | 20 | Counting sometimes misses a point of the grid | `Iso.pas:35` | Run |
+| 21 | The mean changes with the order of the data | `Einausga.pas:376`, `Kalkulat.pas:365` | Run |
 
 ## Reading and converting data
 
@@ -87,12 +88,12 @@ The original program (`Fabric8.exe`) was not run. Before citing one of these err
 ### 11. Lineaments with length
 - **Error:** directions with length, such as photolineaments, are added as if they had a sense, even in the range from 0 to 180°.
 - **Example:** lineaments around N-S, with azimuths such as 002 and 178, give a mean of 090.
-- **Solution:** `polar=False` (the default) treats the data as axes, with or without length.
+- **Solution:** `polar=False` (the default) treats the data as axes, with or without length. The preferred orientation uses the formula for axes, `(πR̄ − 2)/(π − 2)`; Fabric8 uses `R̄` in this case.
 
 ### 12. Directions with a sense
 - **Error:** the option from 0 to 360° is not used in the calculation. Opposite palaeocurrents are reversed and added as if they were the same.
 - **Example:** in one test, the mean was 076 instead of 101, and the preferred orientation was negative.
-- **Solution:** `polar=True` adds the directions without reversing any.
+- **Solution:** `polar=True` adds the directions without reversing any. The preferred orientation is `R̄`, as Fabric8 does for directions with length.
 
 ### 13. Skewness and kurtosis
 - **Error:** three independent causes:
@@ -101,6 +102,12 @@ The original program (`Fabric8.exe`) was not run. Before citing one of these err
   - the skewness is calculated before the quadrant is corrected, so its sign can be wrong (line 407).
 - **Example:** the same data set, with half of the data written in the opposite direction, gave a kurtosis of −1670 instead of 2.96.
 - **Solution:** the three causes were corrected. Reversing a measurement does not change the result, and a length of 3 counts as three measurements.
+
+### 21. The mean changes with the order of the data
+- **Error:** each measurement is compared only with the sum of the previous ones, and the program does not go back to check the first ones. For scattered data, the same list in another order gives another mean. This applies to directions (0 to 180°) and also to planes and lines.
+- **Example:** the directions 020, 030, 080 and 170 give a mean of 029. In the order 080, 170, 020, 030, they give 173.
+- **Effect:** none for clustered data. In tests with 30 directions, the order changed the Fabric8 mean in 1% of the data sets with a spread of 20°, and in 36% with a spread of 30°.
+- **Solution:** the reversal starts at a direction that does not depend on the order, and repeats until no measurement changes side. The vector sum found is usually the longest possible, but this is not guaranteed for very scattered data.
 
 ## Rose diagram
 
@@ -140,8 +147,8 @@ Choices of Fabric8 that pyfabric changed:
 
 - **Rounding:** Fabric8 rounds azimuth and dip to whole degrees; pyfabric does not round in calculations.
 - **Contour grid:** Fabric8 draws the lines by interpolating points every 3°; pyfabric uses a fine grid. The maximum, its position and the levels are calculated at the same points as in Fabric8, and they match.
-- **Scalar product:** Fabric8 finds the mean density by adding the pixels of the plot; pyfabric uses the exact value. The difference is a small constant factor.
-- **User-defined levels:** in Fabric8, they are the percentage of data inside the counting cell or, for the scalar product, the plain sum. In pyfabric, they are always multiples of an even distribution. With a cell of 1%, the numbers are the same; with another size, divide the percentage by the size of the cell.
+- **Scalar product:** Fabric8 finds the mean density by adding the pixels of the plot; pyfabric uses the exact value. The difference is a constant factor, up to about 3%.
+- **User-defined levels of the scalar product:** in Fabric8, they are the plain sum of the powers of the cosines; in pyfabric, multiples of an even distribution. In the counting method, both use the percentage of data inside the cell.
 
 ## Errors in the Fabric8 help
 

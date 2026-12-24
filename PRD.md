@@ -179,7 +179,7 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - **Média:** critério correto de 90° (√2) para inverter vetores, repetido até estabilizar, sem depender da ordem dos dados.
 - **Valores sem sentido estatístico:** aparecem como "não definido".
 - **Contornos:** contagem por calota (padrão) ou produto escalar, em uma malha fina, em linhas, faixas ou gradiente. Só em igual-área e hemisfério inferior, como no Fabric8.
-- **Níveis:** cinco, em escala logarítmica, de 1× até 80% do máximo da contagem nos pontos de 3° do Fabric8, para os dois métodos, ou definidos pelo usuário. Sempre em múltiplos da distribuição uniforme.
+- **Níveis:** cinco, em escala logarítmica, de 1× até 80% do máximo da contagem nos pontos de 3° do Fabric8, para os dois métodos, ou definidos pelo usuário. Os níveis automáticos são múltiplos da distribuição uniforme. Os definidos pelo usuário, no método da calota, são a porcentagem de medidas dentro da calota, como no Fabric8.
 - **Máximo dos contornos:** calculado nos mesmos pontos do Fabric8, para que os valores coincidam (regra 5). A malha fina serve só para o desenho.
 - **Roseta:** raio proporcional à contagem. Um intervalo que não divide o círculo exatamente gera erro.
 - **Erros do Fabric8:** não são reproduzidos. A lista completa, com as soluções, está em [`docs/fabric8_errors.pt-BR.md`](docs/fabric8_errors.pt-BR.md).
@@ -198,6 +198,8 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - [x] **3.9** Relatar os erros do Fabric8 e as soluções
 
 **Validação:** resultados comparados com os algoritmos originais transcritos (`tests/test_statistics_against_fabric8.py`). Fora dos erros relatados, coincidem na estatística e na roseta em blocos. Na contagem, a diferença é menor que 0,1% dos pontos; no produto escalar, há um fator constante, porque o Fabric8 calcula a densidade média somando pixels.
+
+**Revisão de valores (regra 5):** todos os cálculos das Sprints 1 a 3 têm teste de comparação com o algoritmo original, incluindo gon e platina universal. A revisão encontrou o erro nº 21 do relatório.
 
 ## 4. Comparação com o Fabric8: Sprints 0 a 2
 
