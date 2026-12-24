@@ -1,0 +1,84 @@
+[English](windows_checks.en-US.md)
+
+# Testes para fazer no programa original
+
+Lista do que vale a pena testar no `Fabric8.exe`, no Windows, no final do projeto. Nada aqui foi executado no programa original ainda. Os valores "esperados" vêm de rotinas transcritas em Python ou da leitura do código.
+
+**Antes de começar**
+
+1. Anotar a versão mostrada pelo programa. O `.exe` pode ser diferente do código-fonte.
+2. Usar graus inteiros: o Fabric8 não aceita decimais nos ângulos.
+3. Em cada teste, guardar uma imagem da tela e os números.
+
+## Possíveis erros
+
+| Prioridade | Teste | O que fazer | Esperado no Fabric8 | pyfabric | Erro |
+|---|---|---|---|---|---|
+| Alta | Abrir arquivos | Gravar e reabrir planos com mergulhos 0 e 90 e azimute 0 | 0 vira 1, 90 vira 89 | Os mesmos valores | 1 |
+| Alta | Conversão de direção | Converter um arquivo com direções acima de 180 | O plano mergulha para o lado oposto | O mesmo lado de quando se digita | 3 |
+| Alta | Plano de simetria | Planos 090/50 e 270/50 | Plano horizontal | Plano vertical, 090/90 | 6 |
+| Alta | Média de planos suaves | 056/05, 050/08, 062/04 e 056/06 | 000/06 | 055/06 | 7 |
+| Alta | Ordem das medidas | Direções 020, 030, 080, 170; depois 080, 170, 020, 030 | 029 e depois 173 | 029 nas duas | 21 |
+| Alta | Lineamentos com comprimento | 002, 178, 005 e 176, todos com comprimento 1 | Média 090 | Média 000 | 11 |
+| Alta | Teste de significância | `data/joints.csv`, em graus inteiros; fotografar o diagrama | Posição das curvas: limite de 95% perto de 1,57 para 50 medidas | Perto de 2,08 | 22 |
+| Alta | Clodat | `data/joints.csv`, em graus inteiros, densidade 2 | O grupo de 30 planos perto de 225/86 fica sem resultados | Média 225/86, *k* = 96 | 23, 26 |
+| Alta | R por iteração | As 12 falhas abaixo, σ1 000/90, σ3 120/00 | R = 0,92, desvio médio 15,6° | R = 0,80, 0,2° | 29, 36 |
+| Alta | R direto | As mesmas falhas | Usa só 3 falhas; R médio 0,83 | R = 0,80 | 30, 31 |
+| Alta | R por autovalores | As mesmas falhas | R = 1,00 | R = 0,80 | 32 |
+| Alta | Linhas teóricas do Hoeppener | σ1 030/00 e R = 0,4, com σ3 120/00 e depois 300/00 (o mesmo eixo) | Dois padrões diferentes | O mesmo padrão | 33 |
+| Média | Correção da estria | Digitar a falha 070/37, estria 165/−2 | 342/−1 | 342/+2, o mesmo movimento | 34 |
+| Média | Legenda dos diedros | As 12 falhas abaixo | A linha "20%" fica onde 1 das 12 falhas concorda | Em 20% das falhas | 35 |
+| Média | Diagrama de Mohr | σ1 100, σ2 20, ângulo 0 | Mensagem de erro ou programa fecha | σn 100, τ 0 | 39 |
+| Média | Estria horizontal no Hoeppener | Falha 090/90, estrias 000/0 e 180/0 | A seta não muda de lado como deveria | Setas opostas | 38 |
+| Média | Roseta | Medidas em 360; depois, intervalos flutuantes de 20° com passo de 4° | 360 não é contado; setores de 24° | 360 é igual a 0; setores de 20° | 14, 15 |
+| Média | Posição do máximo de densidade | `data/foliation.csv`, em graus inteiros | 3° a mais no azimute e na inclinação que o ponto mais denso | O ponto mais denso | 17 |
+| Média | Rotação de linha quase vertical | Linha 180/68, 20° em torno de 090/00 (o sentido da rotação importa) | 180/90 | 180/88 | 41 |
+| Média | Direções com sentido | 080, 085, 090, 095, 100 e 270, sem comprimento, faixa de 0 a 360° | Grau de orientação 98% | 66%, com `polar=True` | 12 |
+| Média | Assimetria e curtose | 060, 242, 065, 250, 071, 256 e 090, faixa de 0 a 180°. Calcular a estatística **antes** de desenhar a roseta, que muda os dados | Assimetria −19,7 e curtose −4618 | −2,61 e −0,10 | 13 |
+| Média | Clodat: medidas de outro grupo | [Dados 24](windows_checks_clodat_24.csv), linhas, densidade 8 | Grupos 1 e 2 reunidos: 41 medidas, *k* = 3,5 | Grupos 1, 2 e 3 reunidos: 41 medidas, *k* = 16,7 | 24, 27 |
+| Média | Clodat: duas reuniões | [Dados 25](windows_checks_clodat_25.csv), linhas, densidade 5 | Só a última reunião aparece, com 77 medidas, *k* = 3,0 | Duas reuniões, com 23 e 45 medidas | 25, 27 |
+| Média | Clodat: arredondamento | [Dados 27](windows_checks_clodat_27.csv), linhas, densidade 8 | Dois grupos, com 10 e 8 medidas | Um grupo com 10 e um rejeitado com 7 | 27 |
+| Média | R direto negativo | Só a falha 141/78, estria 172/−76, σ1 000/90, σ3 120/00 | R = 0,43 | Mensagem: nenhum R explica a falha | 40, 30 |
+| Baixa | Arquivo de pares | Abrir um arquivo de falhas em que um plano tem mergulho 88 | 85 | 88 | 2 |
+| Baixa | Plano para leste | Converter o arquivo com 090/30 para direção e de volta | 270/30 | 090/30 | 4 |
+| Baixa | Clique na borda | Clicar no círculo externo, em Lambert | Caimento 90 | 0 | 5 |
+| Baixa | Média perto do sul | Linhas 179/30, 180/30 e 180/31 | 000/30 | 180/30 | 8 |
+| Baixa | Cone de confiança | Linhas 120/40 e 148/40, confiança de 99% | Ângulo de −42° | Não definido | 9 |
+| Baixa | Arco da guirlanda | `data/fold.csv`, em graus inteiros, projeção igual-ângulo | O arco não acompanha os polos | O arco acompanha os polos | 10 |
+| Baixa | Contornos com 50 medidas | `data/foliation.csv`, em graus inteiros, níveis automáticos | A linha "1" fica onde a densidade é 0,5 vez a uniforme | Onde a densidade é 1 vez a uniforme | 16 |
+| Baixa | Níveis manuais | Contornos em linha com nível 2,0 e depois 2,4 | A mesma linha | Linhas diferentes | 18 |
+| Baixa | Faixas de cor | Método da calota, em faixas, com níveis manuais 3, 6, 9, 12 e 15 | As cores mudam em 1, 2, 4, 8 e 16 medidas | Mudam nos níveis pedidos | 19 |
+| Baixa | Autovalor zero | Diagrama de Woodcock com linhas muito parecidas, para que λ1 apareça como 0,000 | Mensagem de erro | Ponto no diagrama | 28 |
+| Baixa | Sentido da estria teórica | Plano 120/68, σ1 030/00, σ3 120/00, R = 0,98 | Falha inversa | Falha normal | 37 |
+| Baixa | Ângulo entre planos | 000/10 e 000/15 | 4 | 5 | – |
+| Não testar | Ponto pulado na contagem | O efeito é raro e desprezível no gráfico | – | – | 20 |
+
+## O que deve ser igual
+
+| Teste | Esperado nos dois |
+|---|---|
+| Média de `data/foliation.csv`, em graus inteiros | 124/29, R% 96,5, *k* 56,3, cone 3,4°, abertura 10,8° |
+| Círculos e eixos no estereograma, nas quatro projeções | A mesma figura |
+| Contornos de densidade, pelos dois métodos | O mesmo máximo e os mesmos níveis, exceto pelos erros 16 a 19 |
+| Diagramas de Woodcock, Vollmer e R%-G% | As mesmas posições |
+| Diedros das 12 falhas: máximo e mínimo | 12 e 0, com possível diferença de 1 |
+| Platina universal: um grão de orientação conhecida | A mesma conversão; só foi possível compará-la com o código |
+
+## Falhas simuladas
+
+Em [`windows_checks_faults.csv`](windows_checks_faults.csv): falhas normais criadas com σ1 000/90, σ3 120/00 e R = 0,80. O sinal negativo indica falha normal.
+
+| Plano | Estria |
+|---|---|
+| 090/47 | 133/−38 |
+| 087/70 | 163/−33 |
+| 322/66 | 260/−46 |
+| 276/85 | 005/−14 |
+| 297/73 | 323/−71 |
+| 079/78 | 165/−19 |
+| 005/78 | 278/−13 |
+| 197/59 | 127/−30 |
+| 127/59 | 107/−57 |
+| 092/57 | 146/−42 |
+| 315/68 | 259/−54 |
+| 356/42 | 300/−27 |

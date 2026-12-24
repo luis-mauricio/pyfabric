@@ -1,0 +1,40 @@
+[English](changed_procedures.en-US.md)
+
+# Procedimentos alterados no pyfabric
+
+Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e por quê. Os números são os do [relatório de erros](fabric8_errors.pt-BR.md), que traz os detalhes. Sem número, a mudança é uma escolha, e não a correção de um erro.
+
+| Procedimento | Fabric8 | pyfabric | Por que mudou | Erro |
+|---|---|---|---|---|
+| Arredondamento | Arredonda azimute e mergulho para graus inteiros a cada etapa | Só arredonda o que é mostrado | Os arredondamentos se acumulam ao longo das etapas | – |
+| Ângulo entre planos ou entre linhas | Arredonda a metade do ângulo e multiplica por 2; o resultado é sempre par | Não arredonda | Um ângulo de 5° aparecia como 4° | – |
+| Leitura e conversão de dados | Altera alguns valores (0, 90 e acima de 87) e usa fórmulas diferentes ao digitar e ao converter arquivos | Mantém os valores, usa uma só conversão e mostra as linhas com valores impossíveis | O mesmo dado mudava conforme a forma de entrada | 1, 2, 3, 4 |
+| Clique na borda da rede | Mostra caimento 90° | `unproject` devolve 0° | A borda da rede é horizontal | 5 |
+| Rotação de linhas quase verticais | Acima de 87,4°, o caimento vira 90° | Calcula o caimento em todos os casos | Erro de até 2,6° | 41 |
+| Casos sem resposta única: interseção de planos paralelos, simetria de planos perpendiculares | Mostra um resultado assim mesmo | Mostra uma mensagem | Não há uma resposta única | – |
+| Média de planos, linhas e direções | Compara cada medida com a soma das anteriores, uma só vez, com o limite 1,14148 | Parte de uma direção que não depende da ordem, usa o limite √2 e repete até nenhuma medida mudar de lado | A média mudava com a ordem dos dados, e o limite estava errado | 6, 21 |
+| Azimute da média e dos eixos | Vira 0 se a direção for quase vertical; o quadrante é escolhido depois de arredondar | Calcula o azimute em todos os casos, sem arredondar | O azimute se perdia ou se invertia | 7, 8 |
+| Cone e abertura de dados dispersos | Mostra 0 ou um ângulo negativo | Mostra "não definido" se *k* for menor que 4 ou se o cone passar de 90° | O número não tinha significado | 9 |
+| Arco da guirlanda | Sempre na projeção de Lambert | Na projeção do gráfico | O arco ficava fora dos dados | 10 |
+| Direções com comprimento ou com sentido | Decide como somar pela presença de comprimentos | Decide pela opção `polar`: eixos ou direções com sentido | Lineamentos opostos se anulavam, e correntes opostas se somavam | 11, 12, 13 |
+| Setores da roseta | O intervalo flutuante soma um passo a mais; 360 não é contado | O setor tem a largura pedida, e a contagem passa pelo norte | Os setores tinham largura errada e perdiam dados | 14, 15 |
+| Linhas dos contornos de densidade | Interpola pontos a cada 3° | Usa uma malha fina. O máximo e os níveis continuam nos pontos do Fabric8 | Linhas mais fiéis, com os mesmos valores | – |
+| Unidade dos níveis automáticos | Número de medidas na calota | Múltiplos da distribuição uniforme | Com menos de 100 medidas, o nível ficava errado | 16 |
+| Máximo de densidade e contagem | Posição com 3° a mais; às vezes pula um ponto da malha | Posição do próprio ponto; conta em todos os pontos | A posição informada não era a do máximo | 17, 20 |
+| Níveis e cores dos contornos | Arredonda os níveis manuais; as faixas de cor usam limites fixos | Usa os níveis informados nas linhas, nas cores e na legenda | O desenho não correspondia à legenda | 18, 19 |
+| Limites do teste de significância | Curvas de uma imagem | Limites calculados por simulação; no mínimo 5 medidas | A imagem estava na posição errada | 22 |
+| Ligação entre medidas no Clodat | Compara distâncias arredondadas para três casas e ignora parte das medidas | Compara os ângulos sem arredondar, com todas as medidas | Os grupos mudavam por causa do arredondamento e da direção | 23, 27 |
+| Grupos do Clodat: aceitação e reunião | Alguns grupos ficam sem resultados; a reunião pode ler as medidas de outro grupo ou contá-las de novo | Cada grupo guarda as suas medidas; cada reunião é calculada separadamente | Os resultados podiam ser de outros dados | 24, 25, 26 |
+| Diagramas de autovalores | Usam autovalores com três casas decimais | Usam as medidas diretamente | O menor autovalor podia virar 0 | 28 |
+| Correção da estria | Mantém o sinal do caimento | Muda o sinal se a linha passar a cair para o outro lado | Para manter o mesmo movimento da capa | 34 |
+| Diedros: σ1 e σ3 | O usuário marca com o mouse | Calcula o centro das melhores áreas; é possível usar outros eixos | Ainda não há interface, e o resultado pode ser repetido | – |
+| Diedros: contornos | Suaviza as contagens, com níveis entre o mínimo e o máximo | Desenha as contagens exatas, em porcentagem das falhas. A opção com cossenos ao quadrado continua disponível | Os níveis não correspondiam à legenda | 35 |
+| R por iteração e pelo método direto | Usa ângulos entre azimutes, depois de girar os dados | Compara as direções como vetores, sem girar | Os polos, o lado do ângulo e o sentido se perdiam no caminho | 29, 30, 31, 36 |
+| R direto: falhas usadas | Tira o sinal do R negativo e usa a falha | Deixa a falha de fora e informa quantas foram usadas | Nenhum R de 0 a 1 explica essas falhas | 40 |
+| Sentido do movimento no cálculo de R | Não informa | O R continua sem considerar o sentido, como no Fabric8, mas o resultado diz quantas falhas se moveram contra o esperado | Ajuda a perceber eixos errados ou dados misturados | – |
+| R por autovalores: troca de λ2 e λ3 | Troca se λ2 diminuir ou se uma primeira estimativa de R for 0,5 ou mais | Identifica cada um pelo seu eixo: mais próximo de σ1 ou de σ3 | A troca nem sempre ocorre em 0,5; depende dos planos medidos | 32 |
+| R por autovalores: trecho da curva | Usa o último trecho em que λ2 ainda é menor que o medido | Usa o trecho mais próximo do ponto medido. A interpolação dentro dele é a mesma | Perto de R = 0 e R = 1 a curva pode voltar sobre si mesma, e o trecho escolhido era o errado | 32 |
+| Linhas teóricas do Hoeppener | Calcula em um sistema fixo e gira até σ1 e σ3 | Calcula diretamente com σ1 e σ3 | A rotação podia ir para o lado errado | 33 |
+| Estria teórica e seta do Hoeppener | O sentido e o lado vêm de comparações de ângulos ou de pixels | Vêm do vetor de tensão e do movimento da capa | O sentido se invertia em casos no limite | 37, 38 |
+| Pontos do Mohr em 3D | Cada falha usa o seu próprio R, mas os círculos usam o R médio | `resolved_stress` usa o R que você informar. Nos exemplos, é o mesmo para todas as falhas | Com o mesmo R, os pontos sempre ficam entre os círculos | – |
+| Escala do diagrama de Mohr | Divide pelo ângulo e pela maior tensão | A escala depende só das tensões informadas | Havia divisão por zero | 39 |

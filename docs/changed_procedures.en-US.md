@@ -1,0 +1,40 @@
+[Português](changed_procedures.pt-BR.md)
+
+# Procedures changed in pyfabric
+
+Where pyfabric calculates or draws in a different way from Fabric8, what changed and why. The numbers are those of the [error report](fabric8_errors.en-US.md), which has the details. Without a number, the change is a choice, not the correction of an error.
+
+| Procedure | Fabric8 | pyfabric | Why | Error |
+|---|---|---|---|---|
+| Rounding | Rounds azimuth and dip to whole degrees at each step | Rounds only what is shown | The rounding adds up over several steps | – |
+| Angle between planes or between lines | Rounds half of the angle and multiplies it by 2; the result is always even | Does not round | An angle of 5° was shown as 4° | – |
+| Reading and converting data | Changes some values (0, 90 and above 87), and uses different formulas for typed data and for files | Keeps the values, uses a single conversion and shows the rows with impossible values | The same measurement changed with the way of entering it | 1, 2, 3, 4 |
+| Click on the edge of the net | Shows a plunge of 90° | `unproject` gives 0° | The edge of the net is horizontal | 5 |
+| Rotation of nearly vertical lines | Above 87.4°, the plunge becomes 90° | Calculates the plunge in every case | Error of up to 2.6° | 41 |
+| Cases without a single answer: intersection of parallel planes, symmetry of perpendicular planes | Shows a result anyway | Shows a message | There is no single answer | – |
+| Mean of planes, lines and directions | Compares each measurement with the sum of the previous ones, once, with the limit 1.14148 | Starts from a direction that does not depend on the order, uses the limit √2 and repeats until no measurement changes side | The mean changed with the order of the data, and the limit was wrong | 6, 21 |
+| Azimuth of the mean and of the axes | Becomes 0 if the direction is nearly vertical; the quadrant is chosen after rounding | Calculates the azimuth in every case, without rounding | The azimuth was lost or reversed | 7, 8 |
+| Cone and aperture of scattered data | Shows 0 or a negative angle | Shows "not defined" if *k* is below 4 or the cone is above 90° | The number had no meaning | 9 |
+| Arc of the girdle | Always in the Lambert projection | In the projection of the plot | The arc was away from the data | 10 |
+| Directions with length or with a sense | Decides how to add them by the presence of lengths | Decides by the option `polar`: axes or directions with a sense | Opposite lineaments cancelled out, and opposite currents were added | 11, 12, 13 |
+| Sectors of the rose diagram | The floating interval adds one extra step; 360 is not counted | The sector has the width requested, and the count goes through north | The sectors had the wrong width and lost data | 14, 15 |
+| Lines of the density contours | Interpolates points every 3° | Uses a fine grid. The maximum and the levels still use the points of Fabric8 | More faithful lines, with the same values | – |
+| Unit of the default contour levels | Number of data in the cell | Multiples of an even distribution | With fewer than 100 data, the level was wrong | 16 |
+| Density maximum and count | Position 3° too high; sometimes skips a point of the grid | Position of the point itself; counts at every point | The position given was not the one of the maximum | 17, 20 |
+| Levels and colours of the contours | Rounds the levels typed; the colour bands use fixed limits | Uses the levels given in the lines, the colours and the legend | The plot did not match the legend | 18, 19 |
+| Limits of the significance test | Curves of an image | Limits calculated by simulation; at least 5 data | The image was in the wrong position | 22 |
+| Links between data in Clodat | Compares distances rounded to three decimal places, and leaves out some data | Compares the angles without rounding, with all the data | Groups changed because of the rounding and of the direction | 23, 27 |
+| Groups of Clodat: acceptance and pooling | Some groups have no results; pooling can read the data of another group or count them again | Each group keeps its own data; each pool is calculated separately | The results could belong to other data | 24, 25, 26 |
+| Eigenvalue diagrams | Use eigenvalues with three decimal places | Use the measurements directly | The smallest eigenvalue could become 0 | 28 |
+| Correction of the striation | Keeps the sign of the plunge | Changes the sign if the line starts to plunge to the other side | To keep the same movement of the hanging wall | 34 |
+| Dihedra: σ1 and σ3 | The user clicks on them | Calculates the centres of the best areas; other axes can be used | There is no interface yet, and the result can be repeated | – |
+| Dihedra: contours | Smooths the counts, with levels between the minimum and the maximum | Draws the exact counts, in percent of the faults. The option with squared cosines still exists | The levels did not match the legend | 35 |
+| R by iteration and by the direct method | Uses angles between azimuths, after rotating the data | Compares directions as vectors, without rotating | The poles, the side of the angle and the sense were lost on the way | 29, 30, 31, 36 |
+| Direct R: faults used | Drops the sign of a negative R and uses the fault | Leaves the fault out and tells how many were used | No R from 0 to 1 explains these faults | 40 |
+| Sense of movement in the calculation of R | Gives no information | R still does not consider the sense, as in Fabric8, but the result tells how many faults moved against the expected one | Helps to notice wrong axes or mixed data | – |
+| R by eigenvalues: exchange of λ2 and λ3 | Exchanges them if λ2 decreases or if a first estimate of R is 0.5 or more | Identifies each one by its axis: closer to σ1 or to σ3 | The exchange does not always happen at 0.5; it depends on the planes measured | 32 |
+| R by eigenvalues: step of the curve | Uses the last step where λ2 is still smaller than the measured one | Uses the step closest to the measured point. The interpolation inside it is the same | Near R = 0 and R = 1 the curve can turn back, and the wrong step was chosen | 32 |
+| Theoretical lines of the Hoeppener diagram | Calculates them in a fixed frame and rotates them to σ1 and σ3 | Calculates them directly with σ1 and σ3 | The rotation could go to the wrong side | 33 |
+| Theoretical striation and Hoeppener arrow | The sense and the side come from comparing angles or pixels | They come from the stress vector and the movement of the hanging wall | The sense was reversed in borderline cases | 37, 38 |
+| Points of the 3D Mohr diagram | Each fault uses its own R, but the circles use the mean R | `resolved_stress` uses the R that you give. In the examples, it is the same for all faults | With the same R, the points always fall between the circles | – |
+| Scale of the Mohr diagram | Divides by the angle and by the largest stress | The scale depends only on the stresses given | There was a division by zero | 39 |

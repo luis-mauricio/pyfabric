@@ -422,3 +422,29 @@ def test_example_faults():
     for method in METHODS:
         assert stress_ratio(faults, s1, s3, method).ratio == pytest.approx(0.4, abs=0.1)
     assert stress_ratio(faults, s1, s3).fluctuation < 6
+
+
+def test_values_in_windows_checks():
+    """Values of docs/windows_checks, to compare with the original program one day."""
+    faults = read_faults(DATA.parent / "docs" / "windows_checks_faults.csv")
+    planes, lines = as_fabric8(faults)
+    s1, s3 = REGIMES["normal"]
+    ratio, fluctuation = fabric8.iteration(planes, lines, s1, s3)
+    assert (ratio, round(fluctuation, 1)) == (0.92, 15.6)
+    used = [r for r, _, _ in fabric8.direct(planes, lines, s1, s3)]
+    assert len(used) == 3 and round(np.mean(used), 2) == 0.83
+    for method in METHODS:
+        assert round(stress_ratio(faults, Line(*s1), Line(*s3), method).ratio, 2) == 0.80
+    # Eigenvalues, with the first estimate of Fabric8 above 0.5.
+    poles = fabric8.sigrot(s1, s3, [((a + 180) % 360, 90 - f) for a, f in planes])
+
+    def eigenvalues(data):
+        return fabric8.eigenwerte([(a, abs(f)) for a, f in data], False)[0]
+
+    table = [eigenvalues([fabric8.maxscher(p, i / 10) for p in poles]) for i in range(11)]
+    assert fabric8.eigenvalue_ratio(eigenvalues(lines), table, 0.79) == 1
+    result = right_dihedra(faults)
+    assert (result.maximum, result.minimum) == (12, 0)
+    assert fabric8.korrdaten((70, 37), (165, -2)) == (342, -1)
+    corrected = Fault.from_signed(70, 37, 165, -2)
+    assert round(float(corrected.signed_plunge)) == 2

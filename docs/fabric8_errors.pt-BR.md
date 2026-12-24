@@ -54,6 +54,8 @@ O programa original (`Fabric8.exe`) não foi executado; isso está previsto para
 | 37 | Sentido da estria teórica invertido se σ1 estiver no plano da falha | `Kalkulat.pas:735` | Executado |
 | 38 | Seta do Hoeppener sem lado definido em estrias horizontais | `Plotten.pas:713` | Lido |
 | 39 | Divisão por zero no diagrama de Mohr | `Unit91.pas:619`, `691` | Lido |
+| 40 | R negativo tratado como positivo no método direto | `Unit100.pas:785` | Executado |
+| 41 | Linhas quase verticais viram verticais ao girar | `Kalkulat.pas:91` | Executado |
 
 ## Leitura e conversão de dados
 
@@ -76,6 +78,13 @@ O programa original (`Fabric8.exe`) não foi executado; isso está previsto para
 ### 5. Clique na borda da rede
 - **Erro:** na projeção igual-área, um clique na borda mostra caimento 90° em vez de 0°.
 - **Solução:** `unproject` devolve 0° na borda. O clique no gráfico será feito na Sprint 10.
+
+## Rotação
+
+### 41. Linhas quase verticais
+- **Erro:** depois de uma rotação, toda linha com caimento acima de cerca de 87,4° recebe caimento 90°.
+- **Efeito:** até 2,6° de diferença, além do arredondamento. Exemplo: a linha `180/68`, girada 20° em torno de `090/00`, deveria ir para `180/88`, mas vai para `180/90`. O mesmo vale para planos quase horizontais, cujos polos são quase verticais.
+- **Solução:** o caimento é calculado em todos os casos.
 
 ## Estatística de planos e linhas
 
@@ -239,7 +248,7 @@ O programa original (`Fabric8.exe`) não foi executado; isso está previsto para
 ### 32. Troca dos autovalores
 - **Erro:** de R = 0 a R = 1, os dois maiores autovalores trocam de lugar. O Fabric8 decide onde pelos valores: quando λ2 diminui, ou quando a primeira estimativa de R é 0,5 ou mais. Isso nem sempre corresponde à troca real.
 - **Efeito:** com estrias perfeitas e a primeira estimativa correta, 15% de 1.080 conjuntos tiveram erro acima de 0,05 no R.
-- **Solução:** cada autovalor é identificado pela direção do seu eixo, mais próxima de σ1 ou de σ3. A interpolação é a do Fabric8.
+- **Solução:** cada autovalor é identificado pela direção do seu eixo, mais próxima de σ1 ou de σ3. É usado o trecho da curva teórica mais próximo do ponto medido, porque a curva pode voltar sobre si mesma perto de R = 0 e R = 1. A interpolação dentro do trecho é a do Fabric8.
 
 ### 33. Linhas teóricas do Hoeppener
 - **Erro:** a última rotação usa o ângulo até σ3 sem o sentido e, por isso, pode girar para o lado errado.
@@ -273,13 +282,14 @@ O programa original (`Fabric8.exe`) não foi executado; isso está previsto para
 - **Erro:** há divisão por zero se o ângulo ou a maior tensão for 0. Se a maior tensão for negativa, a escala fica invertida.
 - **Solução:** todos os ângulos e tensões são aceitos.
 
-## Diferenças que não são erros
+### 40. R negativo no método direto
+- **Erro:** se a fórmula dá um R negativo, nenhum valor de 0 a 1 explica a estria. O Fabric8 tira o sinal e usa o valor na média. Em outra rotina com a mesma fórmula (`FormFak.pas:152`), os valores negativos são descartados.
+- **Efeito:** nenhum com estrias perfeitas. Com erros de 8° nas estrias, a rotina usaria sem razão 25% das falhas se R = 0,1 e 4% se R = 0,5. A média muda pouco, até 0,01. Esses números isolam este erro, sem os de número 30 e 31.
+- **Solução:** essas falhas ficam fora da média, e o resultado informa quantas foram usadas.
 
-Escolhas do Fabric8 que o pyfabric mudou:
+## Procedimentos alterados
 
-- **Arredondamento:** o Fabric8 arredonda azimute e mergulho para graus inteiros; o pyfabric não arredonda nos cálculos.
-- **Malha dos contornos:** o Fabric8 desenha as linhas interpolando pontos a cada 3°; o pyfabric usa uma malha fina. O máximo, a posição e os níveis são calculados nos mesmos pontos do Fabric8 e coincidem.
-- **Diedros:** o Fabric8 suaviza as contagens, e o usuário marca σ1 e σ3 com o mouse. O pyfabric desenha as contagens exatas e informa o centro das melhores áreas; também é possível usar outros eixos. O máximo e o mínimo são contados em uma malha com o mesmo espaçamento do Fabric8.
+O que o pyfabric faz de forma diferente, e por quê, está [nesta lista](changed_procedures.pt-BR.md). Os testes previstos para o programa original estão [em outra](windows_checks.pt-BR.md).
 
 ## Erros na ajuda do Fabric8
 
@@ -292,4 +302,4 @@ O código está certo nestes casos:
 
 ## Testes
 
-Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_faults.py`](../tests/test_faults.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 17 e o 36, conferidos à parte.
+Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_records.py`](../tests/test_records.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 17 e o 36, conferidos à parte.

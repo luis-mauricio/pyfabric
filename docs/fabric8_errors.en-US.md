@@ -54,6 +54,8 @@ The original program (`Fabric8.exe`) was not run; this is planned for the end of
 | 37 | Sense of the theoretical striation reversed if σ1 is in the fault plane | `Kalkulat.pas:735` | Run |
 | 38 | Hoeppener arrow without a defined side for horizontal striations | `Plotten.pas:713` | Read |
 | 39 | Division by zero in the Mohr diagram | `Unit91.pas:619`, `691` | Read |
+| 40 | Negative R taken as positive in the direct method | `Unit100.pas:785` | Run |
+| 41 | Nearly vertical lines become vertical when rotated | `Kalkulat.pas:91` | Run |
 
 ## Reading and converting data
 
@@ -76,6 +78,13 @@ The original program (`Fabric8.exe`) was not run; this is planned for the end of
 ### 5. Click on the edge of the net
 - **Error:** in the equal-area projection, a click on the edge shows a plunge of 90° instead of 0°.
 - **Solution:** `unproject` returns 0° at the edge. Clicking on the plot is planned for Sprint 10.
+
+## Rotation
+
+### 41. Nearly vertical lines
+- **Error:** after a rotation, any line with a plunge above about 87.4° gets a plunge of 90°.
+- **Effect:** a difference of up to 2.6°, besides the rounding. Example: the line `180/68`, rotated 20° around `090/00`, should go to `180/88`, but goes to `180/90`. The same happens to nearly horizontal planes, whose poles are nearly vertical.
+- **Solution:** the plunge is calculated in every case.
 
 ## Statistics of planes and lines
 
@@ -239,7 +248,7 @@ The original program (`Fabric8.exe`) was not run; this is planned for the end of
 ### 32. Exchange of eigenvalues
 - **Error:** from R = 0 to R = 1, the two largest eigenvalues exchange places. Fabric8 decides where by the values: when λ2 decreases, or when the first estimate of R is 0.5 or more. This does not always match the real exchange.
 - **Effect:** with perfect striations and the correct first estimate, 15% of 1,080 data sets had an error above 0.05 in R.
-- **Solution:** each eigenvalue is identified by the direction of its axis, closer to σ1 or to σ3. The interpolation is the one of Fabric8.
+- **Solution:** each eigenvalue is identified by the direction of its axis, closer to σ1 or to σ3. The step of the theoretical curve closest to the measured point is used, because the curve can turn back near R = 0 and R = 1. The interpolation inside the step is the one of Fabric8.
 
 ### 33. Theoretical lines of the Hoeppener diagram
 - **Error:** the last rotation uses the angle to σ3 without its sense, so it can turn to the wrong side.
@@ -273,13 +282,14 @@ The original program (`Fabric8.exe`) was not run; this is planned for the end of
 - **Error:** there is a division by zero if the angle or the largest stress is 0. If the largest stress is negative, the scale is reversed.
 - **Solution:** every angle and stress is accepted.
 
-## Differences that are not errors
+### 40. Negative R in the direct method
+- **Error:** if the formula gives a negative R, no value from 0 to 1 explains the striation. Fabric8 drops the sign and uses the value in the mean. In another routine with the same formula (`FormFak.pas:152`), negative values are left out.
+- **Effect:** none with perfect striations. With errors of 8° in the striations, the routine would wrongly use 25% of the faults if R = 0.1, and 4% if R = 0.5. The mean changes little, up to 0.01. These numbers isolate this error, without numbers 30 and 31.
+- **Solution:** these faults are left out of the mean, and the result tells how many were used.
 
-Choices of Fabric8 that pyfabric changed:
+## Changed procedures
 
-- **Rounding:** Fabric8 rounds azimuth and dip to whole degrees; pyfabric does not round in calculations.
-- **Contour grid:** Fabric8 draws the lines by interpolating points every 3°; pyfabric uses a fine grid. The maximum, its position and the levels are calculated at the same points as in Fabric8, and they match.
-- **Dihedra:** Fabric8 smooths the counts and the user clicks on σ1 and σ3. pyfabric draws the exact counts and gives the centres of the best areas; other axes can be used. The maximum and the minimum are counted on the same grid spacing as in Fabric8.
+What pyfabric does differently, and why, is in [this list](changed_procedures.en-US.md). The checks planned for the original program are in [another one](windows_checks.en-US.md).
 
 ## Errors in the Fabric8 help
 
@@ -292,4 +302,4 @@ The code is right in these cases:
 
 ## Tests
 
-The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_faults.py`](../tests/test_faults.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except numbers 17 and 36, which were checked separately.
+The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_records.py`](../tests/test_records.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except numbers 17 and 36, which were checked separately.

@@ -26,6 +26,14 @@ Criar um conjunto de código Python aberto e gratuito, distribuído pelo GitHub,
 3. Programar sem transcrever.
 4. Comparar com o algoritmo original nos mesmos dados e explicar as diferenças.
 
+**Registros atualizados em cada sprint** (nos dois idiomas)
+
+- `docs/fabric8_errors`: os erros encontrados e a solução.
+- `docs/changed_procedures`: cada procedimento alterado, o que mudou e por quê.
+- `docs/windows_checks`: o que vale a pena testar no programa original, com dados e valores esperados.
+
+Depois da Sprint 5, o código das Sprints 1 a 5 foi relido para completar esses registros. A revisão acrescentou os erros 40 e 41. Um teste verifica se todos os erros estão nas três listas.
+
 **Idiomas**
 
 - Código, nomes de funções e arquivos, mensagens de erro e commits: inglês.
@@ -250,7 +258,7 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - [x] **5.5** Calcular o fator de forma pelos três métodos
 - [x] **5.6** Desenhar o diagrama de Mohr em 2D e 3D
 - [x] **5.7** Acrescentar falhas sintéticas e um notebook de exemplo
-- [x] **5.8** Relatar os erros do Fabric8 e as soluções (nº 29 a 39)
+- [x] **5.8** Relatar os erros do Fabric8 e as soluções (nº 29 a 40)
 
 **Validação:** as rotinas originais foram transcritas em Python para os testes. A correção da estria, os diedros e a estria teórica coincidem com o pyfabric, exceto por arredondamento e pelos erros relatados. Os diedros são idênticos aos do APSG, e os três métodos recuperam o R de falhas simuladas.
 
@@ -276,7 +284,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 |---|---|---|
 | Interseção, plano e normal por duas linhas | 0,7° | O Fabric8 arredonda para graus inteiros |
 | Ângulos e pitch | 1° | Arredondamento |
-| Rotação e linha a partir do pitch | 0,7°; até 2,6° em linhas com caimento acima de 87° | O Fabric8 trata essas linhas como verticais |
+| Rotação e linha a partir do pitch | 0,7°; até 2,6° em linhas com caimento acima de 87° | O Fabric8 trata essas linhas como verticais (erro 41) |
 | Plano de simetria | **90° em parte dos casos** | Constante `1.14148` no lugar de √2 |
 
 | Projeções, círculos máximos e mínimos e rede inclinada | Nenhuma (arredondamento numérico) | |
@@ -325,7 +333,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 
 - [ ] **Análise final:** ao terminar a migração, analisar o projeto inteiro e sugerir novas funcionalidades e melhorias que não existem no Fabric8.
 
-- [ ] **Comparação com o programa original:** executar o `Fabric8.exe` (Windows, ou Wine no Mac) com os arquivos de exemplo e comparar os resultados. Confirmar também os erros listados em `docs/fabric8_errors.pt-BR.md`. Será feito no final do projeto, por decisão do usuário.
+- [ ] **Comparação com o programa original:** executar o `Fabric8.exe` (Windows, ou Wine no Mac) com os arquivos de exemplo e comparar os resultados. Seguir a lista de [`docs/windows_checks.pt-BR.md`](docs/windows_checks.pt-BR.md). Será feito no final do projeto, por decisão do usuário.
 
 **Ideias anotadas**
 

@@ -99,7 +99,7 @@ For step-by-step guides, run `jupyter lab` and open the notebooks in `examples/`
 | `tests/` | Tests |
 | `examples/` | Notebooks, in English and Portuguese |
 | `data/` | Synthetic example data |
-| `docs/` | [Errors found in Fabric8](docs/fabric8_errors.en-US.md) and their solutions; [checks against independent sources](docs/validation.en-US.md) |
+| `docs/` | [Errors found in Fabric8](docs/fabric8_errors.en-US.md) and their solutions; [changed procedures](docs/changed_procedures.en-US.md); [checks to run on Windows](docs/windows_checks.en-US.md); [checks against independent sources](docs/validation.en-US.md) |
 
 ## Credits
 
