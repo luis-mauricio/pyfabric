@@ -311,3 +311,21 @@ def test_write_errors(tmp_path):
         write_data(tmp_path / "b.csv", [1, 2])
     with pytest.raises(ValueError, match="unsupported"):
         write_data(tmp_path / "b.pla", Line(1, 2))
+
+
+def test_strain_tables(tmp_path):
+    from pyfabric import read_centres, read_ellipses, read_outlines
+
+    path = tmp_path / "e.csv"
+    path.write_text("Rf;ângulo\n2,5;-30\n1,2;150\n", encoding="utf-8")
+    ratios, angles = read_ellipses(path)
+    assert (ratios.tolist(), angles.tolist()) == ([2.5, 1.2], [-30, 150])
+    path.write_text("ratio,phi\n0.5,10\n", encoding="utf-8")
+    with pytest.raises(DataError, match="at least 1"):
+        read_ellipses(path)
+    path.write_text("x,y,radius\n1,-2,3\n4,5,6\n", encoding="utf-8")
+    assert read_centres(path).tolist() == [[1, -2], [4, 5]]
+    assert read_centres(path, radii=True)[1].tolist() == [3, 6]
+    path.write_text("grain,x,y\n7,0,0\n7,1,0\n2,5,5\n7,1,1\n2,6,5\n", encoding="utf-8")
+    first, second = read_outlines(path)
+    assert first.tolist() == [[0, 0], [1, 0], [1, 1]] and len(second) == 2

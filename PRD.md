@@ -61,7 +61,9 @@ Depois da Sprint 5, o código das Sprints 1 a 5 foi relido para completar esses 
 | **4** | Autovalores: Woodcock, Vollmer, R%-G%, significância e Clodat | Concluída |
 | **5** | Falhas: estrias, Hoeppener, diedros, fator de forma e Mohr | Concluída |
 | **6** | Dobras: Fourier, T'α/α e isógonas | Concluída |
-| **7** | Strain: Mohr de deformação, Rf/φ, Fry, Panozzo, Wellman, Flinn/Hsü, Talbot e cisalhamento | Planejada |
+| **7A** | Strain a partir de objetos: Rf/φ, Fry e Panozzo | Concluída |
+| **7B** | Strain: Wellman, Flinn/Hsü e cisalhamento simples | Planejada |
+| **7C** | Strain: Talbot e Mohr de deformação | Planejada |
 | **8** | Mapa estrutural, reconstrução de dados a partir de imagem e imagem no fundo do estereograma | Planejada |
 | **9** | Validação final, documentação e exemplos | Planejada |
 | **10** | Interface gráfica, com clique no estereograma para ver a medida e traçar o círculo máximo | Planejada |
@@ -285,6 +287,27 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 
 **Validação:** os coeficientes coincidem com os da rotina original, transcrita em Python, e com a solução exata. As espessuras foram conferidas em dobras ideais, paralela e similar.
 
+### Sprint 7A: Strain a partir de objetos
+
+**Decisões**
+
+- **Fry:** a elipse calculada do Fabric8 não foi incluída, porque mede o formato da imagem, e não a deformação (erro 53). O usuário informa a razão, o ângulo e o tamanho da elipse.
+- **Ângulos:** nos três métodos, a partir da horizontal, no sentido anti-horário, de −90° a 90°.
+- **Cliques em imagens:** Sprint 8. Por enquanto, os dados vêm de tabelas.
+
+**Tarefas**
+
+- [x] **7A.0** Ler as telas, as rotinas e os manuais do Fabric8, comparar com outras fontes e apresentar o resumo
+- [x] **7A.1** Rf/φ: médias, teste de simetria, razão de deformação pelo menor χ² e gráficos
+- [x] **7A.2** Diagrama de Fry, normal e normalizado, com a elipse informada pelo usuário
+- [x] **7A.3** Método de projeção de Panozzo, com centros e raios dos contornos
+- [x] **7A.4** Leitura de tabelas, dados sintéticos e notebook de exemplo
+- [x] **7A.5** Relatar os erros do Fabric8 e as soluções (nº 49 a 58)
+
+**Validação:** as três análises recuperam deformações conhecidas em dados simulados. O método de projeção coincide com a rotina original, transcrita em Python. No Rf/φ, a tabela de limites de simetria foi conferida por simulação.
+
+**Pendente:** conferir a tabela de limites de simetria em Lisle (1985).
+
 ## 4. Comparação com o Fabric8: Sprints 0 a 2
 
 Revisão feita após a Sprint 2, pela regra 4.
@@ -363,3 +386,4 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 - Contornos de densidade pelo método de Kamb (1959).
 - Média de direções sem sentido pelo método dos ângulos dobrados.
 - Distribuições de Watson ou de Bingham para planos e linhas dispersos.
+- Ajuste automático da elipse na área vazia do diagrama de Fry.

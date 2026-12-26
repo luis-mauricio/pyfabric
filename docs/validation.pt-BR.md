@@ -20,6 +20,10 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 | Fator de forma R | Estrias simuladas com R conhecido | Recuperado pelos três métodos; com erro de 8° nas estrias e 60 falhas, o erro típico de R é de 0,02 a 0,04 na iteração e nos autovalores, e até 0,07 no método direto |
 | Coeficientes de Fourier de dobras | Solução exata para pontos a 1/3, 2/3 e 1 da distância | Iguais; chevron, senoide, parábola, semielipse e caixa caem nas linhas esperadas do diagrama |
 | Espessura e isógonas de mergulho | Geometria de dobras ideais: círculos concêntricos e parábolas deslocadas | Iguais: t'α = 1 na dobra paralela e cos α na similar. Com erros de 1% da espessura nos pontos, o maior erro de t'α é tipicamente 0,03 |
+| Rf/φ: razão de deformação | Elipses simuladas com deformação conhecida | Recuperada em média. Com deformação 2,5 e orientação inicial uniforme, o erro típico é 0,3 para 30 a 60 objetos e 0,13 para 200 |
+| Rf/φ: limites do teste de simetria | Simulação de dados simétricos (400 amostras para cada caso) | **Próximos** da tabela do Fabric8: diferenças de até 0,07, e de até 0,2 para deformação 1,5 com menos de 50 objetos |
+| Diagrama de Fry | Pontos simulados com deformação conhecida | A área vazia tem a forma da elipse de deformação |
+| Método de projeção | Elipses de forma conhecida e objetos simulados | Igual para elipses idênticas; para 500 objetos em qualquer direção e deformação 2, R de 1,9 a 2,1 |
 | Abertura esférica | Desvio-padrão angular, 81°/√*k* | Quase igual em dados concentrados; contém cerca de 65% das medidas |
 | Abertura circular | Guirlandas com abertura conhecida | **Menor que a abertura real** (ver abaixo) |
 | Contagem por calota | mplstereonet 0.6.3, calota de 1% | Coincide em 3.721 pontos por conjunto |
@@ -63,6 +67,13 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 - Três pontos descrevem só a forma geral de um quarto de dobra. Escolha com cuidado o ponto de inflexão e a charneira: eles mudam b3 mais do que os outros pontos.
 - A espessura precisa de uma seção perpendicular ao eixo da dobra. Em uma seção oblíqua, a forma e a espessura mudam.
 - A definição de espessura como a [distância entre as duas tangentes](https://psgt.earth.lsa.umich.edu/chapter/8/folds_sm.html) foi conferida em material de curso. Ramsay (1967) e Hudleston (1973) não foram lidos no original.
+
+**Deformação a partir de objetos.**
+- Os três métodos supõem que, antes da deformação, os objetos não tinham orientação preferencial ou tinham espaçamento uniforme. Eles medem a deformação dos objetos, que pode ser menor que a da rocha se a matriz for menos resistente.
+- "Symmetrical" (simétrico) no método Rf/φ não prova isso. Em simulações com deformação 2, objetos já alinhados com a deformação, ou perpendiculares a ela, passaram no teste em 78% a 98% das amostras, e a razão de deformação variou de 1,2 a 4,9.
+- A média harmônica de Rf fica sempre acima da razão de deformação, principalmente em deformações pequenas.
+- No método de Fry, a elipse é ajustada a olho. Duas pessoas podem encontrar valores diferentes.
+- Lisle (1985), Fry (1979), Erslev (1988) e Panozzo (1984) não foram lidos no original. A tabela de limites de simetria veio do código do Fabric8.
 
 **Calota com menos de 100 medidas.** O tamanho de 100/n por cento é a regra do Fabric8. Não foi encontrada uma publicação que a justifique. Para usar 1%, informe `cell=1`.
 

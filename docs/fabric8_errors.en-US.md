@@ -2,7 +2,7 @@
 
 # Errors found in Fabric8 and solutions in pyfabric
 
-Errors found in the Fabric8 source code during the migration, up to Sprint 6, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
+Errors found in the Fabric8 source code during the migration, up to Sprint 7A, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
 
 **How each error was checked**
 
@@ -63,6 +63,16 @@ The original program (`Fabric8.exe`) was not run; this is planned for the end of
 | 46 | A fold keeps thicknesses of the previous fold | `Unit69.pas:1472-1486` | Read |
 | 47 | The vergence works in the opposite direction to the label | `Fourier.pas:55` | Run |
 | 48 | Isogons every 5° cannot be chosen | `Unit74.pas:1569` | Read |
+| 49 | Rf/φ: the mean direction of the long axes is wrong in some cases | `RfPhi.pas:153` | Run |
+| 50 | Rf/φ: with a steep mean, the line and the symmetry are wrong | `RfPhi.pas:154` | Run |
+| 51 | Rf/φ: objects counted out of place | `RfPhi.pas:223`, `224` | Run |
+| 52 | Rf/φ: classes of χ² out of place | `RfPhi.pas:375`, `380` | Run |
+| 53 | Fry: the calculated ellipse shows the shape of the picture | `Unit67.pas:1351` | Run |
+| 54 | Fry: the angle of the calculated ellipse has the opposite sign | `Unit67.pas:1381` | Run |
+| 55 | Fry: the radius of polygons is too long | `Unit67.pas:826` | Run |
+| 56 | Rf/φ: no limit of symmetry for some numbers of objects | `RfPhi.pas:255` | Read |
+| 57 | Rf/φ: angles from a picture are clockwise | `Unit87.pas:798` | Read |
+| 58 | Fry: horizontal ellipse causes an error | `Unit67.pas:1197`, `1915` | Read |
 
 ## Reading and converting data
 
@@ -329,6 +339,58 @@ The original program (`Fabric8.exe`) was not run; this is planned for the end of
 - **Error:** the first item of the list of angles, 5°, is never read. Without another item selected, there is no value, and the conversion fails.
 - **Solution:** any interval is accepted.
 
+## Strain
+
+### 49. Rf/φ: the mean direction of the long axes is wrong in some cases
+- **Error:** when the mean is between −45° and −90°, its sign is changed.
+- **Effect:** six objects with angles between −50° and −70° have a mean of +60° instead of −60°.
+- **Solution:** the angle is calculated in the right quadrant.
+
+### 50. Rf/φ: with a steep mean, the line and the symmetry are wrong
+- **Error:** if the mean is steeper than 45°, its line is drawn 90° away, and the objects are counted above and below this wrong line. Besides, angles on the two sides of the vertical (89° and −89°) are treated as distant.
+- **Effect:** in 50 simulated samples with a mean of 60°, the symmetry index was below 0.3 on average; the right value is close to 0.9.
+- **Solution:** the objects are counted by their angle to the mean.
+
+### 51. Rf/φ: objects counted out of place
+- **Error:** to count the objects on each side of the means, their positions are calculated 5 pixels to the left and 10 pixels above the place where they are drawn.
+- **Effect:** objects close to the means go to the wrong side, and the symmetry index is lower.
+- **Solution:** the original values are compared, not the pixels.
+
+### 52. Rf/φ: classes of χ² out of place
+- **Error:** the number of the class is rounded instead of cut. The first class has half of the width, and part of the last one is left out.
+- **Effect:** the strain ratio is too low, mainly with fewer than 50 objects: 3.4 on average for a strain of 4.0 and 30 objects.
+- **Solution:** all classes have the same width.
+
+### 53. Fry: the calculated ellipse shows the shape of the picture
+- **Error:** the ellipse is calculated from the mean distance between all pairs of objects in each direction. This depends on the outline of the picture, and not on the strain.
+- **Effect:** unstrained points in a picture of 600 × 300 give R close to 2; a strain of 2 in a square picture gives about 1.2. The ellipse drawn with the four clicks does not have this problem.
+- **Solution:** the calculated ellipse is not included. The ellipse is compared by eye with the empty area, as in the paper of Fry.
+
+### 54. Fry: the angle of the calculated ellipse has the opposite sign
+- **Error:** the vertical coordinate of a picture grows downwards, and the sign is not changed.
+- **Effect:** points in an area elongated at +30° give −29°. The curve of the ellipse drawn by hand, in the same plot, has the right sign, and the two cannot be compared.
+- **Solution:** the calculated ellipse is not included (error 53).
+
+### 55. Fry: the radius of polygons is too long
+- **Error:** the radius should be the shortest distance from the centre to the edge, but only the corners are measured, and the last corner is left out.
+- **Effect:** for a square with sides of 100, it gives 70.7 instead of 50.
+- **Solution:** the distance to the sides is calculated.
+
+### 56. Rf/φ: no limit of symmetry for some numbers of objects
+- **Error:** with exactly 28, 29, 47, 80 or 150 objects, or a harmonic mean of exactly 2, 3, 4 or 5, no class is chosen, and the limit is read from outside the row of the table.
+- **Effect:** the result of the symmetry test has no meaning.
+- **Solution:** these values belong to the class below.
+
+### 57. Rf/φ: angles from a picture are clockwise
+- **Error:** the angle is calculated without considering that the vertical coordinate grows downwards. In the Fry and projection methods, angles are counterclockwise.
+- **Effect:** a long axis that rises to the right by 30° is shown as 150° and drawn at −30°.
+- **Solution:** all angles are counterclockwise.
+
+### 58. Fry: horizontal ellipse causes an error
+- **Error:** to move an axis of the ellipse, the angle is divided by its own absolute value. With 0°, this is a division by zero. The same happens if the two clicks of the long axis are on the same vertical line (line 1091).
+- **Effect:** error message.
+- **Solution:** the ellipse is drawn from its ratio, angle and size.
+
 ## Changed procedures
 
 What pyfabric does differently, and why, is in [this list](changed_procedures.en-US.md). The checks planned for the original program are in [another one](windows_checks.en-US.md).
@@ -344,4 +406,4 @@ The code is right in these cases:
 
 ## Tests
 
-The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_records.py`](../tests/test_records.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except numbers 17 and 36, which were checked separately.
+The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except numbers 17 and 36, which were checked separately.

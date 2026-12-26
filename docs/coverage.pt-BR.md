@@ -10,11 +10,11 @@ A [lista completa](coverage.csv), em inglês, tem os 173 arquivos de código do 
 
 | Situação | Linhas | Significado |
 |---|---|---|
-| `migrated` | 129 | O cálculo ou desenho está no pyfabric |
-| `other method` | 29 | O pyfabric chega ao mesmo resultado de outra forma, como NumPy ou Matplotlib |
-| `later` | 83 | Planejado; a coluna `sprint` mostra quando |
-| `out of scope` | 55 | Impressão, relatórios em RTF, HPGL e DXF, e formatos de arquivo do Fabric8 |
-| `not used` | 66 | O próprio Fabric8 não usa |
+| `migrated` | 143 | O cálculo ou desenho está no pyfabric |
+| `other method` | 30 | O pyfabric chega ao mesmo resultado de outra forma, como NumPy ou Matplotlib |
+| `later` | 65 | Planejado; a coluna `sprint` mostra quando |
+| `out of scope` | 57 | Impressão, relatórios em RTF, HPGL e DXF, e formatos de arquivo do Fabric8 |
+| `not used` | 67 | O próprio Fabric8 não usa |
 | `no calculation` | 168 | Menus, cores, textos, arquivos e bibliotecas |
 
 **Coluna `read` (lido):** `yes` (sim), `partly` (em parte) ou `no` (não). Foi medida comparando o código-fonte com o que foi mostrado durante a migração, e não de memória. Todas as rotinas migradas foram lidas; onde está `partly`, só faltam linhas de cores, botões e imagens.

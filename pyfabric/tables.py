@@ -1,4 +1,4 @@
-"""Read and save planes and lines in CSV and Excel files."""
+"""Read and save measurements in CSV and Excel files."""
 
 import csv
 import io
@@ -31,6 +31,10 @@ _ALIASES = {
     "x": {"x"},
     "y": {"y"},
     "vergence": {"vergence", "vergencia"},
+    "ratio": {"ratio", "axialratio", "rf", "razao", "razaoaxial"},
+    "phi": {"phi", "angle", "angulo"},
+    "radius": {"radius", "raio"},
+    "object": {"object", "grain", "objeto", "grao"},
     "orientation": {"orientation", "attitude", "atitude", "orientacao"},
 }
 _TEXT = {Plane: {"plane", "plano"}, Line: {"line", "linha"}}
@@ -261,6 +265,16 @@ def _number_parser(key, maximum, zero, is_angle=True):
     return choose
 
 
+def _ratio_parser(found, unit, right_hand_rule):
+    def parse(text):
+        value = parse_number(text)
+        if value < 1:
+            raise ValueError(f"ratio must be at least 1 (long axis / short axis), got {value:g}")
+        return value
+
+    return (("ratio",), parse) if "ratio" in found else (None, "ratio")
+
+
 _PARSERS = {
     Plane: _plane_parser,
     Line: _line_parser,
@@ -272,6 +286,10 @@ _PARSERS = {
     "x": _coordinate_parser("x"),
     "y": _coordinate_parser("y"),
     "vergence": _coordinate_parser("vergence", optional=True),
+    "ratio": _ratio_parser,
+    "phi": _coordinate_parser("phi"),
+    "radius": _number_parser("radius", np.inf, zero=False, is_angle=False),
+    "object": _coordinate_parser("object"),
 }
 
 
@@ -541,6 +559,51 @@ def read_folds(path, *, columns=None, sheet=0, header=1, rows=None, on_error="ra
         except ValueError as error:
             raise ValueError(f"fold {i}: {error}") from None
     return shapes
+
+
+def read_ellipses(path, *, columns=None, sheet=0, header=1, rows=None, on_error="raise"):
+    """Read elliptical objects, for rf_phi. Returns the ratios and the angles.
+
+    Columns ratio (long axis divided by short axis) and phi or angle (long axis, in
+    degrees from the horizontal, counterclockwise). See read_planes for the other
+    options.
+    """
+    return tuple(_load(
+        path, [("ratio", ""), ("phi", "")], columns=columns, sheet=sheet, header=header,
+        rows=rows, right_hand_rule=False, unit="deg", on_error=on_error,
+    ))
+
+
+def read_centres(
+    path, *, radii=False, columns=None, sheet=0, header=1, rows=None, on_error="raise"
+):
+    """Read the centres of objects, columns x and y, for FryDiagram.
+
+    With radii=True, it also reads the column radius and returns the points and the
+    radii. See read_planes for the other options.
+    """
+    parts = [("x", ""), ("y", "")] + ([("radius", "")] if radii else [])
+    x, y, *others = _load(
+        path, parts, columns=columns, sheet=sheet, header=header, rows=rows,
+        right_hand_rule=False, unit="deg", on_error=on_error,
+    )
+    points = np.column_stack([x, y])
+    return (points, others[0]) if radii else points
+
+
+def read_outlines(path, *, columns=None, sheet=0, header=1, rows=None, on_error="raise"):
+    """Read outlines, for projection_strain and outline_centres.
+
+    One corner in each row: columns object (the number of the outline), x and y.
+    Returns a list with the corners of each outline. See read_planes for the other
+    options.
+    """
+    number, x, y = _load(
+        path, [("object", ""), ("x", ""), ("y", "")], columns=columns, sheet=sheet,
+        header=header, rows=rows, right_hand_rule=False, unit="deg", on_error=on_error,
+    )
+    corners = np.column_stack([x, y])
+    return [corners[number == one] for one in dict.fromkeys(number)]
 
 
 def write_data(path, *data, decimal=".", overwrite=False, **values):

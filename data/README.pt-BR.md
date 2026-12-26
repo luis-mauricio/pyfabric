@@ -14,7 +14,10 @@ Dados **sintéticos**, gerados por `generate_data.py`. Não são medidas de camp
 | `faults.csv` | 40 falhas com estrias (ruído de 5°). Caimento negativo indica falha normal | σ1 030/00, σ3 120/00, R = 0,4 |
 | `fold_upper.csv`, `fold_lower.csv` | 21 pontos ao longo de cada limite de uma camada dobrada (erro de 0,5) | Dobra similar, espessura 100 na charneira |
 | `quarter_folds.csv` | 4 quartos de dobra, com três pontos cada | Chevron, senoide, parábola inclinada 20° para a direita e semielipse |
+| `ellipses.csv` | Forma e direção de 80 objetos elípticos | Razão de deformação 2, eixo longo a 30° |
+| `centres.csv` | 121 círculos de vários tamanhos após a deformação: centro e menor raio | A mesma deformação |
+| `outlines.csv` | Contornos de 60 objetos elípticos, com 16 vértices cada | A mesma deformação |
 
 Por causa da dispersão, a média das medidas fica próxima desse valor, mas não é idêntica. O plano médio de `foliation.csv`, por exemplo, é 124/29, tanto no Fabric8 quanto no pyfabric.
 
-Colunas: `dip_direction` (sentido de mergulho), `dip` (mergulho), `trend` (sentido de caimento), `plunge` (caimento) e `strike` (direção), em graus. Nos arquivos de dobras, `x` é para a direita, `y` é para cima, e `vergence` (vergência) é em graus.
+Colunas: `dip_direction` (sentido de mergulho), `dip` (mergulho), `trend` (sentido de caimento), `plunge` (caimento) e `strike` (direção), em graus. Nos arquivos de dobras, `x` é para a direita, `y` é para cima, e `vergence` (vergência) é em graus. Nos arquivos de strain, `ratio` é o eixo longo dividido pelo curto, e `angle` é medido a partir da horizontal, no sentido anti-horário.

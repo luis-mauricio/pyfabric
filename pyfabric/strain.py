@@ -1,0 +1,387 @@
+"""Strain from objects in a plane: Rf/φ, Fry and projection (Panozzo) methods.
+
+Seen in the plane of the section: x to the right and y upwards. Angles are measured
+from the horizontal, counterclockwise, from -90 to 90 degrees. If the coordinates
+come from the pixels of a picture, where y grows downwards, change the sign of y.
+
+References:
+Erslev, E. A. (1988). Normalized center-to-center strain analysis of packed
+aggregates. J. Struct. Geol. 10, 201-209.
+Fry, N. (1979). Random point distributions and strain measurement in rocks.
+Tectonophysics 60, 89-105.
+Lisle, R. J. (1985). Geological Strain Analysis: A Manual for the Rf/φ Technique.
+Pergamon.
+Panozzo, R. H. (1984). Two-dimensional strain from the orientation of lines in a
+plane. J. Struct. Geol. 6, 215-221.
+"""
+
+from dataclasses import dataclass, field
+
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.ticker import FixedLocator, NullLocator
+
+from .fabric_shape import _COLOURS
+
+# Smallest symmetry index of data without an initial preferred orientation, from
+# Fabric8 (after Lisle, 1985). Rows: harmonic mean of Rf up to 2, 3, 4, 5 and above.
+# Columns: number of objects up to 29, 47, 80, 150 and above.
+_SYMMETRY_LIMITS = {
+    5: ((0.3, 0.51, 0.60, 0.74, 0.82), (0.5, 0.63, 0.73, 0.80, 0.86),
+        (0.5, 0.63, 0.73, 0.80, 0.87), (0.5, 0.63, 0.73, 0.82, 0.87),
+        (0.6, 0.63, 0.73, 0.82, 0.87)),
+    10: ((0.4, 0.63, 0.67, 0.78, 0.85), (0.5, 0.63, 0.77, 0.82, 0.88),
+         (0.6, 0.63, 0.77, 0.82, 0.88), (0.6, 0.63, 0.77, 0.82, 0.88),
+         (0.6, 0.63, 0.77, 0.84, 0.89)),
+}
+
+
+def _wrap(angles):
+    """Angles of axes, from -90 (excluded) to 90."""
+    return 90 - (90 - np.asarray(angles, dtype=float)) % 180
+
+
+def _finite(values, name):
+    values = np.asarray(values, dtype=float)
+    if not np.isfinite(values).all():
+        raise ValueError(f"{name} has missing or infinite values")
+    return values
+
+
+# Rf/φ
+
+
+@dataclass(frozen=True)
+class RfPhi:
+    """Results of rf_phi. Angles in degrees, from the horizontal, counterclockwise."""
+
+    ratios: np.ndarray = field(repr=False)
+    angles: np.ndarray = field(repr=False)
+    #: Harmonic mean of the axial ratios: a quick estimate, above the real strain.
+    harmonic_mean: float
+    #: Mean direction of the long axes.
+    mean_angle: float
+    #: From 0 to 1. Symmetrical data have high values.
+    symmetry: float
+    symmetry_limit: float
+    level: int
+    #: Axial ratio of the strain ellipse: the one with the smallest χ².
+    strain_ratio: float
+    chi2: float
+    degrees_of_freedom: int
+    #: Strain ratios that were tested, and the χ² of each one.
+    tested_ratios: np.ndarray = field(repr=False)
+    tested_chi2: np.ndarray = field(repr=False)
+
+    @property
+    def is_symmetric(self):
+        """False if the objects probably had a preferred orientation before the strain.
+
+        True is not a proof: objects aligned parallel or perpendicular to the strain
+        before it also look symmetrical, and then the strain ratio is wrong.
+        """
+        return self.symmetry > self.symmetry_limit
+
+    def plot(self, ax=None, **options):
+        """Draw the Rf/φ diagram, with both means. Returns the Matplotlib axes."""
+        ax = plt.subplots(figsize=(6, 6))[1] if ax is None else ax
+        style = {"linestyle": "none", "marker": "o", "markersize": 5, "color": _COLOURS[0]}
+        ax.plot(self.ratios, self.angles, **{**style, **options})
+        ax.axvline(self.harmonic_mean, color="0.4", linewidth=1, zorder=1)
+        ax.axhline(self.mean_angle, color="0.4", linewidth=1, linestyle="--", zorder=1)
+        ax.set_xscale("log")
+        top = max(2.0, 1.1 * self.ratios.max())
+        ticks = [t for t in (1, 1.5, 2, 3, 4, 5, 7, 10, 15, 20, 30, 50, 100) if t <= top]
+        ax.xaxis.set_major_locator(FixedLocator(ticks))
+        ax.xaxis.set_minor_locator(NullLocator())
+        ax.set_xticklabels([f"{t:g}" for t in ticks])
+        ax.set_xlim(1, top)
+        ax.set_ylim(-90, 90)
+        ax.set_yticks(range(-90, 91, 30))
+        ax.set_xlabel("Rf (logarithmic scale)")
+        ax.set_ylabel("φ (°)")
+        return ax
+
+    def plot_chi2(self, ax=None, **options):
+        """Draw χ² for each strain ratio. Returns the Matplotlib axes."""
+        ax = plt.subplots(figsize=(6, 4))[1] if ax is None else ax
+        ax.plot(self.tested_ratios, self.tested_chi2, **{"color": _COLOURS[0], **options})
+        ax.axvline(self.strain_ratio, color="0.4", linewidth=1, linestyle="--", zorder=1)
+        ax.set_ylim(bottom=0)
+        ax.set_xlabel("Strain ratio Rs")
+        ax.set_ylabel("χ²")
+        return ax
+
+    def __str__(self):
+        sign, meaning = (">", "symmetrical") if self.is_symmetric else ("≤", "not symmetrical")
+        return "\n".join([
+            f"{len(self.ratios)} objects: harmonic mean of Rf {self.harmonic_mean:.2f}, "
+            f"mean angle {self.mean_angle:.0f}°",
+            f"Symmetry {self.symmetry:.2f} {sign} {self.symmetry_limit:.2f} "
+            f"({self.level}% level): {meaning}",
+            f"Strain ratio Rs = {self.strain_ratio:.1f} "
+            f"(χ² = {self.chi2:.1f}, {self.degrees_of_freedom} degrees of freedom)",
+        ])
+
+
+def _symmetry_limit(n, ratio, level):
+    row = int(np.searchsorted((2, 3, 4, 5), ratio))
+    column = int(np.searchsorted((29, 47, 80, 150), n))
+    return _SYMMETRY_LIMITS[level][row][column]
+
+
+def _initial_angles(ratios, angles, strain):
+    """Long axes before a strain with the long axis at 0. Angles from -90 to 90."""
+    a = np.radians(angles)
+    # The shape matrix of each object, after the opposite of the strain.
+    long, short = ratios, 1 / ratios
+    xx = (long * np.cos(a) ** 2 + short * np.sin(a) ** 2) / strain
+    yy = (long * np.sin(a) ** 2 + short * np.cos(a) ** 2) * strain
+    xy = (long - short) * np.sin(a) * np.cos(a)
+    return np.degrees(np.arctan2(2 * xy, xx - yy)) / 2
+
+
+def _chi2(ratios, angles, strain):
+    """χ² of the angles before the strain, compared with an even distribution."""
+    n = len(ratios)
+    classes = 10 if n >= 50 else 4
+    initial = _initial_angles(ratios, angles, strain)
+    index = np.floor(initial / (180 / classes) + 1e-9).astype(int) % classes
+    counts = np.bincount(index, minlength=classes)
+    return float(((counts - n / classes) ** 2).sum() / (n / classes))
+
+
+def rf_phi(ratios, angles, level=5):
+    """Strain from the shape and the orientation of elliptical objects (Rf/φ method).
+
+    ratios: long axis divided by short axis of each object (Rf), at least 1.
+    angles: long axes, in degrees from the horizontal, counterclockwise (φ).
+    level: 5 or 10, the significance level of the symmetry test, in percent.
+
+    The strain ratio is the one that best spreads the objects over all directions
+    when the strain is removed (smallest χ²). As in Fabric8, it is searched in steps
+    of 0.1, from 1 above to 2 below the harmonic mean, and the directions are divided
+    into 10 classes, or 4 with fewer than 50 objects.
+
+    It is only valid for objects without a preferred orientation before the strain.
+    The symmetry test does not notice every case: see RfPhi.is_symmetric.
+    """
+    ratios, angles = np.atleast_1d(_finite(ratios, "ratios")), np.atleast_1d(
+        _finite(angles, "angles"))
+    if ratios.shape != angles.shape or ratios.ndim != 1:
+        raise ValueError(f"{ratios.size} ratios and {angles.size} angles: give one for each object")
+    n = len(ratios)
+    if n < 5:
+        raise ValueError(f"at least 5 objects are needed, got {n}")
+    if (ratios < 1).any():
+        raise ValueError("ratios must be at least 1: long axis divided by short axis")
+    if level not in _SYMMETRY_LIMITS:
+        raise ValueError(f"level must be 5 or 10, got {level!r}")
+    angles = _wrap(angles)
+    harmonic = float(n / (1 / ratios).sum())
+    double = np.radians(2 * angles)
+    sine, cosine = np.sin(double).sum(), np.cos(double).sum()
+    if np.hypot(sine, cosine) < 1e-9 * n:
+        raise ValueError("the objects have no mean direction")
+    mean = float(_wrap(np.degrees(np.arctan2(sine, cosine)) / 2))
+
+    relative = _wrap(angles - mean)
+    above, low = relative > 0, ratios < harmonic
+    difference = sum(abs(int((above & side).sum()) - int((~above & side).sum()))
+                     for side in (low, ~low))
+
+    tested = harmonic + 1 - 0.1 * np.arange(30)
+    tested = tested[tested > 1]
+    values = np.array([_chi2(ratios, relative, strain) for strain in tested])
+    best = len(values) - 1 - int(np.argmin(values[::-1]))  # the smallest ratio, in a tie
+    return RfPhi(
+        ratios, angles, harmonic, mean, 1 - difference / n,
+        _symmetry_limit(n, harmonic, level), level, float(tested[best]),
+        float(values[best]), 8 if n >= 50 else 2, tested, values,
+    )
+
+
+# Fry
+
+
+class FryDiagram:
+    """Fry diagram: the position of every object seen from every other object.
+
+    If the objects were well spaced in all directions before the strain, the empty
+    area in the middle has the shape of the strain ellipse. Use ellipse to draw it.
+
+    points: centres of the objects, as a list of (x, y).
+    radii: shortest distance from each centre to the edge of the object, for the
+        normalised diagram (Erslev, 1988). Distances are divided by the sum of the
+        two radii: objects that touch each other are at a distance of 1.
+    limit: half of the width of the plot. The default shows the middle of the
+        diagram: 4 times the typical distance to the nearest object.
+    ax: existing Matplotlib axes, to combine several plots in one figure.
+    Other options, such as color and markersize, go to Matplotlib.
+    """
+
+    def __init__(self, points, radii=None, limit=None, ax=None, **options):
+        points = _finite(points, "points")
+        if points.ndim != 2 or points.shape[1] != 2 or len(points) < 3:
+            raise ValueError("points must be a list of at least 3 points (x, y)")
+        n = len(points)
+        first, second = np.nonzero(~np.eye(n, dtype=bool))
+        #: Position of each object seen from each of the others.
+        self.offsets = points[second] - points[first]
+        if not self.offsets.any(axis=1).all():
+            raise ValueError("two objects have the same centre")
+        if radii is not None:
+            radii = _finite(radii, "radii")
+            if radii.shape != (n,):
+                raise ValueError(f"{n} points and {radii.size} radii: give one for each object")
+            if (radii <= 0).any():
+                raise ValueError("radii must be greater than 0")
+            self.offsets = self.offsets / (radii[first] + radii[second])[:, None]
+        nearest = np.hypot(*self.offsets.T).reshape(n, n - 1).min(axis=1)
+        limit = 4 * float(np.median(nearest)) if limit is None else limit
+        if not limit > 0:
+            raise ValueError(f"limit must be greater than 0, got {limit}")
+        self.ax = plt.subplots(figsize=(6, 6))[1] if ax is None else ax
+        self.figure = self.ax.figure
+        shown = self.offsets[(np.abs(self.offsets) <= limit).all(axis=1)]
+        style = {"linestyle": "none", "marker": "o", "markersize": 2, "color": _COLOURS[0]}
+        self.ax.plot(*shown.T, **{**style, **options})
+        self.ax.plot(0, 0, "+", color="black", markersize=8)
+        self.ax.set_xlim(-limit, limit)
+        self.ax.set_ylim(-limit, limit)
+        self.ax.set_aspect("equal")
+        unit = "" if radii is None else " (sum of the radii = 1)"
+        self.ax.set_xlabel("Δx" + unit)
+        self.ax.set_ylabel("Δy" + unit)
+
+    def ellipse(self, ratio, angle, long_axis, **options):
+        """Draw an ellipse, to be compared with the empty area.
+
+        ratio: long axis divided by short axis. This is the strain ratio.
+        angle: long axis, in degrees from the horizontal, counterclockwise.
+        long_axis: total length of the long axis, in the units of the plot.
+        """
+        if not ratio >= 1:
+            raise ValueError(f"ratio must be at least 1, got {ratio}")
+        if not long_axis > 0:
+            raise ValueError(f"long_axis must be greater than 0, got {long_axis}")
+        style = {"color": _COLOURS[1], "linewidth": 1.5,
+                 "label": f"R = {ratio:.2f}, φ = {float(_wrap(angle)):.0f}°"}
+        self.ax.plot(*_ellipse(long_axis, long_axis / ratio, angle), **{**style, **options})
+        self.ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False)
+
+    def save(self, path, dpi=300):
+        """Save the figure. The extension sets the format: .png, .svg or .pdf."""
+        self.figure.savefig(path, dpi=dpi, bbox_inches="tight")
+
+
+def _ellipse(long_axis, short_axis, angle):
+    t, a = np.linspace(0, 2 * np.pi, 361), np.radians(angle)
+    x, y = long_axis / 2 * np.cos(t), short_axis / 2 * np.sin(t)
+    return x * np.cos(a) - y * np.sin(a), x * np.sin(a) + y * np.cos(a)
+
+
+# Outlines
+
+
+def _outlines(outlines):
+    result = []
+    for i, outline in enumerate(outlines, start=1):
+        outline = _finite(outline, f"outline {i}")
+        if outline.ndim != 2 or outline.shape[1] != 2 or len(outline) < 3:
+            raise ValueError(f"outline {i} must have at least 3 points (x, y)")
+        result.append(outline)
+    if not result:
+        raise ValueError("there are no outlines")
+    return result
+
+
+def outline_centres(outlines):
+    """Centre of gravity of each outline, and its shortest distance to the edge.
+
+    outlines: a list of outlines, each with its corners (x, y) in order. The last
+        corner is joined to the first one. Returns the points and the radii for
+        FryDiagram.
+    """
+    centres, radii = [], []
+    for i, corners in enumerate(_outlines(outlines), start=1):
+        origin = corners.mean(axis=0)  # keeps the precision far from (0, 0)
+        a = corners - origin
+        b = np.roll(a, -1, axis=0)
+        cross = a[:, 0] * b[:, 1] - b[:, 0] * a[:, 1]
+        if abs(cross.sum()) < 1e-9 * (a**2).sum():
+            raise ValueError(f"outline {i} has no area")
+        centre = ((a + b) * cross[:, None]).sum(axis=0) / (3 * cross.sum())
+        side = b - a
+        length = (side**2).sum(axis=1)
+        along = ((centre - a) * side).sum(axis=1) / np.where(length > 0, length, 1)
+        nearest = a + np.clip(along, 0, 1)[:, None] * side
+        centres.append(centre + origin)
+        radii.append(np.hypot(*(nearest - centre).T).min())
+    return np.array(centres), np.array(radii)
+
+
+@dataclass(frozen=True)
+class ProjectionStrain:
+    """Results of projection_strain."""
+
+    n: int
+    #: Longest divided by shortest mean projection: the strain ratio.
+    ratio: float
+    #: Direction of the longest one, in degrees from the horizontal, counterclockwise.
+    angle: float
+    #: Directions, from -89 to 90, and the mean length of the projections on each one.
+    directions: np.ndarray = field(repr=False)
+    lengths: np.ndarray = field(repr=False)
+
+    def plot(self, ax=None, **options):
+        """Draw the mean length for each direction. Returns the Matplotlib axes."""
+        ax = plt.subplots(figsize=(6, 4))[1] if ax is None else ax
+        ax.plot(self.directions, self.lengths, **{"color": _COLOURS[0], **options})
+        ax.axvline(self.angle, color="0.4", linewidth=1, linestyle="--", zorder=1)
+        ax.set_xlim(-90, 90)
+        ax.set_xticks(range(-90, 91, 30))
+        ax.set_ylim(0, 1.1 * self.lengths.max())
+        ax.set_xlabel("Direction (°)")
+        ax.set_ylabel("Mean projected length")
+        return ax
+
+    def plot_ellipse(self, ax=None):
+        """Draw the lengths around a point, and the strain ellipse. Returns the axes."""
+        ax = plt.subplots(figsize=(5, 5))[1] if ax is None else ax
+        a = np.radians(np.append(self.directions, self.directions + 180))
+        r = np.tile(self.lengths, 2) / 2
+        x, y = r * np.cos(a), r * np.sin(a)
+        ax.plot(np.append(x, x[0]), np.append(y, y[0]), color=_COLOURS[0],
+                label="Mean projected length")
+        ax.plot(*_ellipse(self.lengths.max(), self.lengths.min(), self.angle),
+                color=_COLOURS[1], label="Strain ellipse")
+        ax.set_aspect("equal")
+        ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False)
+        return ax
+
+    def __str__(self):
+        return f"{self.n} outlines: R = {self.ratio:.2f}, long axis at {self.angle:.0f}°"
+
+
+def projection_strain(outlines):
+    """Strain from the outlines of objects, with the projection method of Panozzo (1984).
+
+    Every outline is projected on 180 directions. The longest and the shortest mean
+    projections give the axes of the ellipse.
+
+    outlines: a list of outlines, each with its corners (x, y) in order. The last
+        corner is joined to the first one.
+    """
+    outlines = _outlines(outlines)
+    directions = np.arange(-89, 91)
+    a = np.radians(directions)
+    axes = np.vstack([np.cos(a), np.sin(a)])
+    total = sum(np.abs((np.roll(o, -1, axis=0) - o) @ axes).sum(axis=0) for o in outlines)
+    lengths = total / (2 * len(outlines))
+    if not lengths.min() > 1e-9 * lengths.max():
+        raise ValueError("the outlines have no area")
+    return ProjectionStrain(
+        len(outlines), float(lengths.max() / lengths.min()),
+        float(directions[np.argmax(lengths)]), directions, lengths,
+    )

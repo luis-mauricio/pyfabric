@@ -2,7 +2,7 @@
 
 # Erros encontrados no Fabric8 e soluções no pyfabric
 
-Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 6, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
+Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 7A, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
 
 **Como cada erro foi verificado**
 
@@ -63,6 +63,16 @@ O programa original (`Fabric8.exe`) não foi executado; isso está previsto para
 | 46 | Uma dobra guarda espessuras da dobra anterior | `Unit69.pas:1472-1486` | Lido |
 | 47 | A vergência funciona no sentido contrário ao do rótulo | `Fourier.pas:55` | Executado |
 | 48 | Não é possível escolher isógonas a cada 5° | `Unit74.pas:1569` | Lido |
+| 49 | Rf/φ: a direção média dos eixos longos sai errada em alguns casos | `RfPhi.pas:153` | Executado |
+| 50 | Rf/φ: com média muito inclinada, a linha e a simetria saem erradas | `RfPhi.pas:154` | Executado |
+| 51 | Rf/φ: objetos contados fora do lugar | `RfPhi.pas:223`, `224` | Executado |
+| 52 | Rf/φ: classes do χ² fora do lugar | `RfPhi.pas:375`, `380` | Executado |
+| 53 | Fry: a elipse calculada mostra o formato da imagem | `Unit67.pas:1351` | Executado |
+| 54 | Fry: o ângulo da elipse calculada sai com o sinal trocado | `Unit67.pas:1381` | Executado |
+| 55 | Fry: o raio dos polígonos sai grande demais | `Unit67.pas:826` | Executado |
+| 56 | Rf/φ: falta o limite de simetria para alguns números de objetos | `RfPhi.pas:255` | Lido |
+| 57 | Rf/φ: ângulos medidos em imagens são horários | `Unit87.pas:798` | Lido |
+| 58 | Fry: elipse horizontal causa erro | `Unit67.pas:1197`, `1915` | Lido |
 
 ## Leitura e conversão de dados
 
@@ -329,6 +339,58 @@ O programa original (`Fabric8.exe`) não foi executado; isso está previsto para
 - **Erro:** o primeiro item da lista de ângulos, 5°, nunca é lido. Sem outro item selecionado, não há valor, e a conversão falha.
 - **Solução:** qualquer intervalo é aceito.
 
+## Strain (deformação)
+
+### 49. Rf/φ: a direção média dos eixos longos sai errada em alguns casos
+- **Erro:** quando a média está entre −45° e −90°, o sinal é trocado.
+- **Efeito:** seis objetos com ângulos entre −50° e −70° têm média +60° em vez de −60°.
+- **Solução:** o ângulo é calculado no quadrante certo.
+
+### 50. Rf/φ: com média muito inclinada, a linha e a simetria saem erradas
+- **Erro:** se a média passa de 45°, a linha é desenhada a 90° do lugar, e os objetos são contados acima e abaixo dessa linha errada. Além disso, ângulos dos dois lados da vertical (89° e −89°) são tratados como distantes.
+- **Efeito:** em 50 amostras simuladas com média 60°, o índice de simetria ficou em média abaixo de 0,3; o certo é perto de 0,9.
+- **Solução:** os objetos são contados pelo ângulo em relação à média.
+
+### 51. Rf/φ: objetos contados fora do lugar
+- **Erro:** para contar os objetos de cada lado das médias, as posições são calculadas 5 pixels à esquerda e 10 pixels acima de onde eles são desenhados.
+- **Efeito:** objetos próximos das médias vão para o lado errado, e o índice de simetria diminui.
+- **Solução:** são comparados os valores originais, e não os pixels.
+
+### 52. Rf/φ: classes do χ² fora do lugar
+- **Erro:** o número da classe é arredondado em vez de truncado. A primeira classe fica com metade da largura, e parte da última é deixada de fora.
+- **Efeito:** a razão de deformação sai baixa, principalmente com menos de 50 objetos: 3,4 em média para uma deformação de 4,0 e 30 objetos.
+- **Solução:** todas as classes têm a mesma largura.
+
+### 53. Fry: a elipse calculada mostra o formato da imagem
+- **Erro:** a elipse é calculada com a distância média entre todos os pares de objetos em cada direção. Isso depende do contorno da imagem, e não da deformação.
+- **Efeito:** pontos sem deformação em uma imagem de 600 × 300 dão R perto de 2; uma deformação de 2 em uma imagem quadrada dá cerca de 1,2. A elipse desenhada com os quatro cliques não tem esse problema.
+- **Solução:** a elipse calculada não foi incluída. A elipse é comparada a olho com a área vazia, como no artigo de Fry.
+
+### 54. Fry: o ângulo da elipse calculada sai com o sinal trocado
+- **Erro:** a coordenada vertical de uma imagem cresce para baixo, e o sinal não é trocado.
+- **Efeito:** pontos em uma área alongada a +30° dão −29°. A curva da elipse desenhada à mão, no mesmo gráfico, tem o sinal certo, e as duas não podem ser comparadas.
+- **Solução:** a elipse calculada não foi incluída (erro 53).
+
+### 55. Fry: o raio dos polígonos sai grande demais
+- **Erro:** o raio deveria ser a menor distância do centro até a borda, mas só os vértices são medidos, e o último fica de fora.
+- **Efeito:** em um quadrado de lado 100, dá 70,7 em vez de 50.
+- **Solução:** é calculada a distância até os lados.
+
+### 56. Rf/φ: falta o limite de simetria para alguns números de objetos
+- **Erro:** com exatamente 28, 29, 47, 80 ou 150 objetos, ou com média harmônica exatamente 2, 3, 4 ou 5, nenhuma classe é escolhida, e o limite é lido fora da linha da tabela.
+- **Efeito:** o resultado do teste de simetria não tem significado.
+- **Solução:** esses valores pertencem à classe de baixo.
+
+### 57. Rf/φ: ângulos medidos em imagens são horários
+- **Erro:** o ângulo é calculado sem considerar que a coordenada vertical cresce para baixo. Nos métodos de Fry e de projeção, os ângulos são anti-horários.
+- **Efeito:** um eixo longo que sobe 30° para a direita aparece como 150° e é desenhado a −30°.
+- **Solução:** todos os ângulos são anti-horários.
+
+### 58. Fry: elipse horizontal causa erro
+- **Erro:** para mover um eixo da elipse, o ângulo é dividido pelo seu próprio valor absoluto. Com 0°, é uma divisão por zero. O mesmo acontece se os dois cliques do eixo longo estiverem na mesma vertical (linha 1091).
+- **Efeito:** mensagem de erro.
+- **Solução:** a elipse é desenhada a partir da razão, do ângulo e do tamanho.
+
 ## Procedimentos alterados
 
 O que o pyfabric faz de forma diferente, e por quê, está [nesta lista](changed_procedures.pt-BR.md). Os testes previstos para o programa original estão [em outra](windows_checks.pt-BR.md).
@@ -344,4 +406,4 @@ O código está certo nestes casos:
 
 ## Testes
 
-Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_records.py`](../tests/test_records.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 17 e o 36, conferidos à parte.
+Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 17 e o 36, conferidos à parte.

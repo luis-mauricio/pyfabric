@@ -1,6 +1,6 @@
 file,line,routine,read,status,sprint,pyfabric,note
 Basic.pas,37,Arccos,yes,other method,1,NumPy,wrong for negative values; never called with them in what was read
-Basic.pas,44,Arcsin,yes,other method,1,NumPy,wrong for -1; also used by RfPhi (Sprint 7)
+Basic.pas,44,Arcsin,yes,other method,1,NumPy,wrong for -1; also used by RfPhi
 Basic.pas,53,Azimut,yes,other method,1,orientation,
 Basic.pas,78,CLFarben,no,no calculation,,,"text, dialogs and colours"
 Basic.pas,103,Dlgmessage,no,no calculation,,,"text, dialogs and colours"
@@ -9,8 +9,8 @@ Basic.pas,223,Fallen,yes,other method,1,orientation,
 Basic.pas,232,Findedll,no,no calculation,,,"text, dialogs and colours"
 Basic.pas,251,GetSpecialFolder,no,no calculation,,,"text, dialogs and colours"
 Basic.pas,345,Hoch,yes,other method,3,NumPy,
-Basic.pas,353,KubischeGl,yes,later,7,,Talbot method
-Basic.pas,416,LeftS,partly,no calculation,,,"text, dialogs and colours"
+Basic.pas,353,KubischeGl,yes,later,7C,,Talbot method
+Basic.pas,416,LeftS,yes,no calculation,,,"text, dialogs and colours"
 Basic.pas,421,Max,yes,other method,1,NumPy,
 Basic.pas,429,MidS,partly,no calculation,,,"text, dialogs and colours"
 Basic.pas,434,Nachkomma,no,no calculation,,,"text, dialogs and colours"
@@ -126,7 +126,7 @@ Isoalt.pas,211,Tra,yes,not used,,,old version of Iso
 Isoalt.pas,232,Samm,yes,not used,,,old version of Iso
 Isoalt.pas,328,Plisli,yes,not used,,,old version of Iso
 Isoalt.pas,389,Iso2,partly,not used,,,old version of Iso
-Isoalt.pas,745,PolyCenter,no,not used,,,old version of Iso
+Isoalt.pas,745,PolyCenter,partly,not used,,,old version of Iso
 Isolinie1.pas,14,Isol,yes,migrated,3,density,
 Ison.pas,31,Countp,yes,not used,,,old version of Iso
 Ison.pas,159,Funktion,yes,not used,,,old version of Iso
@@ -154,7 +154,7 @@ Kalkulat.pas,33,Rotieren,yes,migrated,1,geometry,
 Kalkulat.pas,103,Abc,yes,migrated,1,geometry,
 Kalkulat.pas,135,Eigenwerte,yes,migrated,3,statistics.principal_axes,
 Kalkulat.pas,318,Algorithmus,yes,migrated,3,statistics.mean_orientation,
-Kalkulat.pas,430,AlgorithmusT,yes,later,7,,Talbot method
+Kalkulat.pas,430,AlgorithmusT,yes,later,7C,,Talbot method
 Kalkulat.pas,475,Rechnen,yes,migrated,1,geometry,
 Kalkulat.pas,590,Glvert,yes,migrated,5,faults.theoretical_striations,
 Kalkulat.pas,657,Bott,yes,migrated,5,faults.theoretical_striations,
@@ -211,13 +211,13 @@ NetzProj.pas,311,Kreis,yes,migrated,2,stereonet,
 NetzProj.pas,318,Refine,yes,migrated,2,stereonet,
 Paleostress.pas,12,FluktDiagramm,yes,migrated,5,faults.stress_ratio,
 Paleostress.pas,54,SBott,yes,migrated,5,faults.stress_ratio,
-Panozzo.pas,20,PolyDatei,no,later,7,,Panozzo method
-Panozzo.pas,72,Polygone,no,later,7,,Panozzo method
-Panozzo.pas,121,Kurve,no,later,7,,Panozzo method
-Panozzo.pas,184,XSkala,no,later,7,,Panozzo method
-Panozzo.pas,201,Kreis,no,later,7,,Panozzo method
-Panozzo.pas,263,Rellipse,no,later,7,,Panozzo method
-Panozzo.pas,331,PolyCenter,no,later,7,,Panozzo method
+Panozzo.pas,20,PolyDatei,yes,out of scope,7A,tables.read_outlines,file format of Fabric8
+Panozzo.pas,72,Polygone,yes,other method,7A,,draws the outlines; use Matplotlib
+Panozzo.pas,121,Kurve,yes,migrated,7A,strain.projection_strain,
+Panozzo.pas,184,XSkala,yes,migrated,7A,strain.ProjectionStrain.plot,
+Panozzo.pas,201,Kreis,yes,migrated,7A,strain.ProjectionStrain.plot_ellipse,
+Panozzo.pas,263,Rellipse,yes,migrated,7A,strain.ProjectionStrain.plot_ellipse,
+Panozzo.pas,331,PolyCenter,yes,migrated,7A,strain.outline_centres,
 PlottRoutinen.pas,,(whole file),no,no calculation,,,library or screen without geology
 Plotten.pas,66,DemoText,no,no calculation,,,
 Plotten.pas,80,Diagramm,yes,migrated,2,stereonet,
@@ -225,19 +225,19 @@ Plotten.pas,124,Zahlloeschen,yes,no calculation,,,
 Plotten.pas,155,Koordinaten,yes,migrated,2,stereonet,
 Plotten.pas,174,Grosskreis,yes,migrated,2,stereonet,
 Plotten.pas,193,Rotation,yes,migrated,2,stereonet,
-Plotten.pas,297,RotationT,yes,not used,7,,"only used by TeilkreisT, for the Talbot method"
+Plotten.pas,297,RotationT,yes,not used,7C,,"only used by TeilkreisT, for the Talbot method"
 Plotten.pas,401,Kleinkreis,yes,migrated,2,stereonet,
 Plotten.pas,425,PlotAF,yes,migrated,2,stereonet,
 Plotten.pas,450,PlotT,yes,migrated,2,stereonet,
 Plotten.pas,465,PlotTL,yes,not used,,,
 Plotten.pas,477,Teilkreis,yes,migrated,2,stereonet,
-Plotten.pas,524,TeilkreisT,yes,later,7,,Talbot method
+Plotten.pas,524,TeilkreisT,yes,later,7C,,Talbot method
 Plotten.pas,565,Eigenplot,yes,migrated,3,stereonet.statistics,
-Plotten.pas,613,AchsenPlot,yes,later,7,,Talbot method
+Plotten.pas,613,AchsenPlot,yes,later,7C,,Talbot method
 Plotten.pas,653,Striemung,yes,migrated,5,stereonet.hoeppener,
 Plotten.pas,727,PlotDreieck,yes,other method,5,faults.StressRatio.plot,triangle of the eigenvalue method
 Plotten.pas,800,TSchirm,yes,migrated,6,folds.ThicknessDiagram,
-Plotten.pas,874,PlotFlinn,partly,later,7,,Flinn diagram
+Plotten.pas,874,PlotFlinn,partly,later,7B,,Flinn diagram
 Plotten.pas,1015,PixelCalotte,yes,migrated,3,density,
 Plotten.pas,1153,CosPoWI,yes,migrated,3,density,
 Plotten.pas,1335,AzimutFallen,yes,migrated,3,density,
@@ -245,12 +245,12 @@ Plotten.pas,1362,HLSzuRGB,yes,no calculation,,,colours
 Plotten.pas,1395,UntereH,yes,no calculation,,,symbol of the hemisphere
 Plotten.pas,1412,ObereH,yes,no calculation,,,symbol of the hemisphere
 Plotten.pas,1429,Loeschen,yes,no calculation,,,
-Plotten.pas,1439,RotEllipse,yes,later,7,,strain ellipse
+Plotten.pas,1439,RotEllipse,yes,migrated,7A,strain.FryDiagram.ellipse,strain ellipse
 Plotten.pas,1463,RotEllipseT,yes,not used,,,
 Plotten.pas,1502,Pplotten,yes,migrated,5,mohr.MohrDiagram,
 Plotten.pas,1519,Konturen,yes,other method,3,Matplotlib contours,follows the contours pixel by pixel
-Plotten.pas,1992,Symbole,yes,later,7,,Talbot method
-Plotten.pas,2012,AziFall,yes,later,7,,"click on the net, Talbot method"
+Plotten.pas,1992,Symbole,yes,later,7C,,Talbot method
+Plotten.pas,2012,AziFall,yes,later,7C,,"click on the net, Talbot method"
 Progress.pas,,(whole file),no,no calculation,,,library or screen without geology
 RGprog.pas,17,Schreiben,yes,out of scope,,,files and printing
 RGprog.pas,33,Druck,yes,out of scope,,,files and printing
@@ -259,14 +259,14 @@ RGprog.pas,132,Liesrg,yes,out of scope,,,files and printing
 RGprog.pas,172,Bildschirm,yes,migrated,4,fabric_shape.OrientationCylindricityDiagram,
 ReadTiff.pas,,(whole file),no,no calculation,,,library or screen without geology
 ReadTiffTags.pas,,(whole file),no,no calculation,,,library or screen without geology
-RfPhi.pas,29,PolyCenter,no,later,7,,Rf/phi method
-RfPhi.pas,54,RfKoordinaten,no,later,7,,Rf/phi method
-RfPhi.pas,116,RfHarmonisch,no,later,7,,Rf/phi method
-RfPhi.pas,133,RfVektorMittel,no,later,7,,Rf/phi method
-RfPhi.pas,177,PlotPunkte,yes,later,7,,Rf/phi method
-RfPhi.pas,196,Zaehlen,no,later,7,,Rf/phi method
-RfPhi.pas,284,ChiQuadrat,no,later,7,,Rf/phi method
-RfPhi.pas,431,Gralin,no,later,7,,Rf/phi method
+RfPhi.pas,29,PolyCenter,yes,not used,,,
+RfPhi.pas,54,RfKoordinaten,yes,migrated,7A,strain.RfPhi.plot,
+RfPhi.pas,116,RfHarmonisch,yes,migrated,7A,strain.rf_phi,
+RfPhi.pas,133,RfVektorMittel,yes,migrated,7A,strain.rf_phi,
+RfPhi.pas,177,PlotPunkte,yes,migrated,7A,strain.RfPhi.plot,
+RfPhi.pas,196,Zaehlen,yes,migrated,7A,strain.rf_phi,
+RfPhi.pas,284,ChiQuadrat,yes,migrated,7A,strain.rf_phi,
+RfPhi.pas,431,Gralin,yes,migrated,7A,strain.RfPhi.plot_chi2,
 Rose.pas,20,Kordin,yes,migrated,3,rose,
 Rose.pas,82,Klassen,yes,migrated,3,rose,
 Rose.pas,157,Verbindungslinie,yes,migrated,3,rose,
@@ -288,15 +288,15 @@ Unit10.pas,387,MaskEditBFallenKeyPress,yes,migrated,2,stereonet,plot: typed data
 Unit10.pas,,(other routines),no,no calculation,,,"plot: typed data: menus, files, colours"
 Unit100.pas,641,CheckBoxOKClick,yes,migrated,5,faults; mohr,direct R
 Unit100.pas,,(other routines),no,no calculation,,,"direct R: menus, files, colours"
-Unit101.pas,,(other routines),no,no calculation,7,,"Wellman: options: menus, files, colours"
-Unit102.pas,1058,ImageFotoMouseDown,no,later,7,,Wellman: diagram
-Unit102.pas,1321,ImageFotoMouseMove,no,later,7,,Wellman: diagram
-Unit102.pas,1815,ListBoxWinkelClick,no,later,7,,Wellman: diagram
-Unit102.pas,1889,ButtonOKClick,no,later,7,,Wellman: diagram
-Unit102.pas,1943,LangeAClick,no,later,7,,Wellman: diagram
-Unit102.pas,1982,KurzeAClick,no,later,7,,Wellman: diagram
-Unit102.pas,,(other routines),no,no calculation,7,,"Wellman: diagram: menus, files, colours"
-Unit103.pas,,(other routines),no,no calculation,7,,"Wellman: files: menus, files, colours"
+Unit101.pas,,(other routines),no,no calculation,7B,,"Wellman: options: menus, files, colours"
+Unit102.pas,1058,ImageFotoMouseDown,no,later,7B,,Wellman: diagram
+Unit102.pas,1321,ImageFotoMouseMove,partly,later,7B,,Wellman: diagram
+Unit102.pas,1815,ListBoxWinkelClick,partly,later,7B,,Wellman: diagram
+Unit102.pas,1889,ButtonOKClick,no,later,7B,,Wellman: diagram
+Unit102.pas,1943,LangeAClick,partly,later,7B,,Wellman: diagram
+Unit102.pas,1982,KurzeAClick,partly,later,7B,,Wellman: diagram
+Unit102.pas,,(other routines),no,no calculation,7B,,"Wellman: diagram: menus, files, colours"
+Unit103.pas,,(other routines),no,no calculation,7B,,"Wellman: files: menus, files, colours"
 Unit11.pas,,(other routines),no,no calculation,,,"plot: files: menus, files, colours"
 Unit12.pas,931,ButtonStartClick,partly,migrated,2,stereonet,plot: diagram
 Unit12.pas,2963,GkreisClick,yes,later,10,projection.great_circle,great circle of the clicked point
@@ -421,34 +421,34 @@ Unit57.pas,1020,Image1MouseDown,yes,later,8,,reconstruction from an image
 Unit57.pas,1114,ButtonPunkteClick,yes,later,8,,reconstruction from an image
 Unit57.pas,1671,CheckBoxOKClick,partly,later,8,,reconstruction from an image
 Unit57.pas,,(other routines),no,no calculation,8,,"reconstruction from an image: menus, files, colours"
-Unit58.pas,,(other routines),no,no calculation,7,,"simple shear: options: menus, files, colours"
-Unit59.pas,989,ListBoxFaktorClick,no,later,7,,simple shear
-Unit59.pas,1068,ListBoxScherwinkelClick,no,later,7,,simple shear
-Unit59.pas,,(other routines),no,no calculation,7,,"simple shear: menus, files, colours"
+Unit58.pas,,(other routines),no,no calculation,7B,,"simple shear: options: menus, files, colours"
+Unit59.pas,989,ListBoxFaktorClick,no,later,7B,,simple shear
+Unit59.pas,1068,ListBoxScherwinkelClick,no,later,7B,,simple shear
+Unit59.pas,,(other routines),no,no calculation,7B,,"simple shear: menus, files, colours"
 Unit6.pas,,(other routines),no,no calculation,,,"rotation: options: menus, files, colours"
-Unit60.pas,,(other routines),no,no calculation,7,,"Talbot: options: menus, files, colours"
-Unit61.pas,262,MaskEditFallenKeyPress,partly,later,7,,Talbot: typed data
-Unit61.pas,338,MaskEditBFallenKeyPress,partly,later,7,,Talbot: typed data
-Unit61.pas,,(other routines),no,no calculation,7,,"Talbot: typed data: menus, files, colours"
-Unit62.pas,,(other routines),no,no calculation,7,,"Talbot: files: menus, files, colours"
-Unit63.pas,1102,Image1MouseDown,no,later,7,,Talbot: diagram
-Unit63.pas,1340,CheckBoxOKClick,no,later,7,,Talbot: diagram
-Unit63.pas,,(other routines),no,no calculation,7,,"Talbot: diagram: menus, files, colours"
+Unit60.pas,,(other routines),no,no calculation,7C,,"Talbot: options: menus, files, colours"
+Unit61.pas,262,MaskEditFallenKeyPress,partly,later,7C,,Talbot: typed data
+Unit61.pas,338,MaskEditBFallenKeyPress,partly,later,7C,,Talbot: typed data
+Unit61.pas,,(other routines),no,no calculation,7C,,"Talbot: typed data: menus, files, colours"
+Unit62.pas,,(other routines),no,no calculation,7C,,"Talbot: files: menus, files, colours"
+Unit63.pas,1102,Image1MouseDown,no,later,7C,,Talbot: diagram
+Unit63.pas,1340,CheckBoxOKClick,no,later,7C,,Talbot: diagram
+Unit63.pas,,(other routines),no,no calculation,7C,,"Talbot: diagram: menus, files, colours"
 Unit64.pas,454,CheckBoxOKClick,yes,migrated,1,geometry; tables,data from Excel
 Unit64.pas,,(other routines),no,no calculation,,,"data from Excel: menus, files, colours"
-Unit65.pas,,(other routines),no,no calculation,7,,"Panozzo: options: menus, files, colours"
-Unit66.pas,580,ImageFotoMouseDown,no,later,7,,Fry: image
-Unit66.pas,,(other routines),no,no calculation,7,,"Fry: image: menus, files, colours"
-Unit67.pas,654,ButtonStartClick,no,later,7,,Panozzo or Fry: diagram
-Unit67.pas,1025,ImageAuswertungMouseDown,no,later,7,,Panozzo or Fry: diagram
-Unit67.pas,1177,ImageAuswertungMouseMove,no,later,7,,Panozzo or Fry: diagram
-Unit67.pas,1310,Kurve,no,later,7,,Panozzo or Fry: diagram
-Unit67.pas,1895,LangeAchseClick,no,later,7,,Panozzo or Fry: diagram
-Unit67.pas,1938,KurzeAchseClick,no,later,7,,Panozzo or Fry: diagram
-Unit67.pas,1996,ListBoxWinkelClick,no,later,7,,Panozzo or Fry: diagram
-Unit67.pas,2007,GroesseaendernClick,no,later,7,,Panozzo or Fry: diagram
-Unit67.pas,2149,ButtonOKClick,no,later,7,,Panozzo or Fry: diagram
-Unit67.pas,,(other routines),no,no calculation,7,,"Panozzo or Fry: diagram: menus, files, colours"
+Unit65.pas,,(other routines),no,no calculation,7A,,"Panozzo: options: menus, files, colours"
+Unit66.pas,580,ImageFotoMouseDown,yes,later,8,strain,Fry: image: clicks on the picture
+Unit66.pas,,(other routines),no,no calculation,7A,,"Fry: image: menus, files, colours"
+Unit67.pas,654,ButtonStartClick,partly,migrated,7A,strain.FryDiagram,Panozzo or Fry: diagram
+Unit67.pas,1025,ImageAuswertungMouseDown,partly,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
+Unit67.pas,1177,ImageAuswertungMouseMove,yes,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
+Unit67.pas,1310,Kurve,yes,out of scope,7A,,ellipse calculated from all pairs; not included (error 53)
+Unit67.pas,1895,LangeAchseClick,yes,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
+Unit67.pas,1938,KurzeAchseClick,yes,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
+Unit67.pas,1996,ListBoxWinkelClick,yes,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
+Unit67.pas,2007,GroesseaendernClick,yes,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
+Unit67.pas,2149,ButtonOKClick,partly,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
+Unit67.pas,,(other routines),no,no calculation,7A,,"Panozzo or Fry: diagram: menus, files, colours"
 Unit68.pas,624,ImageFotoMouseDown,yes,later,8,folds,Fourier: image: clicks on the picture
 Unit68.pas,,(other routines),no,no calculation,,,"Fourier: image: menus, files, colours"
 Unit69.pas,1191,ImageFotoMouseDown,yes,later,8,folds,thickness: image: clicks on the picture
@@ -458,9 +458,9 @@ Unit7.pas,427,MaskEditRotWinkelKeyPress,yes,migrated,1,geometry; tables,rotation
 Unit7.pas,496,MaskEditDatenCFallKeyPress,yes,migrated,1,geometry; tables,rotation: typed data
 Unit7.pas,636,MaskEditNSKeyPress,yes,migrated,1,geometry; tables,rotation: typed data
 Unit7.pas,,(other routines),no,no calculation,,,"rotation: typed data: menus, files, colours"
-Unit70.pas,,(other routines),no,no calculation,7,,"projection method: options: menus, files, colours"
-Unit71.pas,,(other routines),no,no calculation,7,,"projection method: data: menus, files, colours"
-Unit72.pas,,(other routines),no,no calculation,7,,"projection method: diagram: menus, files, colours"
+Unit70.pas,,(other routines),no,no calculation,7A,,"projection method: options: menus, files, colours"
+Unit71.pas,,(other routines),no,no calculation,7A,,"projection method: data: menus, files, colours"
+Unit72.pas,,(other routines),no,no calculation,7A,,"projection method: diagram: menus, files, colours"
 Unit73.pas,,(other routines),no,no calculation,,,"isogons: options: menus, files, colours"
 Unit74.pas,1048,ImageFotoMouseDown,yes,later,8,folds,isogons: image: clicks on the picture
 Unit74.pas,1255,ImageFotoMouseMove,yes,later,8,folds,isogons: image: clicks on the picture
@@ -488,10 +488,10 @@ Unit85.pas,848,ButtonStartClick,partly,migrated,2,stereonet,great circles: diagr
 Unit85.pas,2856,Image1MouseDown,partly,later,10,projection.unproject,click on the net
 Unit85.pas,2933,Image1MouseMove,partly,later,10,projection.unproject,click on the net
 Unit85.pas,,(other routines),no,no calculation,,,"great circles: diagram: menus, files, colours"
-Unit86.pas,,(other routines),no,no calculation,7,,"Rf/phi: options: menus, files, colours"
-Unit87.pas,686,ImageFotoMouseDown,no,later,7,,Rf/phi: image
-Unit87.pas,,(other routines),no,no calculation,7,,"Rf/phi: image: menus, files, colours"
-Unit88.pas,,(other routines),no,no calculation,7,,"Rf/phi: diagram: menus, files, colours"
+Unit86.pas,,(other routines),no,no calculation,7A,,"Rf/phi: options: menus, files, colours"
+Unit87.pas,686,ImageFotoMouseDown,yes,later,8,strain,Rf/phi: image: clicks on the picture
+Unit87.pas,,(other routines),no,no calculation,7A,,"Rf/phi: image: menus, files, colours"
+Unit88.pas,,(other routines),no,no calculation,7A,,"Rf/phi: diagram: menus, files, colours"
 Unit89.pas,,(other routines),no,no calculation,,,"small circles: files: menus, files, colours"
 Unit9.pas,,(other routines),no,no calculation,,,"plot: options: menus, files, colours"
 Unit90.pas,,(other routines),no,no calculation,,,"Mohr: options: menus, files, colours"
@@ -505,11 +505,11 @@ Unit93.pas,310,CheckBoxRotOKClick,yes,migrated,1,geometry; tables,rotation: Exce
 Unit93.pas,,(other routines),no,no calculation,,,"rotation: Excel: menus, files, colours"
 Unit94.pas,518,CheckBoxOKClick,yes,migrated,1,geometry; tables,pairs from Excel
 Unit94.pas,,(other routines),no,no calculation,,,"pairs from Excel: menus, files, colours"
-Unit95.pas,,(other routines),no,no calculation,7,,"Flinn: options: menus, files, colours"
-Unit96.pas,,(other routines),no,no calculation,7,,"Flinn: typed data: menus, files, colours"
-Unit97.pas,,(other routines),no,no calculation,7,,"Flinn: files: menus, files, colours"
-Unit98.pas,489,ButtonStartClick,no,later,7,,Flinn: diagram
-Unit98.pas,,(other routines),no,no calculation,7,,"Flinn: diagram: menus, files, colours"
+Unit95.pas,,(other routines),no,no calculation,7B,,"Flinn: options: menus, files, colours"
+Unit96.pas,,(other routines),no,no calculation,7B,,"Flinn: typed data: menus, files, colours"
+Unit97.pas,,(other routines),no,no calculation,7B,,"Flinn: files: menus, files, colours"
+Unit98.pas,489,ButtonStartClick,no,later,7B,,Flinn: diagram
+Unit98.pas,,(other routines),no,no calculation,7B,,"Flinn: diagram: menus, files, colours"
 Unit99.pas,654,CheckBoxOKClick,yes,migrated,5,faults; mohr,R by iteration
 Unit99.pas,1178,PloterstellenClick,yes,out of scope,,,"printing, HPGL and DXF"
 Unit99.pas,,(other routines),no,no calculation,,,"R by iteration: menus, files, colours"

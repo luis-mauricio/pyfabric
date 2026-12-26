@@ -92,3 +92,32 @@ def test_folds():
     middle = abs(upper.x) < 150  # vertical thickness is constant in a similar fold
     height = np.interp(upper.x, lower.x, lower.y)
     assert np.mean((upper.y - height)[middle]) == pytest.approx(100, abs=1)
+
+
+def test_strained_objects():
+    from pyfabric import (
+        FryDiagram,
+        outline_centres,
+        projection_strain,
+        read_centres,
+        read_ellipses,
+        read_outlines,
+        rf_phi,
+    )
+
+    result = rf_phi(*read_ellipses(DATA / "ellipses.csv"))
+    assert result.strain_ratio == pytest.approx(2, abs=0.2)
+    assert result.mean_angle == pytest.approx(30, abs=6)
+    assert result.is_symmetric
+    outlines = read_outlines(DATA / "outlines.csv")
+    assert len(outlines) == 60
+    result = projection_strain(outlines)
+    assert result.ratio == pytest.approx(2, abs=0.2)
+    assert result.angle == pytest.approx(30, abs=6)
+    assert len(outline_centres(outlines)[1]) == 60
+    points, radii = read_centres(DATA / "centres.csv", radii=True)
+    a = np.radians(30)
+    offsets = FryDiagram(points, radii).offsets @ [[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]
+    # Circles that almost touch: 1.05 / 0.5**0.5 before the strain.
+    distance = np.hypot(offsets[:, 0] / 2**0.5, offsets[:, 1] * 2**0.5)
+    assert distance.min() == pytest.approx(1.05 * 2**0.5, rel=0.02)

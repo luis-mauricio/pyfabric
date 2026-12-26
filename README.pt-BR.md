@@ -4,7 +4,7 @@
 
 Código Python aberto para análise de dados de geologia estrutural, a partir dos métodos do Fabric8.
 
-> **Em desenvolvimento.** Já disponível: leitura e gravação de dados, ângulos, interseções, rotações, estereogramas, estatística, rosetas, contornos de densidade, diagramas de forma da trama, teste de significância, agrupamentos, análise de falhas e análise de dobras. Veja o [plano](PRD.md).
+> **Em desenvolvimento.** Já disponível: leitura e gravação de dados, ângulos, interseções, rotações, estereogramas, estatística, rosetas, contornos de densidade, diagramas de forma da trama, teste de significância, agrupamentos, análise de falhas, análise de dobras e strain (métodos Rf/φ, Fry e de projeção). Veja o [plano](PRD.md).
 
 ## Como usar
 
@@ -100,6 +100,20 @@ print(isogons)
 diagram = ThicknessDiagram()
 diagram.add(*isogons.limb("right"))
 diagram.save("thickness.png")
+```
+
+Strain (deformação), a partir da forma, dos contornos ou dos centros de objetos:
+
+```python
+from pyfabric import (
+    FryDiagram, projection_strain, read_centres, read_ellipses, read_outlines, rf_phi,
+)
+
+print(rf_phi(*read_ellipses("data/ellipses.csv")))
+print(projection_strain(read_outlines("data/outlines.csv")))
+diagram = FryDiagram(*read_centres("data/centres.csv", radii=True))
+diagram.ellipse(ratio=2, angle=30, long_axis=4)
+diagram.save("fry.png")
 ```
 
 Para guias passo a passo, execute `jupyter lab` e abra os notebooks de `examples/` que terminam em `pt-BR`.

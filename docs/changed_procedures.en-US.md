@@ -49,3 +49,13 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Thickness from the profile | Length of the isogon, from clicks on a picture | Distance perpendicular to the layer, from points along the two boundaries. Clicks on a picture are planned for Sprint 8 | Similar folds were shown as parallel | 45, 46 |
 | Dip isogons | Drawn by hand, with a line that follows the mouse | Calculated from a smooth curve through the points of each boundary | It can be repeated, and gives the thickness | 48 |
 | Plot of the counting cells | Leaves out the knots on the right and bottom edges, and draws some knots just outside the net | Draws all the knots inside the net, up to the edge | The plot was not symmetrical; no result depends on it | – |
+| Rf/φ: angles from pictures | Clockwise | Counterclockwise, from the horizontal, as in the other methods | The methods could not be compared | 57 |
+| Rf/φ: mean direction and its line | Wrong between −45° and −90°; the line is 90° away above 45° | Calculated in the right quadrant | The direction of the strain was wrong | 49, 50 |
+| Rf/φ: symmetry index | Counts pixels of the plot, out of place | Compares the original values, by the angle to the mean | Symmetrical data were rejected | 50, 51 |
+| Rf/φ: limits of the symmetry test | Some numbers of objects have no limit | They belong to the class below. The table is the same | The result had no meaning | 56 |
+| Rf/φ: χ² | Classes out of place; angles rounded | Classes with the same width, without rounding. The numbers of classes and the tested ratios are the same | The strain ratio was too low | 52 |
+| Fry: calculated ellipse | Mean distance between all pairs | Not included; the ellipse is given by the user | It showed the shape of the picture | 53, 54 |
+| Fry: ellipse drawn on the plot | Four clicks, and axes that can be moved | Ratio, angle and size. Clicks are planned for Sprint 8 | There is no interface yet | 58 |
+| Normalised Fry | Divides by the mean of the two radii | Divides by the sum, as in the manual of Fabric8 | Objects that touch each other are at a distance of 1. The ratio and the angle do not change | – |
+| Radius of the outlines | Distance to the nearest corner | Distance to the nearest side | The radius was too long | 55 |
+| Angle in the projection method | From 1° to 180° | From −89° to 90°, which are the same axes | The three methods use the same angles | – |

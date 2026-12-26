@@ -4,7 +4,7 @@
 
 Open Python code for structural geology data analysis, based on the methods of Fabric8.
 
-> **Work in progress.** Available now: reading and saving data, angles, intersections, rotations, stereonets, statistics, rose diagrams, density contours, fabric shape diagrams, significance test, clusters, fault analysis and fold analysis. See the [plan](PRD.md) (in Portuguese).
+> **Work in progress.** Available now: reading and saving data, angles, intersections, rotations, stereonets, statistics, rose diagrams, density contours, fabric shape diagrams, significance test, clusters, fault analysis, fold analysis and strain (Rf/φ, Fry and projection methods). See the [plan](PRD.md) (in Portuguese).
 
 ## Getting started
 
@@ -100,6 +100,20 @@ print(isogons)
 diagram = ThicknessDiagram()
 diagram.add(*isogons.limb("right"))
 diagram.save("thickness.png")
+```
+
+Strain, from the shape, the outlines or the centres of objects:
+
+```python
+from pyfabric import (
+    FryDiagram, projection_strain, read_centres, read_ellipses, read_outlines, rf_phi,
+)
+
+print(rf_phi(*read_ellipses("data/ellipses.csv")))
+print(projection_strain(read_outlines("data/outlines.csv")))
+diagram = FryDiagram(*read_centres("data/centres.csv", radii=True))
+diagram.ellipse(ratio=2, angle=30, long_axis=4)
+diagram.save("fry.png")
 ```
 
 For step-by-step guides, run `jupyter lab` and open the notebooks in `examples/` that end in `en-US`.

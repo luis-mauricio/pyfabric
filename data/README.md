@@ -14,7 +14,10 @@
 | `faults.csv` | 40 faults with striations (5° noise). A negative plunge is a normal fault | σ1 030/00, σ3 120/00, R = 0.4 |
 | `fold_upper.csv`, `fold_lower.csv` | 21 points along each boundary of a folded layer (error of 0.5) | Similar fold, thickness of 100 at the hinge |
 | `quarter_folds.csv` | 4 quarter folds, with three points each | Chevron, sine, parabola leaning 20° to the right, and semi-ellipse |
+| `ellipses.csv` | Shape and direction of 80 elliptical objects | Strain ratio 2, long axis at 30° |
+| `centres.csv` | 121 circles of several sizes after the strain: centre and shortest radius | The same strain |
+| `outlines.csv` | Outlines of 60 elliptical objects, with 16 corners each | The same strain |
 
 Because of the scatter, the mean of the measurements is close to this value, but not identical. The mean plane of `foliation.csv`, for example, is 124/29, in Fabric8 as well as in pyfabric.
 
-Columns, in degrees: `dip_direction`, `dip`, `trend`, `plunge` and `strike`. In the files of folds, `x` is to the right, `y` is up, and `vergence` is in degrees.
+Columns, in degrees: `dip_direction`, `dip`, `trend`, `plunge` and `strike`. In the files of folds, `x` is to the right, `y` is up, and `vergence` is in degrees. In the files of strain, `ratio` is the long axis divided by the short axis, and `angle` is measured from the horizontal, counterclockwise.

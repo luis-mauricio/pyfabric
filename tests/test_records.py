@@ -19,7 +19,12 @@ from pyfabric import (
     fold_shape,
     line_from_pitch,
     mean_orientation,
+    outline_centres,
+    projection_strain,
+    read_centres,
+    read_ellipses,
     read_lines,
+    rf_phi,
     rotate,
     stress_ratio,
     theoretical_striations,
@@ -135,7 +140,7 @@ def test_coverage_of_fabric8():
         if row["status"] in ("migrated", "other method") and row["line"]:
             assert row["read"] != "no", row
         if row["status"] == "later":
-            assert row["sprint"] in ("7", "8", "10"), row  # sprints not finished yet
+            assert row["sprint"] in ("7B", "7C", "8", "10"), row  # sprints not finished yet
     for language in ("en-US", "pt-BR"):
         shown = {r[0].strip("`"): int(r[1]) for r in rows("coverage", language)[2:]}
         assert shown == counts
@@ -152,3 +157,26 @@ def test_functions_in_the_coverage_list_exist():
                 found = found.Stereonet
             for part in path:
                 found = getattr(found, part)
+
+
+def test_strain_values():
+    ratios, angles = read_ellipses(DOCS.parent / "data" / "ellipses.csv")  # errors 51 and 52
+    ratios, angles = ratios[:40], [round(float(a)) for a in angles[:40]]
+    ours = rf_phi(ratios, angles)
+    assert round(fabric8.rf_chi2(ratios, angles), 1) == 1.7
+    assert round(fabric8.rf_symmetry(ratios, angles), 2) == 0.6
+    assert (round(ours.strain_ratio, 1), round(ours.symmetry, 2)) == (2.2, 0.8)
+    ratios, angles = [2.0, 2.4, 1.8, 2.2, 3.0, 2.6], [-50, -55, -60, -65, -70, -58]
+    drawn, shown = fabric8.rf_mean(angles)  # errors 49 and 50
+    assert (round(drawn), shown, fabric8.rf_symmetry(ratios, angles)) == (-30, 60, 0)
+    ours = rf_phi(ratios, angles)
+    assert (round(ours.mean_angle), round(ours.symmetry, 2)) == (-60, 0.67)
+    points = [tuple(p) for p in read_centres(DOCS.parent / "data" / "centres.csv")]
+    assert round(fabric8.fry_curve(points)[0], 1) == 1.5  # error 53
+    square = [(100, 100), (200, 100), (200, 200), (100, 200)]  # error 55
+    assert round(fabric8.polygon_radius(square), 1) == 70.7
+    assert outline_centres([square])[1][0] == pytest.approx(50)
+    corners = np.array([(100, 200), (300, 100), (320, 140), (120, 240)])
+    ratio, angle = fabric8.panozzo([corners])
+    ours = projection_strain([corners * [1, -1]])
+    assert (round(ratio, 2), angle) == (4.91, 38) == (round(ours.ratio, 2), ours.angle)

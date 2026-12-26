@@ -875,3 +875,109 @@ def clicked_axis(trend, plunge):
     rho = min(1, math.hypot(x, y) / radius)
     azimuth = round(math.degrees(math.atan2(x, y or 1))) % 360
     return azimuth, 90 - round(math.degrees(math.acos(1 - rho**2)))
+
+
+def rf_mean(phi):
+    """RfPhi.pas:133, Unit88.pas:666: angle where the mean is drawn, and the angle shown."""
+    sine = sum(sin(2 * p * BO) for p in phi)
+    cosine = sum(cos(2 * p * BO) for p in phi)
+    drawn = 0.5 * atan(sine / cosine) / BO
+    if sine < 0 and cosine < 0:
+        drawn = -drawn
+    shown = round(drawn)
+    if cosine < 0:
+        shown += 90
+    if shown < 0:
+        shown += 180
+    return drawn, shown - 180 if shown > 90 else shown
+
+
+def rf_symmetry(rf, phi):
+    """RfPhi.pas:54, 116 and 196: symmetry index, counted in the pixels of the plot."""
+    width, height = 625 - 50, 590 - 50  # Unit88.pas:649, size of ImageGrafik
+    dist = width / log(int(max(rf)) + 2 - int(min(rf)) + 1)
+    harmonic = len(rf) / sum(1 / r for r in rf)
+    x_mean = 35 + round(log(harmonic) * dist)
+    y_mean = 30 + round(height / 2 - rf_mean(phi)[0] * height / 180)
+    count = {}
+    for r, p in zip(rf, phi):
+        x = 30 + round(log(r) * dist)
+        y = round(20 + height / 2 - p * height / 180)
+        key = x < x_mean, y < y_mean
+        count[key] = count.get(key, 0) + 1
+    difference = sum(abs(count.get((side, True), 0) - count.get((side, False), 0))
+                     for side in (True, False))
+    return 1 - difference / len(rf)
+
+
+def rf_theta(ratio, angle, strain):
+    """RfPhi.pas:357-388: angle before the strain, from the short axis of the strain."""
+    xi, yi, xs, ys, h = 1 / ratio, ratio, 1 / strain, strain, abs(angle) * BO
+    a = xi * cos(h) ** 2 + yi * sin(h) ** 2
+    b = xi * sin(h) ** 2 + yi * cos(h) ** 2
+    gamma = (yi - xi) * sin(h) * cos(h)
+    first = a * xs + b * ys
+    root = sqrt(max(0, first**2 - 4 * (a * xs * b * ys - gamma**2 * xs * ys)))
+    xf, yf = (first - root) / 2, (first + root) / 2
+    p, q = max(0, a * xs - xf), yf - xf
+    theta = math.asin(min(1, sqrt(p / q))) / BO if q >= 0.00001 else 0
+    return -theta if angle < 0 else theta
+
+
+def rf_chi2(rf, phi):
+    """RfPhi.pas:284: the strain ratio with the smallest χ²."""
+    n, mean = len(rf), rf_mean(phi)[1]
+    harmonic = n / sum(1 / r for r in rf)
+    angles = []
+    for p in phi:
+        h = p - (mean + 90 if 0 <= mean <= 90 else mean + 180 - 90)
+        while h <= -90:
+            h += 180
+        angles.append(math.copysign(89, h) if abs(h) == 90 else h)
+    classes, width = (10, 18) if n >= 50 else (4, 45)
+    strain, best = harmonic + 1, (1e6, None)
+    while True:
+        count = [0] * 102
+        for r, h in zip(rf, angles):
+            count[round((round(rf_theta(r, h, strain)) + 90) / width + 1)] += 1
+        total = sum((c - n / classes) ** 2 / (n / classes) for c in count[1 : classes + 1])
+        if total <= best[0]:
+            best = total, strain
+        strain -= 0.1
+        if harmonic - strain >= 2 or strain <= 1:
+            return best[1]
+
+
+def fry_curve(points):
+    """Unit67.pas:1351-1418: ratio and angle of the "calculated ellipse". y grows downwards."""
+    total, count = [0.0] * 180, [0] * 180
+    for i, a in enumerate(points):
+        for b in points[:i]:
+            (x1, y1), (x2, y2) = (b, a) if a[0] > b[0] else (a, b)
+            theta = atan((y2 - y1) / (abs(x2 - x1) or 0.001)) / BO
+            for k in range(max(0, int(theta) + 86), min(180, int(theta) + 95)):
+                if k - 92 <= theta < k - 87:
+                    total[k] += math.hypot(x2 - x1, y2 - y1)
+                    count[k] += 1
+    mean = [t / c if c else 0 for t, c in zip(total, count)]
+    smooth = [sum(mean[(k + d) % 180] for d in range(-2, 3)) / 5 for k in range(180)]
+    return max(smooth) / min(smooth), smooth.index(max(smooth)) - 90
+
+
+def polygon_radius(corners):
+    """Unit67.pas:825-831: shortest distance to a corner; the last corner is left out."""
+    x, y = sum(c[0] for c in corners) / len(corners), sum(c[1] for c in corners) / len(corners)
+    return min(math.hypot(a - x, b - y) for a, b in corners[:-1])  # regular polygons only
+
+
+def panozzo(outlines):
+    """Panozzo.pas:121: ratio and angle. y grows downwards."""
+    lengths = []
+    for degree in range(180):
+        c, s, total = cos(degree * BO), sin(degree * BO), 0
+        for corners in outlines:
+            p = [x * c + y * s for x, y in corners]
+            total += sum(abs(p[i] - p[i - 1]) for i in range(len(p)))
+        lengths.append(0.5 * total / len(outlines))
+    longest = max(range(180), key=lambda i: (lengths[i], i))
+    return max(lengths) / min(lengths), 180 - longest

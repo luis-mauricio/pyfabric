@@ -20,6 +20,10 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 | Stress ratio | Simulated striations with a known R | Recovered by the three methods; with an error of 8° in the striations and 60 faults, the typical error of R is 0.02 to 0.04 for iteration and eigenvalues, and up to 0.07 for the direct method |
 | Fourier coefficients of folds | Exact solution for points at 1/3, 2/3 and 1 of the distance | Same; the chevron, sine, parabola, semi-ellipse and box fall on the expected lines of the diagram |
 | Thickness and dip isogons | Geometry of ideal folds: concentric circles and shifted parabolas | Same: t'α = 1 in the parallel fold and cos α in the similar one. With errors of 1% of the thickness in the points, the largest error of t'α is typically 0.03 |
+| Rf/φ: strain ratio | Simulated ellipses with a known strain | Recovered on average. With a strain of 2.5 and an even spread before it, the typical error is 0.3 for 30 to 60 objects and 0.13 for 200 |
+| Rf/φ: limits of the symmetry test | Simulation of symmetrical data (400 samples for each case) | **Close** to the table of Fabric8: differences of up to 0.07, and of up to 0.2 for a strain of 1.5 with fewer than 50 objects |
+| Fry diagram | Simulated points with a known strain | The empty area has the shape of the strain ellipse |
+| Projection method | Ellipses with a known shape, and simulated objects | Same for equal ellipses; for 500 objects in any direction and a strain of 2, R from 1.9 to 2.1 |
 | Spherical aperture | Angular standard deviation, 81°/√*k* | Almost the same for clustered data; it contains about 65% of the data |
 | Circular aperture | Girdles with a known opening | **Smaller than the real opening** (see below) |
 | Counting | mplstereonet 0.6.3, 1% cell | Same at 3,721 points for each data set |
@@ -63,6 +67,13 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 - Three points describe only the general shape of a quarter fold. Choose the inflection point and the hinge with care: they change b3 more than the other points.
 - The thickness needs a section perpendicular to the fold axis. In an oblique section, the shape and the thickness change.
 - The definition of thickness as the [distance between the two tangents](https://psgt.earth.lsa.umich.edu/chapter/8/folds_sm.html) was checked in course material. Ramsay (1967) and Hudleston (1973) were not read in the original.
+
+**Strain from objects.**
+- The three methods assume that the objects had no preferred orientation, or were evenly spaced, before the strain. They measure the strain of the objects, which can be smaller than that of the rock if the matrix is softer.
+- "Symmetrical" in the Rf/φ method does not prove this. In simulations with a strain of 2, objects already aligned with the strain, or perpendicular to it, passed the test in 78% to 98% of the samples, and the strain ratio ranged from 1.2 to 4.9.
+- The harmonic mean of Rf is always above the strain ratio, mainly for small strains.
+- In the Fry method, the ellipse is fitted by eye. Two people can find different values.
+- Lisle (1985), Fry (1979), Erslev (1988) and Panozzo (1984) were not read in the original. The table of symmetry limits was taken from the code of Fabric8.
 
 **Counting cell with fewer than 100 data.** The size of 100/n percent is the rule of Fabric8. No publication was found to support it. To use 1%, give `cell=1`.
 

@@ -30,7 +30,18 @@ ANSWERS = {
     # Four quarter folds, with the inflection point at (0, 0).
     "quarter_folds": {"shapes": ("chevron", "sine", "parabola", "semi-ellipse"),
                       "height": (100, 150, 200, 200), "vergence": (0, 0, 20, 0), "width": 100},
+    # Objects in a plane after the same strain. Angle from the horizontal, counterclockwise.
+    "ellipses": {"ratio": 2, "angle": 30, "initial": (1.2, 2.5), "n": 80},
+    "centres": {"ratio": 2, "angle": 30, "width": 600, "height": 400},
+    "outlines": {"ratio": 2, "angle": 30, "initial": (1, 2), "n": 60, "corners": 16},
 }
+
+
+def stretch(ratio, angle):
+    """Strain in a plane, without a change of area: long axis at an angle from x."""
+    a = np.radians(angle)
+    axes = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+    return axes @ np.diag([ratio**0.5, ratio**-0.5]) @ axes.T
 
 
 def to_vector(azimuth, inclination):
@@ -146,6 +157,38 @@ def generate():
         x = a["width"] * part + y * np.tan(np.radians(vergence))  # leaning to the right
         rows.append([*np.column_stack([x, y]).ravel(), vergence])
     data["quarter_folds"] = ("x_1,y_1,x_2,y_2,x_3,y_3,vergence", np.array(rows))
+
+    # Elliptical objects in any direction, and then strained.
+    a = ANSWERS["ellipses"]
+    rows = []
+    for ratio, turn in zip(rng.uniform(*a["initial"], a["n"]), rng.uniform(0, 180, a["n"])):
+        axes, size, _ = np.linalg.svd(stretch(a["ratio"], a["angle"]) @ stretch(ratio, turn))
+        angle = np.degrees(np.arctan2(axes[1, 0], axes[0, 0]))
+        rows.append([size[0] / size[1], (angle + 90) % 180 - 90])
+    data["ellipses"] = ("ratio,angle", np.array(rows))
+
+    # Circles of several sizes that do not touch, strained and seen in a picture.
+    a = ANSWERS["centres"]
+    strain = stretch(a["ratio"], a["angle"])
+    circles = np.empty((0, 3))
+    for _ in range(12000):
+        x, y, r = rng.uniform((-600, -600, 12), (600, 600, 24))
+        if (np.hypot(circles[:, 0] - x, circles[:, 1] - y) > 1.05 * (circles[:, 2] + r)).all():
+            circles = np.vstack([circles, (x, y, r)])
+    x, y = strain @ circles[:, :2].T + np.array([[a["width"]], [a["height"]]]) / 2
+    inside = (0 < x) & (x < a["width"]) & (0 < y) & (y < a["height"])
+    short = circles[:, 2] / np.sqrt(a["ratio"])  # shortest distance to the edge
+    data["centres"] = ("x,y,radius", np.column_stack([x, y, short])[inside])
+
+    a = ANSWERS["outlines"]
+    t = np.linspace(0, 2 * np.pi, a["corners"], endpoint=False)
+    rows = []
+    for i in range(a["n"]):
+        shape = strain @ stretch(rng.uniform(*a["initial"]), rng.uniform(0, 180))
+        x, y = rng.uniform(15, 25) * shape @ np.array([np.cos(t), np.sin(t)])
+        rows.append(np.column_stack(
+            [np.full(len(t), i + 1), x + 100 * (i % 10) + 50, y + 100 * (i // 10) + 50]))
+    data["outlines"] = ("object,x,y", np.vstack(rows))
     return data
 
 

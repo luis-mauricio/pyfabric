@@ -29,6 +29,9 @@ Lista do que vale a pena testar no `Fabric8.exe`, no Windows, no final do projet
 | Alta | σ1 com o mouse | Diedros com quaisquer falhas: clicar no centro da rede e escolher σ1 | 180/85, ou perto disso | Um eixo vertical é 000/90 | 42 |
 | Alta | Espessura a partir de uma imagem | Abrir [esta dobra similar](windows_checks_similar_fold.png). Clicar nos dois pontos da charneira (0°) e depois nas duas pontas de cada linha | Razões perto de 1,00 em todos os mergulhos | 0,98 em 10°, 0,87 em 30° e 0,64 em 50° | 45 |
 | Alta | Vergência | Fourier, digitado: vergência 20, pontos 144,120, 276,208 e 387,240. Repetir com −20 | b1 = 0,74 com +20 e 1,26 com −20 | 1,26 com 20 e 0,74 com −20 | 47 |
+| Alta | Fry: elipse calculada | `data/centres.csv`, método convencional: desenhar uma elipse qualquer com os quatro cliques e ler a calculada | R = 1,5 | Não incluída. A deformação é 2,0 | 53 |
+| Alta | Rf/φ: razão de deformação e simetria | Os 40 primeiros objetos de `data/ellipses.csv`, ângulos em graus inteiros, 5% | Rs = 1,7, simetria 0,60 | Rs = 2,2, simetria 0,80 | 51, 52 |
+| Alta | Rf/φ: direção média | Rf 2,0, 2,4, 1,8, 2,2, 3,0 e 2,6, com φ −50, −55, −60, −65, −70 e −58 | Média 60, linha desenhada em −30, simetria 0,00 | Média −60, simetria 0,67 | 49, 50 |
 | Média | Correção da estria | Digitar a falha 070/37, estria 165/−2 | 342/−1 | 342/+2, o mesmo movimento | 34 |
 | Média | Legenda dos diedros | As 12 falhas abaixo | A linha "20%" fica onde 1 das 12 falhas concorda | Em 20% das falhas | 35 |
 | Média | Diagrama de Mohr | σ1 100, σ2 20, ângulo 0 | Mensagem de erro ou programa fecha | σn 100, τ 0 | 39 |
@@ -44,6 +47,9 @@ Lista do que vale a pena testar no `Fabric8.exe`, no Windows, no final do projet
 | Média | R direto negativo | Só a falha 141/78, estria 172/−76, σ1 000/90, σ3 120/00 | R = 0,43 | Mensagem: nenhum R explica a falha | 40, 30 |
 | Média | Pitch em gon | Ângulos em gon, sentido de mergulho: plano 100/50, pitch 50 horário | 047/36 | 035/30 | 44 |
 | Média | Espessuras de outra dobra | A partir de uma imagem: uma dobra com 5 isógonas e uma nova com 2. Gravar e abrir o arquivo | A segunda dobra tem 5 espessuras | Ela tem 2 | 46 |
+| Média | Fry: ângulo da elipse calculada | Clicar em pontos que preencham uma área alongada para cima e para a direita | Ângulo negativo | Não incluída | 54 |
+| Média | Rf/φ: ângulo a partir de uma imagem | Clicar em uma elipse que sobe 30° para a direita | 150 | 30 | 57 |
+| Média | Fry: elipse horizontal | Desenhar uma elipse com φ = 0 e mover o eixo longo | Mensagem de erro | Aceito | 58 |
 | Baixa | Arquivo de pares | Abrir um arquivo de falhas em que um plano tem mergulho 88 | 85 | 88 | 2 |
 | Baixa | Plano para leste | Converter o arquivo com 090/30 para direção e de volta | 270/30 | 090/30 | 4 |
 | Baixa | Clique na borda | Clicar no círculo externo, em Lambert | Caimento 90 | 0 | 5 |
@@ -58,6 +64,8 @@ Lista do que vale a pena testar no `Fabric8.exe`, no Windows, no final do projet
 | Baixa | Ângulo entre planos | 000/10 e 000/15 | 4 | 5 | – |
 | Baixa | Comprimentos em gon | Excel, direções com comprimento, em gon: 50 com comprimento 5 e 150 com comprimento 15 | Comprimentos 4 e 14 | 5 e 15 | 43 |
 | Baixa | Isógonas a cada 5° | Isógonas em uma imagem: escolher 5 na lista de ângulos | Mensagem de erro | Aceito | 48 |
+| Baixa | Rf/φ: limite de simetria | Qualquer arquivo com exatamente 29 objetos | Um limite sem significado, ou um erro | 0,3 a 0,6, da tabela | 56 |
+| Baixa | Fry: raio dos polígonos | Arquivo de polígonos com o quadrado 100,100, 200,100, 200,200 e 100,200 | Raio 70,7 | 50 | 55 |
 | Não testar | Ponto pulado na contagem | O efeito é raro e desprezível no gráfico | – | – | 20 |
 
 ## O que deve ser igual
@@ -70,6 +78,7 @@ Lista do que vale a pena testar no `Fabric8.exe`, no Windows, no final do projet
 | Diagramas de Woodcock, Vollmer e R%-G% | As mesmas posições |
 | Diedros das 12 falhas: máximo e mínimo | 12 e 0, com possível diferença de 1 |
 | Fourier, digitado: vergência 0, pontos 100,100, 200,200 e 300,300 | b1 = 1,30, b3 = −0,17 e b5 = 0,09 |
+| Método de projeção: um polígono, 100,200, 300,100, 320,140 e 120,240 | R = 4,91, Theta 38° |
 | Platina universal: um grão de orientação conhecida | A mesma conversão; só foi possível compará-la com o código |
 
 ## Falhas simuladas

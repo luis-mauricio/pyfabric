@@ -49,3 +49,13 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Espessura a partir do perfil | Comprimento da isógona, por cliques em uma imagem | Distância perpendicular à camada, a partir de pontos ao longo dos dois limites. Os cliques na imagem estão previstos para a Sprint 8 | Dobras similares apareciam como paralelas | 45, 46 |
 | Isógonas de mergulho | Desenhadas à mão, com uma linha que segue o mouse | Calculadas a partir de uma curva suave que passa pelos pontos de cada limite | Pode ser repetido e fornece a espessura | 48 |
 | Desenho das calotas de contagem | Deixa de fora os nós das bordas direita e inferior e desenha alguns nós um pouco fora da rede | Desenha todos os nós dentro da rede, até a borda | O desenho não era simétrico; nenhum resultado depende dele | – |
+| Rf/φ: ângulos medidos em imagens | Horários | Anti-horários, a partir da horizontal, como nos outros métodos | Os métodos não podiam ser comparados | 57 |
+| Rf/φ: direção média e sua linha | Errada entre −45° e −90°; a linha fica a 90° do lugar acima de 45° | Calculada no quadrante certo | A direção da deformação saía errada | 49, 50 |
+| Rf/φ: índice de simetria | Conta pixels do gráfico, fora do lugar | Compara os valores originais, pelo ângulo em relação à média | Dados simétricos eram rejeitados | 50, 51 |
+| Rf/φ: limites do teste de simetria | Alguns números de objetos não têm limite | Pertencem à classe de baixo. A tabela é a mesma | O resultado não tinha significado | 56 |
+| Rf/φ: χ² | Classes fora do lugar; ângulos arredondados | Classes de mesma largura, sem arredondamento. O número de classes e as razões testadas são os mesmos | A razão de deformação saía baixa | 52 |
+| Fry: elipse calculada | Distância média entre todos os pares | Não incluída; a elipse é informada pelo usuário | Mostrava o formato da imagem | 53, 54 |
+| Fry: elipse desenhada no gráfico | Quatro cliques, e eixos que podem ser movidos | Razão, ângulo e tamanho. Os cliques estão previstos para a Sprint 8 | Ainda não há interface | 58 |
+| Fry normalizado | Divide pela média dos dois raios | Divide pela soma, como no manual do Fabric8 | Objetos que se tocam ficam à distância 1. A razão e o ângulo não mudam | – |
+| Raio dos contornos | Distância até o vértice mais próximo | Distância até o lado mais próximo | O raio saía grande demais | 55 |
+| Ângulo no método de projeção | De 1° a 180° | De −89° a 90°, que são os mesmos eixos | Os três métodos usam os mesmos ângulos | – |
