@@ -837,3 +837,41 @@ def dihedra_levels(minimum, maximum, largest_count):
     first = minimum + maximum / largest_count
     last = maximum - maximum / (2 * largest_count)
     return [first + (last - first) * i / 4 for i in range(5)]
+
+
+def fourier(points, vergence=0):
+    """FBerechnen of Fourier.pas: b1, b3 and b5 of three points."""
+    shear = -math.tan(math.radians(vergence))
+    x = [a - shear * b for a, b in points]
+    scale = math.pi / (2 * x[2])
+    x, y = [a * scale for a in x], [b * scale for _, b in points]
+
+    def determinant(m):
+        return (m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
+                - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+                + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]))
+
+    matrix = [[math.sin(n * a) for n in (1, 3, 5)] for a in x]
+    d0 = determinant(matrix) or 0.001
+    result = []
+    for column in range(3):
+        changed = [[y[i] if j == column else v for j, v in enumerate(row)]
+                   for i, row in enumerate(matrix)]
+        result.append(determinant(changed) / d0)
+    return abs(result[0]), result[1], result[2]
+
+
+def isogon_ratios(upper, lower):
+    """Unit69.pas:1348, 1356: length of each isogon, in pixels, over T0. Hinge first."""
+    lengths = [math.hypot(a[0] - b[0], a[1] - b[1]) for a, b in zip(upper, lower)]
+    return [length / round(lengths[0]) for length in lengths[1:]]
+
+
+def clicked_axis(trend, plunge):
+    """ButtonS1Click of Unit29.pas and Unit33.pas: axis read from a click at its true place."""
+    radius, offset = 306, 18  # Globvar.pas:12-15; the net is 18 pixels below the middle
+    a, r = math.radians(trend), math.sqrt(1 - math.sin(math.radians(plunge)))
+    x, y = round(radius * r * math.sin(a)), round(radius * r * math.cos(a)) - offset
+    rho = min(1, math.hypot(x, y) / radius)
+    azimuth = round(math.degrees(math.atan2(x, y or 1))) % 360
+    return azimuth, 90 - round(math.degrees(math.acos(1 - rho**2)))

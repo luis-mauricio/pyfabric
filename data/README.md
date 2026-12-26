@@ -12,7 +12,9 @@
 | `fractures.csv` | 80 strikes in two sets (8° spread) | Strikes 045 and 135 |
 | `joints.csv` | 85 planes: three sets (Fisher, κ = 80) of 30, 25 and 20 planes, and 10 in any direction | 225/85, 140/80 and 330/25 |
 | `faults.csv` | 40 faults with striations (5° noise). A negative plunge is a normal fault | σ1 030/00, σ3 120/00, R = 0.4 |
+| `fold_upper.csv`, `fold_lower.csv` | 21 points along each boundary of a folded layer (error of 0.5) | Similar fold, thickness of 100 at the hinge |
+| `quarter_folds.csv` | 4 quarter folds, with three points each | Chevron, sine, parabola leaning 20° to the right, and semi-ellipse |
 
 Because of the scatter, the mean of the measurements is close to this value, but not identical. The mean plane of `foliation.csv`, for example, is 124/29, in Fabric8 as well as in pyfabric.
 
-Columns, in degrees: `dip_direction`, `dip`, `trend`, `plunge` and `strike`.
+Columns, in degrees: `dip_direction`, `dip`, `trend`, `plunge` and `strike`. In the files of folds, `x` is to the right, `y` is up, and `vergence` is in degrees.

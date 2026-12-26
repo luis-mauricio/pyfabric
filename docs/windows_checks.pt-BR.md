@@ -26,6 +26,9 @@ Lista do que vale a pena testar no `Fabric8.exe`, no Windows, no final do projet
 | Alta | R direto | As mesmas falhas | Usa só 3 falhas; R médio 0,83 | R = 0,80 | 30, 31 |
 | Alta | R por autovalores | As mesmas falhas | R = 1,00 | R = 0,80 | 32 |
 | Alta | Linhas teóricas do Hoeppener | σ1 030/00 e R = 0,4, com σ3 120/00 e depois 300/00 (o mesmo eixo) | Dois padrões diferentes | O mesmo padrão | 33 |
+| Alta | σ1 com o mouse | Diedros com quaisquer falhas: clicar no centro da rede e escolher σ1 | 180/85, ou perto disso | Um eixo vertical é 000/90 | 42 |
+| Alta | Espessura a partir de uma imagem | Abrir [esta dobra similar](windows_checks_similar_fold.png). Clicar nos dois pontos da charneira (0°) e depois nas duas pontas de cada linha | Razões perto de 1,00 em todos os mergulhos | 0,98 em 10°, 0,87 em 30° e 0,64 em 50° | 45 |
+| Alta | Vergência | Fourier, digitado: vergência 20, pontos 144,120, 276,208 e 387,240. Repetir com −20 | b1 = 0,74 com +20 e 1,26 com −20 | 1,26 com 20 e 0,74 com −20 | 47 |
 | Média | Correção da estria | Digitar a falha 070/37, estria 165/−2 | 342/−1 | 342/+2, o mesmo movimento | 34 |
 | Média | Legenda dos diedros | As 12 falhas abaixo | A linha "20%" fica onde 1 das 12 falhas concorda | Em 20% das falhas | 35 |
 | Média | Diagrama de Mohr | σ1 100, σ2 20, ângulo 0 | Mensagem de erro ou programa fecha | σn 100, τ 0 | 39 |
@@ -39,6 +42,8 @@ Lista do que vale a pena testar no `Fabric8.exe`, no Windows, no final do projet
 | Média | Clodat: duas reuniões | [Dados 25](windows_checks_clodat_25.csv), linhas, densidade 5 | Só a última reunião aparece, com 77 medidas, *k* = 3,0 | Duas reuniões, com 23 e 45 medidas | 25, 27 |
 | Média | Clodat: arredondamento | [Dados 27](windows_checks_clodat_27.csv), linhas, densidade 8 | Dois grupos, com 10 e 8 medidas | Um grupo com 10 e um rejeitado com 7 | 27 |
 | Média | R direto negativo | Só a falha 141/78, estria 172/−76, σ1 000/90, σ3 120/00 | R = 0,43 | Mensagem: nenhum R explica a falha | 40, 30 |
+| Média | Pitch em gon | Ângulos em gon, sentido de mergulho: plano 100/50, pitch 50 horário | 047/36 | 035/30 | 44 |
+| Média | Espessuras de outra dobra | A partir de uma imagem: uma dobra com 5 isógonas e uma nova com 2. Gravar e abrir o arquivo | A segunda dobra tem 5 espessuras | Ela tem 2 | 46 |
 | Baixa | Arquivo de pares | Abrir um arquivo de falhas em que um plano tem mergulho 88 | 85 | 88 | 2 |
 | Baixa | Plano para leste | Converter o arquivo com 090/30 para direção e de volta | 270/30 | 090/30 | 4 |
 | Baixa | Clique na borda | Clicar no círculo externo, em Lambert | Caimento 90 | 0 | 5 |
@@ -51,6 +56,8 @@ Lista do que vale a pena testar no `Fabric8.exe`, no Windows, no final do projet
 | Baixa | Autovalor zero | Diagrama de Woodcock com linhas muito parecidas, para que λ1 apareça como 0,000 | Mensagem de erro | Ponto no diagrama | 28 |
 | Baixa | Sentido da estria teórica | Plano 120/68, σ1 030/00, σ3 120/00, R = 0,98 | Falha inversa | Falha normal | 37 |
 | Baixa | Ângulo entre planos | 000/10 e 000/15 | 4 | 5 | – |
+| Baixa | Comprimentos em gon | Excel, direções com comprimento, em gon: 50 com comprimento 5 e 150 com comprimento 15 | Comprimentos 4 e 14 | 5 e 15 | 43 |
+| Baixa | Isógonas a cada 5° | Isógonas em uma imagem: escolher 5 na lista de ângulos | Mensagem de erro | Aceito | 48 |
 | Não testar | Ponto pulado na contagem | O efeito é raro e desprezível no gráfico | – | – | 20 |
 
 ## O que deve ser igual
@@ -62,6 +69,7 @@ Lista do que vale a pena testar no `Fabric8.exe`, no Windows, no final do projet
 | Contornos de densidade, pelos dois métodos | O mesmo máximo e os mesmos níveis, exceto pelos erros 16 a 19 |
 | Diagramas de Woodcock, Vollmer e R%-G% | As mesmas posições |
 | Diedros das 12 falhas: máximo e mínimo | 12 e 0, com possível diferença de 1 |
+| Fourier, digitado: vergência 0, pontos 100,100, 200,200 e 300,300 | b1 = 1,30, b3 = −0,17 e b5 = 0,09 |
 | Platina universal: um grão de orientação conhecida | A mesma conversão; só foi possível compará-la com o código |
 
 ## Falhas simuladas

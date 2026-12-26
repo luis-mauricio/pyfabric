@@ -2,7 +2,7 @@
 
 # Erros encontrados no Fabric8 e soluções no pyfabric
 
-Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 5, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
+Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 6, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
 
 **Como cada erro foi verificado**
 
@@ -56,6 +56,13 @@ O programa original (`Fabric8.exe`) não foi executado; isso está previsto para
 | 39 | Divisão por zero no diagrama de Mohr | `Unit91.pas:619`, `691` | Lido |
 | 40 | R negativo tratado como positivo no método direto | `Unit100.pas:785` | Executado |
 | 41 | Linhas quase verticais viram verticais ao girar | `Kalkulat.pas:91` | Executado |
+| 42 | σ1 e σ3 marcados com o mouse são lidos a 18 pixels do lugar | `Unit29.pas:2840`, `Unit33.pas:3135` | Executado |
+| 43 | Comprimentos convertidos como se fossem ângulos, em gon | `Unit92.pas:523`, `544` | Lido |
+| 44 | Ângulos em gon usados como graus | `Unit4.pas:1361`, `Unit27.pas:512`, `Unit14.pas:410` | Lido |
+| 45 | O comprimento da isógona é usado no lugar da espessura | `Unit69.pas:1348`, `1356` | Executado |
+| 46 | Uma dobra guarda espessuras da dobra anterior | `Unit69.pas:1472-1486` | Lido |
+| 47 | A vergência funciona no sentido contrário ao do rótulo | `Fourier.pas:55` | Executado |
+| 48 | Não é possível escolher isógonas a cada 5° | `Unit74.pas:1569` | Lido |
 
 ## Leitura e conversão de dados
 
@@ -78,6 +85,16 @@ O programa original (`Fabric8.exe`) não foi executado; isso está previsto para
 ### 5. Clique na borda da rede
 - **Erro:** na projeção igual-área, um clique na borda mostra caimento 90° em vez de 0°.
 - **Solução:** `unproject` devolve 0° na borda. O clique no gráfico será feito na Sprint 10.
+
+### 43. Comprimentos em gon
+- **Erro:** ao ler do Excel direções com comprimento, em gon, o comprimento também é multiplicado por 0,9 e arredondado, como se fosse um ângulo. Digitando os dados, o resultado é certo.
+- **Efeito:** os comprimentos 5, 10 e 15 viram 4, 9 e 14. As proporções mudam mais nos comprimentos pequenos.
+- **Solução:** só os ângulos são convertidos.
+
+### 44. Ângulos em gon usados como graus
+- **Erro:** com ângulos em gon e a notação de sentido de mergulho, o plano não é convertido antes de o pitch ser usado. O pitch nunca é convertido, nem a abertura do círculo mínimo.
+- **Exemplo:** para o plano 100/50 e o pitch 50, em gon, a linha sai 047/36. O certo, em graus, é 035/30.
+- **Solução:** todos os ângulos são convertidos.
 
 ## Rotação
 
@@ -287,6 +304,31 @@ O programa original (`Fabric8.exe`) não foi executado; isso está previsto para
 - **Efeito:** nenhum com estrias perfeitas. Com erros de 8° nas estrias, a rotina usaria sem razão 25% das falhas se R = 0,1 e 4% se R = 0,5. A média muda pouco, até 0,01. Esses números isolam este erro, sem os de número 30 e 31.
 - **Solução:** essas falhas ficam fora da média, e o resultado informa quantas foram usadas.
 
+### 42. σ1 e σ3 marcados com o mouse
+- **Erro:** nos diedros e no diagrama de Hoeppener, o clique é medido a partir do meio da imagem, mas o centro da rede fica 18 pixels abaixo. Além disso, o caimento é sempre calculado para a projeção de Lambert, mesmo que o Hoeppener use outra.
+- **Efeito:** os eixos ficam em média a 4,8° do ponto clicado, e até a 7°. Um clique no centro dá 180/85 em vez de um eixo vertical. O erro passa para tudo o que é calculado com esses eixos.
+- **Solução:** σ1 e σ3 são calculados ou digitados. O clique, previsto para a Sprint 10, usará o centro e a projeção da rede.
+
+## Dobras
+
+### 45. Comprimento da isógona no lugar da espessura
+- **Erro:** a espessura do método t'α/α é a distância entre as duas tangentes, perpendicular à camada. Quando os pontos vêm de uma imagem, o Fabric8 mede a reta entre os dois pontos de tangência, que é o comprimento da isógona. Os dois só são iguais em dobras paralelas. Os textos do Fabric8 discordam entre si: o manual descreve a distância entre as tangentes, e a ajuda, o comprimento da isógona.
+- **Efeito:** em uma dobra similar, todas as isógonas têm o mesmo comprimento, e a razão é sempre 1. O gráfico mostra uma dobra **paralela** em vez de similar. Espessuras digitadas não são afetadas.
+- **Solução:** é usada a distância perpendicular. Os comprimentos também estão disponíveis, com outro nome.
+
+### 46. Espessuras da dobra anterior
+- **Erro:** a lista de isógonas não é apagada ao começar outra dobra. Se a nova tiver menos isógonas, os valores restantes são os da dobra anterior. O gráfico da mesma sessão não os mostra, mas eles são gravados e aparecem quando o arquivo é aberto.
+- **Solução:** cada dobra tem os seus próprios valores.
+
+### 47. Sentido da vergência
+- **Erro:** o rótulo da tela diz que a vergência para a direita é positiva. A dica do mesmo campo diz que a esquerda é positiva, e o cálculo segue a dica. Com uma dobra inclinada para a direita e um valor positivo, ela é inclinada para o lado errado e fica com o dobro da inclinação.
+- **Exemplo:** para os pontos 144,120, 276,208 e 387,240 (uma senoide inclinada 20° para a direita), +20 dá b1 = 0,74, e −20 dá o valor certo, 1,26.
+- **Solução:** positivo é para a direita, como no rótulo, e a correção segue essa convenção.
+
+### 48. Isógonas a cada 5°
+- **Erro:** o primeiro item da lista de ângulos, 5°, nunca é lido. Sem outro item selecionado, não há valor, e a conversão falha.
+- **Solução:** qualquer intervalo é aceito.
+
 ## Procedimentos alterados
 
 O que o pyfabric faz de forma diferente, e por quê, está [nesta lista](changed_procedures.pt-BR.md). Os testes previstos para o programa original estão [em outra](windows_checks.pt-BR.md).
@@ -302,4 +344,4 @@ O código está certo nestes casos:
 
 ## Testes
 
-Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_records.py`](../tests/test_records.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 17 e o 36, conferidos à parte.
+Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_records.py`](../tests/test_records.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 17 e o 36, conferidos à parte.

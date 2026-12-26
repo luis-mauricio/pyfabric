@@ -1,0 +1,531 @@
+file,line,routine,read,status,sprint,pyfabric,note
+Basic.pas,37,Arccos,yes,other method,1,NumPy,wrong for negative values; never called with them in what was read
+Basic.pas,44,Arcsin,yes,other method,1,NumPy,wrong for -1; also used by RfPhi (Sprint 7)
+Basic.pas,53,Azimut,yes,other method,1,orientation,
+Basic.pas,78,CLFarben,no,no calculation,,,"text, dialogs and colours"
+Basic.pas,103,Dlgmessage,no,no calculation,,,"text, dialogs and colours"
+Basic.pas,138,FarbTausch,no,no calculation,,,"text, dialogs and colours"
+Basic.pas,223,Fallen,yes,other method,1,orientation,
+Basic.pas,232,Findedll,no,no calculation,,,"text, dialogs and colours"
+Basic.pas,251,GetSpecialFolder,no,no calculation,,,"text, dialogs and colours"
+Basic.pas,345,Hoch,yes,other method,3,NumPy,
+Basic.pas,353,KubischeGl,yes,later,7,,Talbot method
+Basic.pas,416,LeftS,partly,no calculation,,,"text, dialogs and colours"
+Basic.pas,421,Max,yes,other method,1,NumPy,
+Basic.pas,429,MidS,partly,no calculation,,,"text, dialogs and colours"
+Basic.pas,434,Nachkomma,no,no calculation,,,"text, dialogs and colours"
+Basic.pas,455,PsLinien,no,no calculation,,,"text, dialogs and colours"
+Basic.pas,465,RightS,no,no calculation,,,"text, dialogs and colours"
+Basic.pas,470,SpaceS,no,no calculation,,,"text, dialogs and colours"
+Basic.pas,480,Tan,yes,other method,1,NumPy,
+Basic.pas,485,TabS,no,no calculation,,,"text, dialogs and colours"
+Basic.pas,506,Texttest,no,no calculation,,,"text, dialogs and colours"
+Basic.pas,542,UcaseS,partly,no calculation,,,"text, dialogs and colours"
+Basic.pas,550,WeiterF,no,no calculation,,,"text, dialogs and colours"
+Basic.pas,561,AngleTextOut,no,no calculation,,,"text, dialogs and colours"
+Bmp2tiff.pas,,(whole file),no,no calculation,,,library or screen without geology
+CloUnit1.pas,18,BeginnCluster,yes,migrated,4,clusters,
+CloUnit1.pas,107,Carcor,yes,migrated,4,clusters,
+CloUnit1.pas,126,Isort,yes,migrated,4,clusters,
+CloUnit1.pas,150,Summe,yes,migrated,4,clusters,
+CloUnit1.pas,187,Flazi,yes,migrated,4,clusters,
+CloUnit1.pas,222,Flpol,yes,migrated,4,clusters,
+Clounit2.pas,16,Vecsum,yes,migrated,4,clusters,
+Clounit2.pas,53,Cluster,yes,migrated,4,clusters,
+Clounit3.pas,13,Param,yes,migrated,4,clusters,
+Clounit4.pas,13,Signif,yes,migrated,4,clusters,
+Clounit5.pas,12,Pplot,yes,migrated,4,stereonet.clusters,
+Clovar.pas,,(whole file),no,no calculation,,,variables
+ColorTbl.pas,,(whole file),no,no calculation,,,library or screen without geology
+Com01.pas,,(whole file),no,no calculation,,,library or screen without geology
+Conturen.pas,14,Distanz,yes,other method,3,Matplotlib contours,joins and smooths the contour lines
+Conturen.pas,19,Kreis,yes,other method,3,Matplotlib contours,joins and smooths the contour lines
+Conturen.pas,31,Koordin,yes,other method,3,Matplotlib contours,joins and smooths the contour lines
+Conturen.pas,39,Zeile,yes,other method,3,Matplotlib contours,joins and smooths the contour lines
+Conturen.pas,55,Winkel,yes,other method,3,Matplotlib contours,joins and smooths the contour lines
+Conturen.pas,88,Zeichne,yes,other method,3,Matplotlib contours,joins and smooths the contour lines
+D6OnHelpFix.pas,,(whole file),no,no calculation,,,library or screen without geology
+Dateien.pas,46,Liesharn,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
+Dateien.pas,95,Liesber,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
+Dateien.pas,150,LiesPitch,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
+Dateien.pas,201,LiesDaten,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
+Dateien.pas,250,LiesPunkte,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
+Dateien.pas,295,LiesBrunton,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
+Dateien.pas,347,LiesFlinn,partly,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
+Dateien.pas,395,LiesKarte,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
+Dateien.pas,458,LiesDatenT,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
+Dateien.pas,499,Wlies,partly,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
+Dateien.pas,542,Falsch,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
+Dateien.pas,576,Datsuch,partly,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
+Dateien.pas,607,Testpfad,partly,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
+Dateien.pas,633,Tallies,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
+Dateien.pas,690,LiesKreis,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
+Drucken.pas,,(whole file),no,out of scope,,,printing and RTF
+DynArrB.pas,,(whole file),no,not used,,,
+Einausga.pas,41,Utisch,yes,migrated,2,"Plane and Line, from_universal_stage",
+Einausga.pas,67,Diskette,yes,not used,,,
+Einausga.pas,128,Datnam,no,no calculation,,,
+Einausga.pas,148,Speichern,yes,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
+Einausga.pas,163,PunkteSpeichern,partly,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
+Einausga.pas,178,KarteSpeichern,no,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
+Einausga.pas,215,Speichern2,yes,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
+Einausga.pas,229,Speichern3,partly,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
+Einausga.pas,243,Speichern4,partly,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
+Einausga.pas,257,SpeichernS,partly,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
+Einausga.pas,271,SpeichernT,partly,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
+Einausga.pas,294,Stressein,partly,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
+Einausga.pas,310,Schreib2,yes,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
+Einausga.pas,325,Schreib3,yes,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
+Einausga.pas,339,Laufwerk,yes,no calculation,,,
+Einausga.pas,348,Ausgabe6,yes,migrated,3,statistics.circular_statistics,
+Einausga.pas,422,Tschreiben,yes,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
+Einausga.pas,447,Erweiterung,yes,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
+Einausga.pas,496,RfDatSpeichern,partly,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
+Einausga.pas,510,SchreibKreis,yes,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
+Einausga.pas,525,AchsenSpeichern,partly,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
+FormFak.pas,22,Sigrot,yes,migrated,5,faults.stress_ratio,
+FormFak.pas,66,Maxscher,yes,migrated,5,faults.stress_ratio,
+FormFak.pas,108,Rrechnen,yes,migrated,5,faults.stress_ratio,
+FormFak.pas,161,FluktDiagramm,yes,migrated,5,faults.stress_ratio,
+Fourier.pas,30,Determinante,yes,other method,6,NumPy,
+Fourier.pas,43,FBerechnen,yes,migrated,6,folds.fold_shape,
+Fourier.pas,114,Fdiagramm,yes,migrated,6,folds.FourierDiagram,
+Fourier.pas,307,Flinie,yes,migrated,6,folds.FourierDiagram,
+Fourier.pas,322,Fdrucken,partly,out of scope,,,printing
+Fourier.pas,394,WinFdrucken,partly,out of scope,,,report in RTF
+Fourier.pas,443,Fschreiben,yes,out of scope,,,file format of Fabric8
+Fourier.pas,462,Flies,yes,out of scope,6,tables.read_folds,file format of Fabric8
+Fourier.pas,519,PlFouRahmen,yes,out of scope,,,HPGL and DXF
+Fourier.pas,756,PlFoulinien,yes,out of scope,,,HPGL and DXF
+Fourier.pas,1188,PlFouplot,yes,out of scope,,,HPGL and DXF
+Geflib.pas,,(whole file),no,no calculation,,,main menu
+GifDecl.pas,,(whole file),no,no calculation,,,library or screen without geology
+GifImgs.pas,,(whole file),no,no calculation,,,library or screen without geology
+GifUnit.pas,,(whole file),no,no calculation,,,library or screen without geology
+Globvar.pas,,(whole file),no,no calculation,,,variables
+Grafik.pas,,(whole file),no,other method,,,Matplotlib; image files and clipboard
+Harnisch.pas,22,Al2,yes,migrated,5,faults.right_dihedra,
+Harnisch.pas,88,Parameter,yes,migrated,5,faults.right_dihedra,
+Harnisch.pas,121,Drehe,yes,migrated,5,faults.right_dihedra,
+Harnisch.pas,168,DichteCos,yes,migrated,5,faults.right_dihedra,
+Haupt.pas,,(whole file),no,no calculation,,,main menu
+HeapUnit.pas,,(whole file),no,no calculation,,,library or screen without geology
+HpPlot.pas,,(whole file),no,out of scope,,,"HPGL, DXF and plotter"
+Iso.pas,35,Countp,yes,migrated,3,density,
+Iso.pas,163,Funktion,yes,migrated,3,density,
+Iso.pas,178,Brkr,yes,migrated,3,density,
+Iso.pas,213,Tra,yes,other method,3,Matplotlib contours,draws the contour lines
+Iso.pas,234,Samm,yes,other method,3,Matplotlib contours,draws the contour lines
+Iso.pas,330,Plisli,yes,other method,3,Matplotlib contours,draws the contour lines
+Iso.pas,396,Iso2,yes,other method,3,Matplotlib contours,draws the contour lines
+Iso.pas,504,NeuIso2,yes,other method,3,Matplotlib contours,draws the contour lines
+Isoalt.pas,33,Countp,yes,not used,,,old version of Iso
+Isoalt.pas,161,Funktion,yes,not used,,,old version of Iso
+Isoalt.pas,176,Brkr,yes,not used,,,old version of Iso
+Isoalt.pas,211,Tra,yes,not used,,,old version of Iso
+Isoalt.pas,232,Samm,yes,not used,,,old version of Iso
+Isoalt.pas,328,Plisli,yes,not used,,,old version of Iso
+Isoalt.pas,389,Iso2,partly,not used,,,old version of Iso
+Isoalt.pas,745,PolyCenter,no,not used,,,old version of Iso
+Isolinie1.pas,14,Isol,yes,migrated,3,density,
+Ison.pas,31,Countp,yes,not used,,,old version of Iso
+Ison.pas,159,Funktion,yes,not used,,,old version of Iso
+Ison.pas,174,Brkr,yes,not used,,,old version of Iso
+Ison.pas,209,Tra,yes,not used,,,old version of Iso
+Ison.pas,230,Samm,yes,not used,,,old version of Iso
+Ison.pas,326,Plisli,yes,not used,,,old version of Iso
+Ison.pas,387,Iso2,no,not used,,,old version of Iso
+Ison2.pas,30,Countp,yes,not used,,,old version of Iso
+Ison2.pas,158,Funktion,yes,not used,,,old version of Iso
+Ison2.pas,173,Brkr,yes,not used,,,old version of Iso
+Ison2.pas,208,Tra,yes,not used,,,old version of Iso
+Ison2.pas,229,Samm,yes,not used,,,old version of Iso
+Ison2.pas,325,Plisli,yes,not used,,,old version of Iso
+Ison2.pas,386,Iso2,no,not used,,,old version of Iso
+Isoneu.pas,31,Countp,yes,not used,,,old version of Iso
+Isoneu.pas,159,Funktion,yes,not used,,,old version of Iso
+Isoneu.pas,174,Brkr,yes,not used,,,old version of Iso
+Isoneu.pas,209,Tra,yes,not used,,,old version of Iso
+Isoneu.pas,230,Samm,yes,not used,,,old version of Iso
+Isoneu.pas,326,Plisli,yes,not used,,,old version of Iso
+Isoneu.pas,387,Iso2,no,not used,,,old version of Iso
+JPG.pas,,(whole file),no,no calculation,,,library or screen without geology
+Kalkulat.pas,33,Rotieren,yes,migrated,1,geometry,
+Kalkulat.pas,103,Abc,yes,migrated,1,geometry,
+Kalkulat.pas,135,Eigenwerte,yes,migrated,3,statistics.principal_axes,
+Kalkulat.pas,318,Algorithmus,yes,migrated,3,statistics.mean_orientation,
+Kalkulat.pas,430,AlgorithmusT,yes,later,7,,Talbot method
+Kalkulat.pas,475,Rechnen,yes,migrated,1,geometry,
+Kalkulat.pas,590,Glvert,yes,migrated,5,faults.theoretical_striations,
+Kalkulat.pas,657,Bott,yes,migrated,5,faults.theoretical_striations,
+Kalkulat.pas,741,Korrdaten,yes,migrated,5,faults.Fault,
+Kalkulat.pas,760,GleichRaster,yes,not used,,,
+Kalkulat.pas,810,WinkelausKoord,yes,not used,,projection.unproject,
+Karte.pas,16,Pfeil,yes,later,8,,structural map
+Karte.pas,68,Streichen,yes,later,8,,structural map
+Karte.pas,130,PlotNummern,yes,later,8,,structural map
+Karte.pas,145,GradMin,yes,later,8,,structural map
+Karte.pas,167,Grenzen,no,later,8,,structural map
+Karte.pas,225,Liste,no,later,8,,structural map
+Kollekt.pas,,(whole file),no,no calculation,,,library or screen without geology
+LibTiffDelphi.pas,,(whole file),no,no calculation,,,library or screen without geology
+Liesconf.pas,,(whole file),no,no calculation,,,settings
+MZLib.pas,,(whole file),no,no calculation,,,library or screen without geology
+Mapstuff.pas,642,GetAllSerialPorts,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,701,Round2,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,714,Antipod,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,751,IsAntipodal,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,781,Atan2,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,809,ParseLatLong,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,898,Sgn,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,914,SgnI,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,932,DMStoD,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,969,DtoDMS,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,1011,modulus,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,1026,modulus,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,1037,ModLatitude,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,1048,ModLongitude,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,1059,ModAzimuth,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,1070,Reciprocal,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,1096,FmtDMS,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,1284,GetWidth,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,1308,Sex2Deg,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,1333,ComputeZone,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,1426,GetEllipseStuff,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,1449,GetDatumStuff,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,1479,GetFlattening,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,1500,Converge,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,1572,LL2UTM,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,1788,UTM2LL,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,1986,VInverse,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,2183,VDirect,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,2355,LL2Ruler,no,not used,,,"map coordinates, library not used by any other file"
+Mapstuff.pas,2442,Ruler2LL,no,not used,,,"map coordinates, library not used by any other file"
+MoreUtil.pas,,(whole file),no,no calculation,,,library or screen without geology
+MyPlotter.pas,,(whole file),no,no calculation,,,library or screen without geology
+NetzProj.pas,18,Projektionen,yes,migrated,2,stereonet,
+NetzProj.pas,202,Linie,yes,migrated,2,stereonet,
+NetzProj.pas,247,Drehen,yes,migrated,2,stereonet,
+NetzProj.pas,269,Netz,yes,migrated,2,stereonet,
+NetzProj.pas,311,Kreis,yes,migrated,2,stereonet,
+NetzProj.pas,318,Refine,yes,migrated,2,stereonet,
+Paleostress.pas,12,FluktDiagramm,yes,migrated,5,faults.stress_ratio,
+Paleostress.pas,54,SBott,yes,migrated,5,faults.stress_ratio,
+Panozzo.pas,20,PolyDatei,no,later,7,,Panozzo method
+Panozzo.pas,72,Polygone,no,later,7,,Panozzo method
+Panozzo.pas,121,Kurve,no,later,7,,Panozzo method
+Panozzo.pas,184,XSkala,no,later,7,,Panozzo method
+Panozzo.pas,201,Kreis,no,later,7,,Panozzo method
+Panozzo.pas,263,Rellipse,no,later,7,,Panozzo method
+Panozzo.pas,331,PolyCenter,no,later,7,,Panozzo method
+PlottRoutinen.pas,,(whole file),no,no calculation,,,library or screen without geology
+Plotten.pas,66,DemoText,no,no calculation,,,
+Plotten.pas,80,Diagramm,yes,migrated,2,stereonet,
+Plotten.pas,124,Zahlloeschen,yes,no calculation,,,
+Plotten.pas,155,Koordinaten,yes,migrated,2,stereonet,
+Plotten.pas,174,Grosskreis,yes,migrated,2,stereonet,
+Plotten.pas,193,Rotation,yes,migrated,2,stereonet,
+Plotten.pas,297,RotationT,yes,not used,7,,"only used by TeilkreisT, for the Talbot method"
+Plotten.pas,401,Kleinkreis,yes,migrated,2,stereonet,
+Plotten.pas,425,PlotAF,yes,migrated,2,stereonet,
+Plotten.pas,450,PlotT,yes,migrated,2,stereonet,
+Plotten.pas,465,PlotTL,yes,not used,,,
+Plotten.pas,477,Teilkreis,yes,migrated,2,stereonet,
+Plotten.pas,524,TeilkreisT,yes,later,7,,Talbot method
+Plotten.pas,565,Eigenplot,yes,migrated,3,stereonet.statistics,
+Plotten.pas,613,AchsenPlot,yes,later,7,,Talbot method
+Plotten.pas,653,Striemung,yes,migrated,5,stereonet.hoeppener,
+Plotten.pas,727,PlotDreieck,yes,other method,5,faults.StressRatio.plot,triangle of the eigenvalue method
+Plotten.pas,800,TSchirm,yes,migrated,6,folds.ThicknessDiagram,
+Plotten.pas,874,PlotFlinn,partly,later,7,,Flinn diagram
+Plotten.pas,1015,PixelCalotte,yes,migrated,3,density,
+Plotten.pas,1153,CosPoWI,yes,migrated,3,density,
+Plotten.pas,1335,AzimutFallen,yes,migrated,3,density,
+Plotten.pas,1362,HLSzuRGB,yes,no calculation,,,colours
+Plotten.pas,1395,UntereH,yes,no calculation,,,symbol of the hemisphere
+Plotten.pas,1412,ObereH,yes,no calculation,,,symbol of the hemisphere
+Plotten.pas,1429,Loeschen,yes,no calculation,,,
+Plotten.pas,1439,RotEllipse,yes,later,7,,strain ellipse
+Plotten.pas,1463,RotEllipseT,yes,not used,,,
+Plotten.pas,1502,Pplotten,yes,migrated,5,mohr.MohrDiagram,
+Plotten.pas,1519,Konturen,yes,other method,3,Matplotlib contours,follows the contours pixel by pixel
+Plotten.pas,1992,Symbole,yes,later,7,,Talbot method
+Plotten.pas,2012,AziFall,yes,later,7,,"click on the net, Talbot method"
+Progress.pas,,(whole file),no,no calculation,,,library or screen without geology
+RGprog.pas,17,Schreiben,yes,out of scope,,,files and printing
+RGprog.pas,33,Druck,yes,out of scope,,,files and printing
+RGprog.pas,94,WinDruck,yes,out of scope,,,files and printing
+RGprog.pas,132,Liesrg,yes,out of scope,,,files and printing
+RGprog.pas,172,Bildschirm,yes,migrated,4,fabric_shape.OrientationCylindricityDiagram,
+ReadTiff.pas,,(whole file),no,no calculation,,,library or screen without geology
+ReadTiffTags.pas,,(whole file),no,no calculation,,,library or screen without geology
+RfPhi.pas,29,PolyCenter,no,later,7,,Rf/phi method
+RfPhi.pas,54,RfKoordinaten,no,later,7,,Rf/phi method
+RfPhi.pas,116,RfHarmonisch,no,later,7,,Rf/phi method
+RfPhi.pas,133,RfVektorMittel,no,later,7,,Rf/phi method
+RfPhi.pas,177,PlotPunkte,yes,later,7,,Rf/phi method
+RfPhi.pas,196,Zaehlen,no,later,7,,Rf/phi method
+RfPhi.pas,284,ChiQuadrat,no,later,7,,Rf/phi method
+RfPhi.pas,431,Gralin,no,later,7,,Rf/phi method
+Rose.pas,20,Kordin,yes,migrated,3,rose,
+Rose.pas,82,Klassen,yes,migrated,3,rose,
+Rose.pas,157,Verbindungslinie,yes,migrated,3,rose,
+Rose.pas,182,GrenzenOmitten,yes,migrated,3,rose,
+Rose.pas,279,Anfangende,yes,migrated,3,rose,
+Seriell.pas,,(whole file),no,no calculation,,,library or screen without geology
+ShowExt.pas,,(whole file),no,no calculation,,,library or screen without geology
+Standard.pas,17,Hinweis,no,no calculation,,,
+Standard.pas,40,Kompress,yes,no calculation,,,
+Standard.pas,56,LeerLoeschen,yes,no calculation,,,
+Standard.pas,77,Neugrad,yes,migrated,2,notation.to_degrees,
+Standard.pas,87,NeugradR,yes,migrated,2,notation.to_degrees,
+Standard.pas,97,PfadWechsel,yes,no calculation,,,
+Standard.pas,129,FabIni,no,no calculation,,,
+StrTokenizer.pas,,(whole file),no,no calculation,,,library or screen without geology
+Unit1.pas,,(whole file),no,no calculation,,,first screen
+Unit10.pas,337,MaskEditFallenKeyPress,yes,migrated,2,stereonet,plot: typed data
+Unit10.pas,387,MaskEditBFallenKeyPress,yes,migrated,2,stereonet,plot: typed data
+Unit10.pas,,(other routines),no,no calculation,,,"plot: typed data: menus, files, colours"
+Unit100.pas,641,CheckBoxOKClick,yes,migrated,5,faults; mohr,direct R
+Unit100.pas,,(other routines),no,no calculation,,,"direct R: menus, files, colours"
+Unit101.pas,,(other routines),no,no calculation,7,,"Wellman: options: menus, files, colours"
+Unit102.pas,1058,ImageFotoMouseDown,no,later,7,,Wellman: diagram
+Unit102.pas,1321,ImageFotoMouseMove,no,later,7,,Wellman: diagram
+Unit102.pas,1815,ListBoxWinkelClick,no,later,7,,Wellman: diagram
+Unit102.pas,1889,ButtonOKClick,no,later,7,,Wellman: diagram
+Unit102.pas,1943,LangeAClick,no,later,7,,Wellman: diagram
+Unit102.pas,1982,KurzeAClick,no,later,7,,Wellman: diagram
+Unit102.pas,,(other routines),no,no calculation,7,,"Wellman: diagram: menus, files, colours"
+Unit103.pas,,(other routines),no,no calculation,7,,"Wellman: files: menus, files, colours"
+Unit11.pas,,(other routines),no,no calculation,,,"plot: files: menus, files, colours"
+Unit12.pas,931,ButtonStartClick,partly,migrated,2,stereonet,plot: diagram
+Unit12.pas,2963,GkreisClick,yes,later,10,projection.great_circle,great circle of the clicked point
+Unit12.pas,2994,Image1MouseDown,yes,later,10,projection.unproject,click on the net
+Unit12.pas,3078,Image1MouseMove,yes,later,10,projection.unproject,click on the net
+Unit12.pas,,(other routines),no,no calculation,,,"plot: diagram: menus, files, colours"
+Unit13.pas,,(other routines),no,no calculation,,,"small circles: options: menus, files, colours"
+Unit14.pas,376,MaskEditWinkelKeyPress,yes,migrated,2,stereonet,small circles: typed data
+Unit14.pas,,(other routines),no,no calculation,,,"small circles: typed data: menus, files, colours"
+Unit15.pas,,(other routines),no,no calculation,,,"directions: options: menus, files, colours"
+Unit16.pas,230,MaskEditRichtungKeyPress,yes,migrated,3,statistics; rose; density,directions: typed data
+Unit16.pas,,(other routines),no,no calculation,,,"directions: typed data: menus, files, colours"
+Unit17.pas,231,ButtonStartClick,yes,migrated,3,statistics; rose; density,directions: statistics
+Unit17.pas,,(other routines),no,no calculation,,,"directions: statistics: menus, files, colours"
+Unit18.pas,,(other routines),no,no calculation,,,"directions: files: menus, files, colours"
+Unit19.pas,645,ButtonStartClick,partly,migrated,3,statistics; rose; density,rose diagram
+Unit19.pas,962,ButtonOKClick,yes,migrated,3,statistics; rose; density,rose diagram
+Unit19.pas,1670,PloterstellenClick,yes,out of scope,,,"printing, HPGL and DXF"
+Unit19.pas,2216,BeschriftenJaClick,yes,migrated,3,stereonet; rose,degrees around the net
+Unit19.pas,,(other routines),no,no calculation,,,"rose diagram: menus, files, colours"
+Unit2.pas,,(other routines),no,no calculation,,,"menu: menus, files, colours"
+Unit20.pas,,(other routines),no,no calculation,,,"statistics: options: menus, files, colours"
+Unit21.pas,967,ButtonStartClick,partly,migrated,3,statistics; rose; density,statistics: diagram
+Unit21.pas,1807,GKreisClick,yes,later,10,projection.great_circle,great circle of the clicked point
+Unit21.pas,3209,Image1MouseDown,yes,later,10,projection.unproject,click on the net
+Unit21.pas,3288,Image1MouseMove,yes,later,10,projection.unproject,click on the net
+Unit21.pas,,(other routines),no,no calculation,,,"statistics: diagram: menus, files, colours"
+Unit22.pas,,(other routines),no,no calculation,,,"contours: options: menus, files, colours"
+Unit23.pas,1042,ButtonStartClick,yes,migrated,3,statistics; rose; density,contours: diagram
+Unit23.pas,1463,CheckBoxOKClick,yes,migrated,3,statistics; rose; density,contours: diagram
+Unit23.pas,2512,MellisStufenClick,yes,migrated,3,statistics; rose; density,contours: diagram
+Unit23.pas,3513,inStufen1Click,yes,migrated,3,statistics; rose; density,contours: diagram
+Unit23.pas,3767,ButtonPlottenClick,yes,migrated,3,statistics; rose; density,contours: diagram
+Unit23.pas,3850,Image1MouseDown,yes,later,10,projection.unproject,click on the net
+Unit23.pas,3930,Image1MouseMove,yes,later,10,projection.unproject,click on the net
+Unit23.pas,4022,GKreisClick,yes,later,10,projection.great_circle,great circle of the clicked point
+Unit23.pas,,(other routines),no,no calculation,,,"contours: diagram: menus, files, colours"
+Unit24.pas,,(other routines),no,no calculation,,,"Clodat: options: menus, files, colours"
+Unit25.pas,880,ButtonStartClick,yes,migrated,4,clusters; fabric_shape,Clodat: diagram
+Unit25.pas,3040,GKreisClick,yes,later,10,projection.great_circle,great circle of the clicked point
+Unit25.pas,3078,Image1MouseDown,yes,later,10,projection.unproject,click on the net
+Unit25.pas,3158,Image1MouseMove,no,later,10,projection.unproject,click on the net
+Unit25.pas,,(other routines),no,no calculation,,,"Clodat: diagram: menus, files, colours"
+Unit26.pas,,(other routines),no,no calculation,,,"faults: options: menus, files, colours"
+Unit27.pas,431,MaskEditBFallenKeyPress,yes,migrated,5,faults; mohr,faults: typed data
+Unit27.pas,512,MaskEditPitchKeyPress,yes,migrated,5,faults; mohr,faults: typed data
+Unit27.pas,639,MaskEditSFallenKeyPress,yes,migrated,5,faults; mohr,faults: typed data
+Unit27.pas,694,MaskEditBSFallenKeyPress,yes,migrated,5,faults; mohr,faults: typed data
+Unit27.pas,864,ButtonEingabebeendenClick,yes,migrated,5,faults; mohr,faults: typed data
+Unit27.pas,,(other routines),no,no calculation,,,"faults: typed data: menus, files, colours"
+Unit28.pas,,(other routines),no,no calculation,,,"faults: files: menus, files, colours"
+Unit29.pas,810,ButtonStartClick,yes,other method,5,faults.right_dihedra,axes marked with the mouse
+Unit29.pas,1906,PloterstellenClick,partly,out of scope,,,"printing, HPGL and DXF"
+Unit29.pas,2481,inStufenClick,yes,migrated,5,faults; mohr,dihedra
+Unit29.pas,2720,ButtonPlottenClick,yes,migrated,5,faults; mohr,dihedra
+Unit29.pas,2822,ButtonS1Click,yes,other method,5,faults.right_dihedra,axes marked with the mouse
+Unit29.pas,2899,ButtonS2Click,yes,other method,5,faults.right_dihedra,axes marked with the mouse
+Unit29.pas,2967,ButtonS3Click,yes,other method,5,faults.right_dihedra,axes marked with the mouse
+Unit29.pas,,(other routines),no,no calculation,,,"dihedra: menus, files, colours"
+Unit3.pas,,(other routines),no,no calculation,,,"calculations: options: menus, files, colours"
+Unit30.pas,,(other routines),no,no calculation,,,"striations: options: menus, files, colours"
+Unit31.pas,639,ButtonStartClick,yes,migrated,5,faults; mohr,striations: diagram
+Unit31.pas,1781,PloterstellenClick,yes,out of scope,,,"printing, HPGL and DXF"
+Unit31.pas,,(other routines),no,no calculation,,,"striations: diagram: menus, files, colours"
+Unit32.pas,,(other routines),no,no calculation,,,"Hoeppener: options: menus, files, colours"
+Unit33.pas,871,ButtonStartClick,yes,other method,5,faults.right_dihedra,axes marked with the mouse
+Unit33.pas,1408,Image1MouseDown,yes,later,10,projection.unproject,click on the net
+Unit33.pas,2450,PloterstellenClick,yes,out of scope,,,"printing, HPGL and DXF"
+Unit33.pas,3115,ButtonS1Click,yes,other method,5,faults.right_dihedra,axes marked with the mouse
+Unit33.pas,3198,ButtonS3Click,yes,other method,5,faults.right_dihedra,axes marked with the mouse
+Unit33.pas,,(other routines),no,no calculation,,,"Hoeppener: diagram: menus, files, colours"
+Unit34.pas,645,ButtonStartClick,yes,migrated,5,faults; mohr,R by eigenvalues
+Unit34.pas,1197,CheckBoxOKClick,yes,migrated,5,faults; mohr,R by eigenvalues
+Unit34.pas,1554,theoretischePunkte1Click,yes,migrated,5,faults; mohr,R by eigenvalues
+Unit34.pas,,(other routines),no,no calculation,,,"R by eigenvalues: menus, files, colours"
+Unit35.pas,,(other routines),no,no calculation,,,"R: options: menus, files, colours"
+Unit36.pas,,(other routines),no,no calculation,,,"nets: options: menus, files, colours"
+Unit37.pas,628,ButtonStartClick,partly,migrated,2,stereonet,nets: diagram
+Unit37.pas,925,CheckBoxOKClick,yes,migrated,2,stereonet,nets: diagram
+Unit37.pas,2152,MaskEditDrehenKeyPress,yes,later,10,,turns the picture of the net
+Unit37.pas,2233,rechtsClick,yes,migrated,2,stereonet; rose,degrees around the net
+Unit37.pas,2264,linksClick,yes,migrated,2,stereonet; rose,degrees around the net
+Unit37.pas,,(other routines),no,no calculation,,,"nets: diagram: menus, files, colours"
+Unit38.pas,,(other routines),no,no calculation,,,"R%-G%: options: menus, files, colours"
+Unit39.pas,,(other routines),no,no calculation,,,"R%-G%: typed data: menus, files, colours"
+Unit4.pas,879,MaskEditCFall2KeyPress,yes,migrated,1,geometry; tables,calculations: typed data
+Unit4.pas,1196,MaskEditNS2KeyPress,yes,migrated,1,geometry; tables,calculations: typed data
+Unit4.pas,1361,MaskEditPitchKeyPress,yes,migrated,1,geometry; tables,calculations: typed data
+Unit4.pas,1529,MaskEditDipKeyPress,yes,migrated,1,geometry; tables,calculations: typed data
+Unit4.pas,,(other routines),no,no calculation,,,"calculations: typed data: menus, files, colours"
+Unit40.pas,,(other routines),no,no calculation,,,"R%-G%: files: menus, files, colours"
+Unit41.pas,466,ButtonStartClick,yes,migrated,4,clusters; fabric_shape,R%-G%: diagram
+Unit41.pas,,(other routines),no,no calculation,,,"R%-G%: diagram: menus, files, colours"
+Unit42.pas,,(other routines),no,no calculation,,,"Woodcock: options: menus, files, colours"
+Unit43.pas,,(other routines),no,no calculation,,,"Woodcock: typed data: menus, files, colours"
+Unit44.pas,,(other routines),no,no calculation,,,"Woodcock: files: menus, files, colours"
+Unit45.pas,551,ButtonStartClick,yes,migrated,4,clusters; fabric_shape,Woodcock: diagram
+Unit45.pas,1269,PloterstellenClick,yes,out of scope,,,"printing, HPGL and DXF"
+Unit45.pas,,(other routines),no,no calculation,,,"Woodcock: diagram: menus, files, colours"
+Unit46.pas,,(other routines),no,no calculation,,,"Vollmer: options: menus, files, colours"
+Unit47.pas,557,ButtonStartClick,yes,migrated,4,clusters; fabric_shape,Vollmer: diagram
+Unit47.pas,1314,PloterstellenClick,yes,out of scope,,,"printing, HPGL and DXF"
+Unit47.pas,,(other routines),no,no calculation,,,"Vollmer: diagram: menus, files, colours"
+Unit48.pas,,(other routines),no,no calculation,,,"Fourier: options: menus, files, colours"
+Unit49.pas,509,ButtonDbeendenClick,yes,migrated,6,folds,Fourier: typed data
+Unit49.pas,,(other routines),no,no calculation,,,"Fourier: typed data: menus, files, colours"
+Unit5.pas,481,ButtonberechnenClick,yes,migrated,1,geometry; tables,calculations: files
+Unit5.pas,,(other routines),no,no calculation,,,"calculations: files: menus, files, colours"
+Unit50.pas,315,ButtonAuswahlClick,yes,migrated,6,folds,Fourier: files
+Unit50.pas,,(other routines),no,no calculation,,,"Fourier: files: menus, files, colours"
+Unit51.pas,465,ButtonStartClick,yes,migrated,6,folds,Fourier: diagram
+Unit51.pas,,(other routines),no,no calculation,,,"Fourier: diagram: menus, files, colours"
+Unit52.pas,,(other routines),no,no calculation,,,"thickness: options: menus, files, colours"
+Unit53.pas,498,MaskEditIso90KeyPress,yes,migrated,6,folds,thickness: typed data
+Unit53.pas,,(other routines),no,no calculation,,,"thickness: typed data: menus, files, colours"
+Unit54.pas,,(other routines),no,no calculation,,,"thickness: files: menus, files, colours"
+Unit55.pas,473,ButtonStartClick,yes,migrated,6,folds,thickness: diagram
+Unit55.pas,1144,PloterstellenClick,yes,out of scope,,,"printing, HPGL and DXF"
+Unit55.pas,,(other routines),no,no calculation,,,"thickness: diagram: menus, files, colours"
+Unit56.pas,,(other routines),no,no calculation,8,,"reconstruction from an image: options: menus, files, colours"
+Unit57.pas,1020,Image1MouseDown,yes,later,8,,reconstruction from an image
+Unit57.pas,1114,ButtonPunkteClick,yes,later,8,,reconstruction from an image
+Unit57.pas,1671,CheckBoxOKClick,partly,later,8,,reconstruction from an image
+Unit57.pas,,(other routines),no,no calculation,8,,"reconstruction from an image: menus, files, colours"
+Unit58.pas,,(other routines),no,no calculation,7,,"simple shear: options: menus, files, colours"
+Unit59.pas,989,ListBoxFaktorClick,no,later,7,,simple shear
+Unit59.pas,1068,ListBoxScherwinkelClick,no,later,7,,simple shear
+Unit59.pas,,(other routines),no,no calculation,7,,"simple shear: menus, files, colours"
+Unit6.pas,,(other routines),no,no calculation,,,"rotation: options: menus, files, colours"
+Unit60.pas,,(other routines),no,no calculation,7,,"Talbot: options: menus, files, colours"
+Unit61.pas,262,MaskEditFallenKeyPress,partly,later,7,,Talbot: typed data
+Unit61.pas,338,MaskEditBFallenKeyPress,partly,later,7,,Talbot: typed data
+Unit61.pas,,(other routines),no,no calculation,7,,"Talbot: typed data: menus, files, colours"
+Unit62.pas,,(other routines),no,no calculation,7,,"Talbot: files: menus, files, colours"
+Unit63.pas,1102,Image1MouseDown,no,later,7,,Talbot: diagram
+Unit63.pas,1340,CheckBoxOKClick,no,later,7,,Talbot: diagram
+Unit63.pas,,(other routines),no,no calculation,7,,"Talbot: diagram: menus, files, colours"
+Unit64.pas,454,CheckBoxOKClick,yes,migrated,1,geometry; tables,data from Excel
+Unit64.pas,,(other routines),no,no calculation,,,"data from Excel: menus, files, colours"
+Unit65.pas,,(other routines),no,no calculation,7,,"Panozzo: options: menus, files, colours"
+Unit66.pas,580,ImageFotoMouseDown,no,later,7,,Fry: image
+Unit66.pas,,(other routines),no,no calculation,7,,"Fry: image: menus, files, colours"
+Unit67.pas,654,ButtonStartClick,no,later,7,,Panozzo or Fry: diagram
+Unit67.pas,1025,ImageAuswertungMouseDown,no,later,7,,Panozzo or Fry: diagram
+Unit67.pas,1177,ImageAuswertungMouseMove,no,later,7,,Panozzo or Fry: diagram
+Unit67.pas,1310,Kurve,no,later,7,,Panozzo or Fry: diagram
+Unit67.pas,1895,LangeAchseClick,no,later,7,,Panozzo or Fry: diagram
+Unit67.pas,1938,KurzeAchseClick,no,later,7,,Panozzo or Fry: diagram
+Unit67.pas,1996,ListBoxWinkelClick,no,later,7,,Panozzo or Fry: diagram
+Unit67.pas,2007,GroesseaendernClick,no,later,7,,Panozzo or Fry: diagram
+Unit67.pas,2149,ButtonOKClick,no,later,7,,Panozzo or Fry: diagram
+Unit67.pas,,(other routines),no,no calculation,7,,"Panozzo or Fry: diagram: menus, files, colours"
+Unit68.pas,624,ImageFotoMouseDown,yes,later,8,folds,Fourier: image: clicks on the picture
+Unit68.pas,,(other routines),no,no calculation,,,"Fourier: image: menus, files, colours"
+Unit69.pas,1191,ImageFotoMouseDown,yes,later,8,folds,thickness: image: clicks on the picture
+Unit69.pas,1432,ImageFotoMouseMove,yes,later,8,folds,thickness: image: clicks on the picture
+Unit69.pas,,(other routines),no,no calculation,,,"thickness: image: menus, files, colours"
+Unit7.pas,427,MaskEditRotWinkelKeyPress,yes,migrated,1,geometry; tables,rotation: typed data
+Unit7.pas,496,MaskEditDatenCFallKeyPress,yes,migrated,1,geometry; tables,rotation: typed data
+Unit7.pas,636,MaskEditNSKeyPress,yes,migrated,1,geometry; tables,rotation: typed data
+Unit7.pas,,(other routines),no,no calculation,,,"rotation: typed data: menus, files, colours"
+Unit70.pas,,(other routines),no,no calculation,7,,"projection method: options: menus, files, colours"
+Unit71.pas,,(other routines),no,no calculation,7,,"projection method: data: menus, files, colours"
+Unit72.pas,,(other routines),no,no calculation,7,,"projection method: diagram: menus, files, colours"
+Unit73.pas,,(other routines),no,no calculation,,,"isogons: options: menus, files, colours"
+Unit74.pas,1048,ImageFotoMouseDown,yes,later,8,folds,isogons: image: clicks on the picture
+Unit74.pas,1255,ImageFotoMouseMove,yes,later,8,folds,isogons: image: clicks on the picture
+Unit74.pas,1562,ListBoxWinkelClick,yes,later,8,folds,isogons: image: clicks on the picture
+Unit74.pas,,(other routines),no,no calculation,,,"isogons: image: menus, files, colours"
+Unit75.pas,321,ButtonStartClick,yes,migrated,3,stereonet.counting_net,plot of the counting cells
+Unit75.pas,,(other routines),no,no calculation,,,"counting cells: menus, files, colours"
+Unit76.pas,,(other routines),no,no calculation,,,"significance: options: menus, files, colours"
+Unit77.pas,399,ButtonStartClick,yes,migrated,4,clusters; fabric_shape,significance: diagram
+Unit77.pas,,(other routines),no,no calculation,,,"significance: diagram: menus, files, colours"
+Unit78.pas,1054,ImageFotoMouseDown,no,later,8,,rose diagram from an image
+Unit78.pas,,(other routines),no,no calculation,8,,"rose diagram from an image: menus, files, colours"
+Unit79.pas,,(other routines),no,no calculation,8,,"map: options: menus, files, colours"
+Unit8.pas,424,CheckBoxRotOKClick,yes,migrated,1,geometry; tables,rotation: files
+Unit8.pas,,(other routines),no,no calculation,,,"rotation: files: menus, files, colours"
+Unit80.pas,769,MaskEditFalKeyPress,no,later,8,,map: typed data
+Unit80.pas,881,MaskEditBFallenKeyPress,partly,later,8,,map: typed data
+Unit80.pas,,(other routines),no,no calculation,8,,"map: typed data: menus, files, colours"
+Unit82.pas,,(other routines),no,no calculation,8,,"map: files: menus, files, colours"
+Unit83.pas,1441,MaskEditFalKeyPress,no,later,8,,map: diagram
+Unit83.pas,,(other routines),no,no calculation,8,,"map: diagram: menus, files, colours"
+Unit84.pas,413,CheckBoxOKClick,no,later,8,,map: Excel
+Unit84.pas,,(other routines),no,no calculation,8,,"map: Excel: menus, files, colours"
+Unit85.pas,848,ButtonStartClick,partly,migrated,2,stereonet,great circles: diagram
+Unit85.pas,2856,Image1MouseDown,partly,later,10,projection.unproject,click on the net
+Unit85.pas,2933,Image1MouseMove,partly,later,10,projection.unproject,click on the net
+Unit85.pas,,(other routines),no,no calculation,,,"great circles: diagram: menus, files, colours"
+Unit86.pas,,(other routines),no,no calculation,7,,"Rf/phi: options: menus, files, colours"
+Unit87.pas,686,ImageFotoMouseDown,no,later,7,,Rf/phi: image
+Unit87.pas,,(other routines),no,no calculation,7,,"Rf/phi: image: menus, files, colours"
+Unit88.pas,,(other routines),no,no calculation,7,,"Rf/phi: diagram: menus, files, colours"
+Unit89.pas,,(other routines),no,no calculation,,,"small circles: files: menus, files, colours"
+Unit9.pas,,(other routines),no,no calculation,,,"plot: options: menus, files, colours"
+Unit90.pas,,(other routines),no,no calculation,,,"Mohr: options: menus, files, colours"
+Unit91.pas,583,MaskEditThKeyPress,yes,migrated,5,faults; mohr,Mohr: diagram
+Unit91.pas,602,ButtonOKClick,yes,migrated,5,faults; mohr,Mohr: diagram
+Unit91.pas,867,ButtonOkSClick,yes,migrated,5,faults; mohr,Mohr: diagram
+Unit91.pas,,(other routines),no,no calculation,,,"Mohr: diagram: menus, files, colours"
+Unit92.pas,425,CheckBoxOKClick,yes,migrated,3,statistics; rose; density,directions from Excel
+Unit92.pas,,(other routines),no,no calculation,,,"directions from Excel: menus, files, colours"
+Unit93.pas,310,CheckBoxRotOKClick,yes,migrated,1,geometry; tables,rotation: Excel
+Unit93.pas,,(other routines),no,no calculation,,,"rotation: Excel: menus, files, colours"
+Unit94.pas,518,CheckBoxOKClick,yes,migrated,1,geometry; tables,pairs from Excel
+Unit94.pas,,(other routines),no,no calculation,,,"pairs from Excel: menus, files, colours"
+Unit95.pas,,(other routines),no,no calculation,7,,"Flinn: options: menus, files, colours"
+Unit96.pas,,(other routines),no,no calculation,7,,"Flinn: typed data: menus, files, colours"
+Unit97.pas,,(other routines),no,no calculation,7,,"Flinn: files: menus, files, colours"
+Unit98.pas,489,ButtonStartClick,no,later,7,,Flinn: diagram
+Unit98.pas,,(other routines),no,no calculation,7,,"Flinn: diagram: menus, files, colours"
+Unit99.pas,654,CheckBoxOKClick,yes,migrated,5,faults; mohr,R by iteration
+Unit99.pas,1178,PloterstellenClick,yes,out of scope,,,"printing, HPGL and DXF"
+Unit99.pas,,(other routines),no,no calculation,,,"R by iteration: menus, files, colours"
+Version.pas,,(whole file),no,no calculation,,,Windows version
+Woodprog.pas,18,Wschirm,yes,migrated,4,fabric_shape.WoodcockDiagram,
+Woodprog.pas,109,Wschreiben,yes,out of scope,,,files and printing
+Woodprog.pas,126,Wdrucken,yes,out of scope,,,files and printing
+Woodprog.pas,183,WinWdrucken,yes,out of scope,,,files and printing
+Woodprog.pas,219,Vschirm,yes,migrated,4,fabric_shape.VollmerDiagram,
+ehshelprouter.pas,,(whole file),no,no calculation,,,library or screen without geology
+ehshhapi.pas,,(whole file),no,no calculation,,,library or screen without geology
+gifimage.pas,,(whole file),no,no calculation,,,library or screen without geology
+hh.pas,,(whole file),no,no calculation,,,library or screen without geology
+hh_funcs.pas,,(whole file),no,no calculation,,,library or screen without geology
+pngimage.pas,,(whole file),no,no calculation,,,library or screen without geology
+pnglang.pas,,(whole file),no,no calculation,,,library or screen without geology
+serial.pas,,(whole file),no,no calculation,,,library or screen without geology
+texte.pas,,(whole file),no,no calculation,,,texts
+zlibpas.pas,,(whole file),no,no calculation,,,library or screen without geology

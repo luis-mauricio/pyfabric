@@ -2,7 +2,7 @@
 
 # Errors found in Fabric8 and solutions in pyfabric
 
-Errors found in the Fabric8 source code during the migration, up to Sprint 5, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
+Errors found in the Fabric8 source code during the migration, up to Sprint 6, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
 
 **How each error was checked**
 
@@ -56,6 +56,13 @@ The original program (`Fabric8.exe`) was not run; this is planned for the end of
 | 39 | Division by zero in the Mohr diagram | `Unit91.pas:619`, `691` | Read |
 | 40 | Negative R taken as positive in the direct method | `Unit100.pas:785` | Run |
 | 41 | Nearly vertical lines become vertical when rotated | `Kalkulat.pas:91` | Run |
+| 42 | σ1 and σ3 marked with the mouse are read 18 pixels away | `Unit29.pas:2840`, `Unit33.pas:3135` | Run |
+| 43 | Lengths converted as if they were angles, in gon | `Unit92.pas:523`, `544` | Read |
+| 44 | Angles in gon used as degrees | `Unit4.pas:1361`, `Unit27.pas:512`, `Unit14.pas:410` | Read |
+| 45 | The length of the isogon is used instead of the thickness | `Unit69.pas:1348`, `1356` | Run |
+| 46 | A fold keeps thicknesses of the previous fold | `Unit69.pas:1472-1486` | Read |
+| 47 | The vergence works in the opposite direction to the label | `Fourier.pas:55` | Run |
+| 48 | Isogons every 5° cannot be chosen | `Unit74.pas:1569` | Read |
 
 ## Reading and converting data
 
@@ -78,6 +85,16 @@ The original program (`Fabric8.exe`) was not run; this is planned for the end of
 ### 5. Click on the edge of the net
 - **Error:** in the equal-area projection, a click on the edge shows a plunge of 90° instead of 0°.
 - **Solution:** `unproject` returns 0° at the edge. Clicking on the plot is planned for Sprint 10.
+
+### 43. Lengths in gon
+- **Error:** when directions with length are read from Excel in gon, the length is also multiplied by 0.9 and rounded, as if it were an angle. Typed data are right.
+- **Effect:** lengths 5, 10 and 15 become 4, 9 and 14. The proportions change most for short lengths.
+- **Solution:** only angles are converted.
+
+### 44. Angles in gon used as degrees
+- **Error:** with angles in gon and the dip direction notation, the plane is not converted before the pitch is used. The pitch is never converted, nor is the opening of a small circle.
+- **Example:** for the plane 100/50 and the pitch 50, in gon, the line is 047/36. The right answer, in degrees, is 035/30.
+- **Solution:** all angles are converted.
 
 ## Rotation
 
@@ -287,6 +304,31 @@ The original program (`Fabric8.exe`) was not run; this is planned for the end of
 - **Effect:** none with perfect striations. With errors of 8° in the striations, the routine would wrongly use 25% of the faults if R = 0.1, and 4% if R = 0.5. The mean changes little, up to 0.01. These numbers isolate this error, without numbers 30 and 31.
 - **Solution:** these faults are left out of the mean, and the result tells how many were used.
 
+### 42. σ1 and σ3 marked with the mouse
+- **Error:** in the dihedra and in the Hoeppener diagram, the click is measured from the middle of the picture, but the centre of the net is 18 pixels below it. Besides, the plunge is always calculated for the Lambert projection, even if the Hoeppener diagram uses another one.
+- **Effect:** the axes are 4.8° away from the clicked point on average, and up to 7°. A click on the centre gives 180/85 instead of a vertical axis. The error passes on to everything calculated from these axes.
+- **Solution:** σ1 and σ3 are calculated or typed. The click, planned for Sprint 10, will use the centre and the projection of the net.
+
+## Folds
+
+### 45. Length of the isogon instead of the thickness
+- **Error:** the thickness of the t'α/α method is the distance between the two tangents, perpendicular to the layer. When the points are taken from a picture, Fabric8 measures the straight line between the two tangent points, which is the length of the isogon. They are only equal in parallel folds. The texts of Fabric8 disagree with each other: the manual describes the distance between the tangents, and the help, the length of the isogon.
+- **Effect:** in a similar fold, all isogons have the same length, and the ratio is always 1. The plot shows a **parallel** fold instead of a similar one. Typed thicknesses are not affected.
+- **Solution:** the perpendicular distance is used. The lengths are also available, with another name.
+
+### 46. Thicknesses of the previous fold
+- **Error:** the list of isogons is not cleared for a new fold. If it has fewer isogons than the previous one, the remaining values are those of the previous fold. The plot of the same session leaves them out, but they are saved, and appear when the file is opened.
+- **Solution:** each fold has its own values.
+
+### 47. Direction of the vergence
+- **Error:** the label on the screen says that vergence to the right is positive. The hint of the same field says that left is positive, and the calculation follows the hint. With a fold leaning to the right and a positive value, the fold is sheared to the wrong side, and leans twice as much.
+- **Example:** for the points 144,120, 276,208 and 387,240 (a sine curve leaning 20° to the right), +20 gives b1 = 0.74, and −20 gives the right value, 1.26.
+- **Solution:** positive is to the right, as on the label, and the shear follows it.
+
+### 48. Isogons every 5°
+- **Error:** the first item of the list of angles, 5°, is never read. Without another item selected, there is no value, and the conversion fails.
+- **Solution:** any interval is accepted.
+
 ## Changed procedures
 
 What pyfabric does differently, and why, is in [this list](changed_procedures.en-US.md). The checks planned for the original program are in [another one](windows_checks.en-US.md).
@@ -302,4 +344,4 @@ The code is right in these cases:
 
 ## Tests
 
-The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_records.py`](../tests/test_records.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except numbers 17 and 36, which were checked separately.
+The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_records.py`](../tests/test_records.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except numbers 17 and 36, which were checked separately.

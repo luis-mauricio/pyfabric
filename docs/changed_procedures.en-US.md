@@ -38,3 +38,14 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Theoretical striation and Hoeppener arrow | The sense and the side come from comparing angles or pixels | They come from the stress vector and the movement of the hanging wall | The sense was reversed in borderline cases | 37, 38 |
 | Points of the 3D Mohr diagram | Each fault uses its own R, but the circles use the mean R | `resolved_stress` uses the R that you give. In the examples, it is the same for all faults | With the same R, the points always fall between the circles | – |
 | Scale of the Mohr diagram | Divides by the angle and by the largest stress | The scale depends only on the stresses given | There was a division by zero | 39 |
+| Angles in gon | The pitch, its plane and the opening of small circles are not converted; some lengths are | Converts all angles, and only angles | Degrees and gon were mixed | 43, 44 |
+| σ1 and σ3 from a click | Measured from the middle of the picture, in the Lambert projection | There is no click yet; axes are calculated or typed | The position was wrong | 42 |
+| Points of the quarter fold | Whole numbers, with y always positive | Decimals and negative values; a synform gives the same shape as an antiform | With negative values, b3 would keep the wrong sign | – |
+| Order of the points of the quarter fold | Not checked | They must go from the inflection point to the hinge | Points out of order give a shape without meaning | – |
+| Vergence | Positive to the left in the calculation, and to the right on the label | Positive to the right | The label and the calculation disagreed | 47 |
+| Fourier diagram and thickness plot | Points outside the limits are not shown; the curve breaks above 1.5 | The axes grow to show them | Data disappeared without a warning | – |
+| Lines of the Fourier diagram | The printed version has some lines in other positions | Always uses those of the screen | The screen lines follow the ideal shapes more closely | – |
+| Missing thickness | Typed as 0 | `None` or `nan`; 0 is not accepted | 0 is a thickness, not a missing value | – |
+| Thickness from the profile | Length of the isogon, from clicks on a picture | Distance perpendicular to the layer, from points along the two boundaries. Clicks on a picture are planned for Sprint 8 | Similar folds were shown as parallel | 45, 46 |
+| Dip isogons | Drawn by hand, with a line that follows the mouse | Calculated from a smooth curve through the points of each boundary | It can be repeated, and gives the thickness | 48 |
+| Plot of the counting cells | Leaves out the knots on the right and bottom edges, and draws some knots just outside the net | Draws all the knots inside the net, up to the edge | The plot was not symmetrical; no result depends on it | – |

@@ -18,6 +18,8 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 | Diedros retos | APSG 2.1.1 | Coincide (40 falhas, 2.000 direções) |
 | Estrias teóricas (Bott, 1959) | Fórmula usada pelo Fabric8, comparada com a tensão de cisalhamento calculada com vetores | Coincide, exceto por arredondamento |
 | Fator de forma R | Estrias simuladas com R conhecido | Recuperado pelos três métodos; com erro de 8° nas estrias e 60 falhas, o erro típico de R é de 0,02 a 0,04 na iteração e nos autovalores, e até 0,07 no método direto |
+| Coeficientes de Fourier de dobras | Solução exata para pontos a 1/3, 2/3 e 1 da distância | Iguais; chevron, senoide, parábola, semielipse e caixa caem nas linhas esperadas do diagrama |
+| Espessura e isógonas de mergulho | Geometria de dobras ideais: círculos concêntricos e parábolas deslocadas | Iguais: t'α = 1 na dobra paralela e cos α na similar. Com erros de 1% da espessura nos pontos, o maior erro de t'α é tipicamente 0,03 |
 | Abertura esférica | Desvio-padrão angular, 81°/√*k* | Quase igual em dados concentrados; contém cerca de 65% das medidas |
 | Abertura circular | Guirlandas com abertura conhecida | **Menor que a abertura real** (ver abaixo) |
 | Contagem por calota | mplstereonet 0.6.3, calota de 1% | Coincide em 3.721 pontos por conjunto |
@@ -56,6 +58,11 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 - As estrias teóricas supõem que a falha desliza na direção da maior tensão de cisalhamento, e que todas as falhas tiveram a mesma tensão. [Modelos numéricos](https://opac.geologie.ac.at/ais312/dokumente/EGU/EGU2014-4103.pdf) mostram que nem sempre é assim.
 - A flutuação não considera o sentido, como no Fabric8. O pyfabric informa quantas falhas se moveram contra o sentido esperado.
 - O método direto deixa de fora as falhas que nenhum R explica e tende a 0,5 se os dados forem dispersos. Prefira a iteração.
+
+**Dobras.**
+- Três pontos descrevem só a forma geral de um quarto de dobra. Escolha com cuidado o ponto de inflexão e a charneira: eles mudam b3 mais do que os outros pontos.
+- A espessura precisa de uma seção perpendicular ao eixo da dobra. Em uma seção oblíqua, a forma e a espessura mudam.
+- A definição de espessura como a [distância entre as duas tangentes](https://psgt.earth.lsa.umich.edu/chapter/8/folds_sm.html) foi conferida em material de curso. Ramsay (1967) e Hudleston (1973) não foram lidos no original.
 
 **Calota com menos de 100 medidas.** O tamanho de 100/n por cento é a regra do Fabric8. Não foi encontrada uma publicação que a justifique. Para usar 1%, informe `cell=1`.
 

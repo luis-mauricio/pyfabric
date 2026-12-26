@@ -60,7 +60,7 @@ Depois da Sprint 5, o código das Sprints 1 a 5 foi relido para completar esses 
 | **3** | Estatística de orientação, roseta e contornos de densidade | Concluída |
 | **4** | Autovalores: Woodcock, Vollmer, R%-G%, significância e Clodat | Concluída |
 | **5** | Falhas: estrias, Hoeppener, diedros, fator de forma e Mohr | Concluída |
-| **6** | Dobras: Fourier, T'α/α e isógonas | Planejada |
+| **6** | Dobras: Fourier, T'α/α e isógonas | Concluída |
 | **7** | Strain: Mohr de deformação, Rf/φ, Fry, Panozzo, Wellman, Flinn/Hsü, Talbot e cisalhamento | Planejada |
 | **8** | Mapa estrutural, reconstrução de dados a partir de imagem e imagem no fundo do estereograma | Planejada |
 | **9** | Validação final, documentação e exemplos | Planejada |
@@ -261,6 +261,29 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - [x] **5.8** Relatar os erros do Fabric8 e as soluções (nº 29 a 40)
 
 **Validação:** as rotinas originais foram transcritas em Python para os testes. A correção da estria, os diedros e a estria teórica coincidem com o pyfabric, exceto por arredondamento e pelos erros relatados. Os diedros são idênticos aos do APSG, e os três métodos recuperam o R de falhas simuladas.
+
+### Sprint 6: Dobras
+
+**Decisões**
+
+- **Espessura t'α:** o Fabric8 mede o comprimento da isógona nas imagens. O pyfabric usa a distância perpendicular à camada (erro 45 do relatório).
+- **Isógonas:** no Fabric8, são desenhadas à mão. O pyfabric as calcula a partir de pontos dos dois limites da camada. É um acréscimo, aprovado.
+- **Vergência:** positiva para a direita, como no rótulo do Fabric8; o cálculo dele usa o contrário (erro 47).
+- **Cliques em imagens:** Sprint 8, com as outras ferramentas de imagem.
+
+**Tarefas**
+
+- [x] **6.0** Ler as telas e rotinas do Fabric8, comparar com outras fontes e apresentar o resumo
+- [x] **6.1** Listar todas as rotinas do Fabric8 e a situação de cada uma ([`docs/coverage.pt-BR.md`](docs/coverage.pt-BR.md))
+- [x] **6.2** Calcular os coeficientes de Fourier e desenhar o diagrama de Hudleston
+- [x] **6.3** Desenhar o gráfico de espessura relativa (T'α/α)
+- [x] **6.4** Calcular isógonas e espessuras a partir do perfil da camada
+- [x] **6.5** Acrescentar dados sintéticos e um notebook de exemplo
+- [x] **6.6** Relatar os erros do Fabric8 e as soluções (nº 42 a 48)
+
+**Lista de cobertura:** ao preparar a lista, foram lidas as rotinas das Sprints 1 a 5 que ainda não tinham sido lidas por inteiro. Isso revelou os erros 42 a 44, que não afetam o pyfabric.
+
+**Validação:** os coeficientes coincidem com os da rotina original, transcrita em Python, e com a solução exata. As espessuras foram conferidas em dobras ideais, paralela e similar.
 
 ## 4. Comparação com o Fabric8: Sprints 0 a 2
 

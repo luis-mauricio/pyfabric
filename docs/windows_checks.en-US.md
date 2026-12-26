@@ -26,6 +26,9 @@ List of what is worth testing in `Fabric8.exe`, on Windows, at the end of the pr
 | High | Direct R | The same faults | Uses only 3 faults; mean R 0.83 | R = 0.80 | 30, 31 |
 | High | R by eigenvalues | The same faults | R = 1.00 | R = 0.80 | 32 |
 | High | Theoretical lines of the Hoeppener diagram | σ1 030/00 and R = 0.4, with σ3 120/00 and then 300/00 (the same axis) | Two different patterns | The same pattern | 33 |
+| High | σ1 with the mouse | Dihedra with any faults: click on the centre of the net and choose σ1 | 180/85, or close to it | A vertical axis is 000/90 | 42 |
+| High | Thickness from a picture | Open [this similar fold](windows_checks_similar_fold.png). Click on the two hinge points (0°) and then on the two ends of each line | Ratios close to 1.00 at every dip | 0.98 at 10°, 0.87 at 30° and 0.64 at 50° | 45 |
+| High | Vergence | Fourier, typed: vergence 20, points 144,120, 276,208 and 387,240. Repeat with −20 | b1 = 0.74 with +20 and 1.26 with −20 | 1.26 with 20, and 0.74 with −20 | 47 |
 | Medium | Correction of the striation | Type the fault 070/37, striation 165/−2 | 342/−1 | 342/+2, the same movement | 34 |
 | Medium | Legend of the dihedra | The 12 faults below | The "20%" line is where 1 of the 12 faults agrees | At 20% of the faults | 35 |
 | Medium | Mohr diagram | σ1 100, σ2 20, angle 0 | Error message or program closes | σn 100, τ 0 | 39 |
@@ -39,6 +42,8 @@ List of what is worth testing in `Fabric8.exe`, on Windows, at the end of the pr
 | Medium | Clodat: two pools | [Data 25](windows_checks_clodat_25.csv), lines, density 5 | Only the last pool is shown, with 77 data, *k* = 3.0 | Two pools, with 23 and 45 data | 25, 27 |
 | Medium | Clodat: rounding | [Data 27](windows_checks_clodat_27.csv), lines, density 8 | Two groups, with 10 and 8 data | One group with 10 and a rejected one with 7 | 27 |
 | Medium | Negative direct R | Only the fault 141/78, striation 172/−76, σ1 000/90, σ3 120/00 | R = 0.43 | Message: no R explains the fault | 40, 30 |
+| Medium | Pitch in gon | Angles in gon, dip direction: plane 100/50, pitch 50 clockwise | 047/36 | 035/30 | 44 |
+| Medium | Thicknesses of another fold | From a picture: one fold with 5 isogons and a new one with 2. Save and open the file | The second fold has 5 thicknesses | It has 2 | 46 |
 | Low | File of pairs | Open a file of faults where a plane has a dip of 88 | 85 | 88 | 2 |
 | Low | Plane dipping east | Convert the file with 090/30 to strike and back | 270/30 | 090/30 | 4 |
 | Low | Click on the edge | Click on the outer circle, in Lambert | Plunge 90 | 0 | 5 |
@@ -51,6 +56,8 @@ List of what is worth testing in `Fabric8.exe`, on Windows, at the end of the pr
 | Low | Eigenvalue of zero | Woodcock diagram with very similar lines, so that λ1 is shown as 0.000 | Error message | Point on the diagram | 28 |
 | Low | Sense of the theoretical striation | Plane 120/68, σ1 030/00, σ3 120/00, R = 0.98 | Reverse fault | Normal fault | 37 |
 | Low | Angle between planes | 000/10 and 000/15 | 4 | 5 | – |
+| Low | Lengths in gon | Excel, directions with length, in gon: 50 with length 5 and 150 with length 15 | Lengths 4 and 14 | 5 and 15 | 43 |
+| Low | Isogons every 5° | Isogons on a picture: choose 5 in the list of angles | Error message | Accepted | 48 |
 | Do not test | Point skipped in the count | The effect is rare and negligible in the plot | – | – | 20 |
 
 ## What should be the same
@@ -62,6 +69,7 @@ List of what is worth testing in `Fabric8.exe`, on Windows, at the end of the pr
 | Density contours, by both methods | The same maximum and levels, except for errors 16 to 19 |
 | Woodcock, Vollmer and R%-G% diagrams | The same positions |
 | Dihedra of the 12 faults: maximum and minimum | 12 and 0, with a possible difference of 1 |
+| Fourier, typed: vergence 0, points 100,100, 200,200 and 300,300 | b1 = 1.30, b3 = −0.17 and b5 = 0.09 |
 | Universal stage: one grain of known orientation | The same conversion; it could only be compared with the code |
 
 ## Simulated faults

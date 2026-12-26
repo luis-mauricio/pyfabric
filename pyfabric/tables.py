@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from .faults import Fault
+from .folds import fold_shape
 from .notation import parse_line, parse_number, parse_plane, to_degrees
 from .orientation import Line, Plane
 
@@ -27,6 +28,9 @@ _ALIASES = {
     "azimuth": {"azimuth", "azimute", "direction", "strike", "direcao", "trend"},
     "length": {"length", "comprimento"},
     "sense": {"sense", "movement", "sentido", "movimento", "sentidodomovimento"},
+    "x": {"x"},
+    "y": {"y"},
+    "vergence": {"vergence", "vergencia"},
     "orientation": {"orientation", "attitude", "atitude", "orientacao"},
 }
 _TEXT = {Plane: {"plane", "plano"}, Line: {"line", "linha"}}
@@ -119,12 +123,12 @@ def _locate(names, wanted):
 
 def _keys(kind):
     """Columns that a kind of measurement can use."""
-    horizontal = ("azimuth", "length")
-    if kind in horizontal:
+    single = ("azimuth", "length", "x", "y", "vergence")
+    if kind in single:
         return [kind]
     if kind == "striation":
         return ["trend", "plunge", "sense"]
-    return [key for key in _ALIASES if key not in (*horizontal, "sense")]
+    return [key for key in _ALIASES if key not in (*single, "sense")]
 
 
 def _find_columns(names, kind, suffix, columns):
@@ -228,6 +232,15 @@ def _striation_parser(found, unit, right_hand_rule):
     return None, "trend and plunge, and sense (optional)"
 
 
+def _coordinate_parser(key, optional=False):
+    def choose(found, unit, right_hand_rule):
+        if key in found:
+            return (key,), parse_number
+        return ((), lambda: 0.0) if optional else (None, key)
+
+    return choose
+
+
 def _number_parser(key, maximum, zero, is_angle=True):
     def parse(text, unit):
         value = parse_number(text)
@@ -256,6 +269,9 @@ _PARSERS = {
     "angle": _number_parser("angle", 90, zero=False),
     "azimuth": _number_parser("azimuth", 360, zero=True),
     "length": _number_parser("length", np.inf, zero=False, is_angle=False),
+    "x": _coordinate_parser("x"),
+    "y": _coordinate_parser("y"),
+    "vergence": _coordinate_parser("vergence", optional=True),
 }
 
 
@@ -489,6 +505,42 @@ def read_directions(
         right_hand_rule=False, unit=unit, on_error=on_error,
     )
     return tuple(results) if lengths else results[0]
+
+
+def read_profile(
+    path, *, columns=None, sheet=0, header=1, rows=None, on_error="raise"
+):
+    """Read the points of a profile, columns x and y, for dip_isogons.
+
+    See read_planes for the other options.
+    """
+    return np.column_stack(_load(
+        path, [("x", ""), ("y", "")], columns=columns, sheet=sheet, header=header,
+        rows=rows, right_hand_rule=False, unit="deg", on_error=on_error,
+    ))
+
+
+def read_folds(path, *, columns=None, sheet=0, header=1, rows=None, on_error="raise"):
+    """Read quarter folds and calculate their shapes: one fold in each row.
+
+    Columns x_1, y_1, x_2, y_2, x_3 and y_3, with the inflection point at (0, 0) and
+    the hinge as the third point, and vergence (optional, in degrees). Returns a
+    list with the result of fold_shape for each row. See read_planes for the other
+    options.
+    """
+    parts = [(kind, suffix) for suffix in "123" for kind in "xy"] + [("vergence", "")]
+    *points, vergences = _load(
+        path, parts, columns=columns, sheet=sheet, header=header, rows=rows,
+        right_hand_rule=False, unit="deg", on_error=on_error,
+    )
+    points = np.array(points).T.reshape(-1, 3, 2)
+    shapes = []
+    for i, (three, vergence) in enumerate(zip(points, vergences), start=1):
+        try:
+            shapes.append(fold_shape(three, vergence=vergence))
+        except ValueError as error:
+            raise ValueError(f"fold {i}: {error}") from None
+    return shapes
 
 
 def write_data(path, *data, decimal=".", overwrite=False, **values):

@@ -4,7 +4,7 @@
 
 Código Python aberto para análise de dados de geologia estrutural, a partir dos métodos do Fabric8.
 
-> **Em desenvolvimento.** Já disponível: leitura e gravação de dados, ângulos, interseções, rotações, estereogramas, estatística, rosetas, contornos de densidade, diagramas de forma da trama, teste de significância, agrupamentos e análise de falhas. Veja o [plano](PRD.md).
+> **Em desenvolvimento.** Já disponível: leitura e gravação de dados, ângulos, interseções, rotações, estereogramas, estatística, rosetas, contornos de densidade, diagramas de forma da trama, teste de significância, agrupamentos, análise de falhas e análise de dobras. Veja o [plano](PRD.md).
 
 ## Como usar
 
@@ -89,6 +89,19 @@ print(stress_ratio(faults, axes.sigma1, axes.sigma3))
 net.save("dihedra.png")
 ```
 
+Dobras: forma, espessura da camada e isógonas de mergulho:
+
+```python
+from pyfabric import FourierDiagram, ThicknessDiagram, dip_isogons, read_folds, read_profile
+
+FourierDiagram(read_folds("data/quarter_folds.csv")).save("fourier.png")
+isogons = dip_isogons(read_profile("data/fold_upper.csv"), read_profile("data/fold_lower.csv"))
+print(isogons)
+diagram = ThicknessDiagram()
+diagram.add(*isogons.limb("right"))
+diagram.save("thickness.png")
+```
+
 Para guias passo a passo, execute `jupyter lab` e abra os notebooks de `examples/` que terminam em `pt-BR`.
 
 ## Pastas
@@ -99,7 +112,7 @@ Para guias passo a passo, execute `jupyter lab` e abra os notebooks de `examples
 | `tests/` | Testes |
 | `examples/` | Notebooks, em inglês e português |
 | `data/` | Dados sintéticos de exemplo |
-| `docs/` | [Erros encontrados no Fabric8](docs/fabric8_errors.pt-BR.md) e suas soluções; [procedimentos alterados](docs/changed_procedures.pt-BR.md); [testes para o Windows](docs/windows_checks.pt-BR.md); [conferência com fontes independentes](docs/validation.pt-BR.md) |
+| `docs/` | [Erros encontrados no Fabric8](docs/fabric8_errors.pt-BR.md) e suas soluções; [procedimentos alterados](docs/changed_procedures.pt-BR.md); [testes para o Windows](docs/windows_checks.pt-BR.md); [o que foi lido e migrado](docs/coverage.pt-BR.md); [conferência com fontes independentes](docs/validation.pt-BR.md) |
 
 ## Crédito
 

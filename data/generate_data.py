@@ -24,6 +24,12 @@ ANSWERS = {
     "joints": {"planes": ((225, 85), (140, 80), (330, 25)), "kappa": 80, "n": (30, 25, 20),
                "scattered": 10},
     "faults": {"sigma1": (30, 0), "sigma3": (120, 0), "ratio": 0.4, "noise": 5, "n": 40},
+    # Similar fold: the thickness divided by that of the hinge is the cosine of the dip.
+    "fold_upper": {"thickness": 100, "noise": 0.5, "n": 21},
+    "fold_lower": {"thickness": 100, "noise": 0.5, "n": 21},
+    # Four quarter folds, with the inflection point at (0, 0).
+    "quarter_folds": {"shapes": ("chevron", "sine", "parabola", "semi-ellipse"),
+                      "height": (100, 150, 200, 200), "vergence": (0, 0, 20, 0), "width": 100},
 }
 
 
@@ -121,6 +127,25 @@ def generate():
     trend, plunge = to_angles(slips)
     data["faults"] = ("dip_direction,dip,trend,plunge", np.column_stack(
         [*poles_to_planes(normals), trend, np.where(slips[:, 2] > 0, -plunge, plunge)]))
+
+    # Boundaries of a folded layer, with small errors as in a digitised photograph.
+    for name in ("fold_upper", "fold_lower"):
+        a = ANSWERS[name]
+        x = np.linspace(-200, 200, a["n"])
+        y = 200 - x**2 / 200 - (a["thickness"] if name == "fold_lower" else 0)
+        points = np.column_stack([x, y]) + rng.normal(0, a["noise"], (a["n"], 2))
+        data[name] = ("x,y", points)
+
+    a = ANSWERS["quarter_folds"]
+    part = np.array([1, 2, 3]) / 3
+    curves = {"chevron": part, "sine": np.sin(part * np.pi / 2),
+              "parabola": 1 - (1 - part) ** 2, "semi-ellipse": np.sqrt(1 - (1 - part) ** 2)}
+    rows = []
+    for shape, height, vergence in zip(a["shapes"], a["height"], a["vergence"]):
+        y = height * curves[shape]
+        x = a["width"] * part + y * np.tan(np.radians(vergence))  # leaning to the right
+        rows.append([*np.column_stack([x, y]).ravel(), vergence])
+    data["quarter_folds"] = ("x_1,y_1,x_2,y_2,x_3,y_3,vergence", np.array(rows))
     return data
 
 

@@ -1,5 +1,7 @@
 """The records of the migration in docs/: complete, and with the right values."""
 
+import csv
+import importlib
 import re
 from pathlib import Path
 
@@ -14,6 +16,8 @@ from pyfabric import (
     angle_between,
     circular_statistics,
     find_clusters,
+    fold_shape,
+    line_from_pitch,
     mean_orientation,
     read_lines,
     rotate,
@@ -101,3 +105,50 @@ def test_fault_values():
     assert fabric8.bott((120, 68), (30, 0), (120, 0), 0.98)[1] == 68
     ours = theoretical_striations(Plane(120, 68), Line(30, 0), Line(120, 0), 0.98)
     assert ours.signed_plunge == pytest.approx(-68, abs=0.5)
+
+
+def test_click_gon_and_fold_values():
+    assert fabric8.clicked_axis(0, 90) == (180, 85)  # error 42
+    errors = [
+        angle_between(Line(t, p), Line(*fabric8.clicked_axis(t, p)))
+        for t in range(0, 360, 5) for p in range(0, 91, 5)
+    ]
+    assert np.mean(errors) == pytest.approx(4.8, abs=0.05)
+    assert 7 < max(errors) < 7.2
+    assert [fabric8.neugrad(0, n)[1] for n in (5, 10, 15)] == [4, 9, 14]  # error 43
+    assert fabric8.line_from_pitch(100, 50, 50, True) == (47, 36)  # error 44
+    assert angle_between(line_from_pitch(Plane(90, 45), 45), Line(35, 30)) < 0.5
+    leaning = [(144, 120), (276, 208), (387, 240)]  # error 47
+    assert [round(fabric8.fourier(leaning, v)[0], 2) for v in (20, -20)] == [0.74, 1.26]
+    assert [round(fold_shape(leaning, vergence=v).b1, 2) for v in (20, -20)] == [1.26, 0.74]
+    shape = fold_shape([(100, 100), (200, 200), (300, 300)])
+    assert [round(b, 2) for b in (shape.b1, shape.b3, shape.b5)] == [1.3, -0.17, 0.09]
+
+
+def test_coverage_of_fabric8():
+    with open(DOCS / "coverage.csv", encoding="utf-8", newline="") as file:
+        table = list(csv.DictReader(file))
+    assert len({row["file"] for row in table}) == 173
+    counts = {}
+    for row in table:
+        counts[row["status"]] = counts.get(row["status"], 0) + 1
+        if row["status"] in ("migrated", "other method") and row["line"]:
+            assert row["read"] != "no", row
+        if row["status"] == "later":
+            assert row["sprint"] in ("7", "8", "10"), row  # sprints not finished yet
+    for language in ("en-US", "pt-BR"):
+        shown = {r[0].strip("`"): int(r[1]) for r in rows("coverage", language)[2:]}
+        assert shown == counts
+
+
+def test_functions_in_the_coverage_list_exist():
+    with open(DOCS / "coverage.csv", encoding="utf-8", newline="") as file:
+        names = {n for row in csv.DictReader(file) for n in re.split("[;,] ", row["pyfabric"])}
+    for name in names:
+        if re.fullmatch(r"[a-z_]+(\.\w+)*", name) and name != "from_universal_stage":
+            module, *path = name.split(".")
+            found = importlib.import_module(f"pyfabric.{module}")
+            if module == "stereonet" and path:
+                found = found.Stereonet
+            for part in path:
+                found = getattr(found, part)

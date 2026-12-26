@@ -82,3 +82,13 @@ def test_faults():
     first, third = to_vector(*a["sigma1"]), to_vector(*a["sigma3"])
     assert np.mean((normals @ first) * (slips @ first) < 0) > 0.9
     assert np.mean((normals @ third) * (slips @ third) > 0) > 0.9
+
+
+def test_folds():
+    a, table = ANSWERS["quarter_folds"], pd.read_csv(DATA / "quarter_folds.csv")
+    hinge = table.x_3 - table.y_3 * np.tan(np.radians(table.vergence))
+    np.testing.assert_allclose(hinge, a["width"], atol=0.1)
+    upper, lower = (pd.read_csv(DATA / f"fold_{side}.csv") for side in ("upper", "lower"))
+    middle = abs(upper.x) < 150  # vertical thickness is constant in a similar fold
+    height = np.interp(upper.x, lower.x, lower.y)
+    assert np.mean((upper.y - height)[middle]) == pytest.approx(100, abs=1)

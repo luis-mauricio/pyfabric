@@ -4,7 +4,7 @@
 
 Open Python code for structural geology data analysis, based on the methods of Fabric8.
 
-> **Work in progress.** Available now: reading and saving data, angles, intersections, rotations, stereonets, statistics, rose diagrams, density contours, fabric shape diagrams, significance test, clusters and fault analysis. See the [plan](PRD.md) (in Portuguese).
+> **Work in progress.** Available now: reading and saving data, angles, intersections, rotations, stereonets, statistics, rose diagrams, density contours, fabric shape diagrams, significance test, clusters, fault analysis and fold analysis. See the [plan](PRD.md) (in Portuguese).
 
 ## Getting started
 
@@ -89,6 +89,19 @@ print(stress_ratio(faults, axes.sigma1, axes.sigma3))
 net.save("dihedra.png")
 ```
 
+Folds: shape, layer thickness and dip isogons:
+
+```python
+from pyfabric import FourierDiagram, ThicknessDiagram, dip_isogons, read_folds, read_profile
+
+FourierDiagram(read_folds("data/quarter_folds.csv")).save("fourier.png")
+isogons = dip_isogons(read_profile("data/fold_upper.csv"), read_profile("data/fold_lower.csv"))
+print(isogons)
+diagram = ThicknessDiagram()
+diagram.add(*isogons.limb("right"))
+diagram.save("thickness.png")
+```
+
 For step-by-step guides, run `jupyter lab` and open the notebooks in `examples/` that end in `en-US`.
 
 ## Folders
@@ -99,7 +112,7 @@ For step-by-step guides, run `jupyter lab` and open the notebooks in `examples/`
 | `tests/` | Tests |
 | `examples/` | Notebooks, in English and Portuguese |
 | `data/` | Synthetic example data |
-| `docs/` | [Errors found in Fabric8](docs/fabric8_errors.en-US.md) and their solutions; [changed procedures](docs/changed_procedures.en-US.md); [checks to run on Windows](docs/windows_checks.en-US.md); [checks against independent sources](docs/validation.en-US.md) |
+| `docs/` | [Errors found in Fabric8](docs/fabric8_errors.en-US.md) and their solutions; [changed procedures](docs/changed_procedures.en-US.md); [checks to run on Windows](docs/windows_checks.en-US.md); [what was read and migrated](docs/coverage.en-US.md); [checks against independent sources](docs/validation.en-US.md) |
 
 ## Credits
 

@@ -38,3 +38,14 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Estria teórica e seta do Hoeppener | O sentido e o lado vêm de comparações de ângulos ou de pixels | Vêm do vetor de tensão e do movimento da capa | O sentido se invertia em casos no limite | 37, 38 |
 | Pontos do Mohr em 3D | Cada falha usa o seu próprio R, mas os círculos usam o R médio | `resolved_stress` usa o R que você informar. Nos exemplos, é o mesmo para todas as falhas | Com o mesmo R, os pontos sempre ficam entre os círculos | – |
 | Escala do diagrama de Mohr | Divide pelo ângulo e pela maior tensão | A escala depende só das tensões informadas | Havia divisão por zero | 39 |
+| Ângulos em gon | O pitch, o seu plano e a abertura dos círculos mínimos não são convertidos; alguns comprimentos são | Converte todos os ângulos, e só os ângulos | Graus e gon ficavam misturados | 43, 44 |
+| σ1 e σ3 por clique | Medidos a partir do meio da imagem, na projeção de Lambert | Ainda não há clique; os eixos são calculados ou digitados | A posição ficava errada | 42 |
+| Pontos do quarto de dobra | Números inteiros, com y sempre positivo | Decimais e valores negativos; uma sinforme dá a mesma forma que uma antiforme | Com valores negativos, b3 ficaria com o sinal errado | – |
+| Ordem dos pontos do quarto de dobra | Não é conferida | Devem ir do ponto de inflexão até a charneira | Pontos fora de ordem dão uma forma sem significado | – |
+| Vergência | Positiva para a esquerda no cálculo e para a direita no rótulo | Positiva para a direita | O rótulo e o cálculo discordavam | 47 |
+| Diagrama de Fourier e gráfico de espessura | Pontos fora dos limites não aparecem; a curva é interrompida acima de 1,5 | Os eixos aumentam para mostrá-los | Dados sumiam sem aviso | – |
+| Linhas do diagrama de Fourier | A versão impressa tem algumas linhas em outras posições | Usa sempre as da tela | As linhas da tela seguem melhor as formas ideais | – |
+| Espessura que falta | Digitada como 0 | `None` ou `nan`; 0 não é aceito | 0 é uma espessura, e não um valor ausente | – |
+| Espessura a partir do perfil | Comprimento da isógona, por cliques em uma imagem | Distância perpendicular à camada, a partir de pontos ao longo dos dois limites. Os cliques na imagem estão previstos para a Sprint 8 | Dobras similares apareciam como paralelas | 45, 46 |
+| Isógonas de mergulho | Desenhadas à mão, com uma linha que segue o mouse | Calculadas a partir de uma curva suave que passa pelos pontos de cada limite | Pode ser repetido e fornece a espessura | 48 |
+| Desenho das calotas de contagem | Deixa de fora os nós das bordas direita e inferior e desenha alguns nós um pouco fora da rede | Desenha todos os nós dentro da rede, até a borda | O desenho não era simétrico; nenhum resultado depende dele | – |
