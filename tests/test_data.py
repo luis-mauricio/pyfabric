@@ -121,3 +121,19 @@ def test_strained_objects():
     # Circles that almost touch: 1.05 / 0.5**0.5 before the strain.
     distance = np.hypot(offsets[:, 0] / 2**0.5, offsets[:, 1] * 2**0.5)
     assert distance.min() == pytest.approx(1.05 * 2**0.5, rel=0.02)
+
+
+def test_markers_and_ellipsoids():
+    from pyfabric import WellmanDiagram, ellipsoid_shape, read_ellipsoids, read_markers
+
+    points = WellmanDiagram(*read_markers(DATA / "markers.csv")).points
+    # Conic through the points: a x² + b x y + c y² = 1.
+    x, y = points.T
+    a, b, c = np.linalg.lstsq(np.column_stack([x**2, x * y, y**2]), np.ones(len(x)), rcond=None)[0]
+    values, vectors_ = np.linalg.eigh([[a, b / 2], [b / 2, c]])
+    assert (values[1] / values[0]) ** 0.5 == pytest.approx(2, abs=0.15)
+    angle = np.degrees(np.arctan2(vectors_[1, 0], vectors_[0, 0]))
+    assert (angle - 30 + 90) % 180 - 90 == pytest.approx(0, abs=4)
+    shape = ellipsoid_shape(read_ellipsoids(DATA / "ellipsoids.csv"))
+    assert np.exp(np.log(shape.xy).mean()) == pytest.approx(1.5, abs=0.1)
+    assert np.exp(np.log(shape.yz).mean()) == pytest.approx(2, abs=0.13)

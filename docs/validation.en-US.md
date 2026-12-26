@@ -24,6 +24,9 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 | Rf/φ: limits of the symmetry test | Simulation of symmetrical data (400 samples for each case) | **Close** to the table of Fabric8: differences of up to 0.07, and of up to 0.2 for a strain of 1.5 with fewer than 50 objects |
 | Fry diagram | Simulated points with a known strain | The empty area has the shape of the strain ellipse |
 | Projection method | Ellipses with a known shape, and simulated objects | Same for equal ellipses; for 500 objects in any direction and a strain of 2, R from 1.9 to 2.1 |
+| Wellman diagram | Lines with a known strain | All the points are on the strain ellipse |
+| Flinn and Hsü diagrams | Values calculated by hand; elongations of 7 ellipsoids in a picture of the manual of Fabric8; formulas of [structr](https://tobiste.github.io/structr/reference/hsu_plot.html) | Same |
+| Simple shear and flattening | Exact solution for a circle; shift of each pixel in Fabric8, with and without a growing shear | Same as the solution; differences of up to 1% from Fabric8 |
 | Spherical aperture | Angular standard deviation, 81°/√*k* | Almost the same for clustered data; it contains about 65% of the data |
 | Circular aperture | Girdles with a known opening | **Smaller than the real opening** (see below) |
 | Counting | mplstereonet 0.6.3, 1% cell | Same at 3,721 points for each data set |
@@ -87,6 +90,12 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 - The zero of the azimuth and the sign of the tilt depend on the stage and on how the section is mounted. The result can be turned by 180°. Check it with a grain of known orientation.
 - The conversion is for an axis laid down, parallel to the E-W axis of the stage (equatorial position). If the axis was set vertical (polar position), use `90 − tilt` and the opposite side.
 - The refractive index is not corrected.
+
+**Wellman, Flinn and Hsü, and shear box.**
+- The Wellman method assumes that the strain is the same in all the fossils and that the two lines were perpendicular. If the points do not form an ellipse, one of these is not true. Lines close to the reference line give points close to its ends, which say little about the ellipse.
+- The amount of strain and the shape do not depend on the volume. The elongations do: they assume that the volume did not change. For this reason, they can be different from the ones in the file.
+- In the shear box, `factor` only shows what a shear that grows upwards looks like. It is the formula of Fabric8, without a physical meaning.
+- Wellman (1962), Flinn (1962), Hossack (1968) and Hsu (1966) were not read in the original.
 
 ## Sources
 

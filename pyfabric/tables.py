@@ -35,8 +35,16 @@ _ALIASES = {
     "phi": {"phi", "angle", "angulo"},
     "radius": {"radius", "raio"},
     "object": {"object", "grain", "objeto", "grao"},
+    "long": {"long", "longaxis", "x", "longo", "eixolongo", "maior"},
+    "middle": {"middle", "middleaxis", "intermediate", "y", "intermediario",
+               "eixointermediario", "medio"},
+    "short": {"short", "shortaxis", "z", "curto", "eixocurto", "menor"},
+    "e1": {"e1"},
+    "e2": {"e2"},
+    "e3": {"e3"},
     "orientation": {"orientation", "attitude", "atitude", "orientacao"},
 }
+_AXES, _ELONGATIONS = ("long", "middle", "short"), ("e1", "e2", "e3")
 _TEXT = {Plane: {"plane", "plano"}, Line: {"line", "linha"}}
 
 
@@ -132,7 +140,10 @@ def _keys(kind):
         return [kind]
     if kind == "striation":
         return ["trend", "plunge", "sense"]
-    return [key for key in _ALIASES if key not in (*single, "sense")]
+    if kind == "ellipsoid":
+        return [*_AXES, *_ELONGATIONS]
+    others = (*single, *_AXES, *_ELONGATIONS, "sense")
+    return [key for key in _ALIASES if key not in others]
 
 
 def _find_columns(names, kind, suffix, columns):
@@ -275,6 +286,26 @@ def _ratio_parser(found, unit, right_hand_rule):
     return (("ratio",), parse) if "ratio" in found else (None, "ratio")
 
 
+def _ellipsoid_parser(found, unit, right_hand_rule):
+    def axes(*texts):
+        values = [parse_number(text) for text in texts]
+        if not values[0] >= values[1] >= values[2] > 0:
+            raise ValueError("the axes must be in order, long >= middle >= short, and above 0")
+        return values
+
+    def elongations(*texts):
+        values = [100 + parse_number(text) for text in texts]
+        if not values[0] >= values[1] >= values[2] > 0:
+            raise ValueError("the elongations must be in order, e1 >= e2 >= e3, and above -100%")
+        return values
+
+    if all(key in found for key in _AXES):
+        return _AXES, axes
+    if all(key in found for key in _ELONGATIONS):
+        return _ELONGATIONS, elongations
+    return None, "long, middle and short, or e1, e2 and e3 (in %)"
+
+
 _PARSERS = {
     Plane: _plane_parser,
     Line: _line_parser,
@@ -290,6 +321,7 @@ _PARSERS = {
     "phi": _coordinate_parser("phi"),
     "radius": _number_parser("radius", np.inf, zero=False, is_angle=False),
     "object": _coordinate_parser("object"),
+    "ellipsoid": _ellipsoid_parser,
 }
 
 
@@ -604,6 +636,31 @@ def read_outlines(path, *, columns=None, sheet=0, header=1, rows=None, on_error=
     )
     corners = np.column_stack([x, y])
     return [corners[number == one] for one in dict.fromkeys(number)]
+
+
+def read_markers(path, *, columns=None, sheet=0, header=1, rows=None, on_error="raise"):
+    """Read pairs of lines that were perpendicular, for WellmanDiagram.
+
+    Columns angle_1 and angle_2, in degrees from the reference line, counterclockwise.
+    Returns the two lists of angles. See read_planes for the other options.
+    """
+    return tuple(_load(
+        path, [("phi", "1"), ("phi", "2")], columns=columns, sheet=sheet, header=header,
+        rows=rows, right_hand_rule=False, unit="deg", on_error=on_error,
+    ))
+
+
+def read_ellipsoids(path, *, columns=None, sheet=0, header=1, rows=None, on_error="raise"):
+    """Read ellipsoids, for ellipsoid_shape, FlinnDiagram and HsuDiagram.
+
+    Columns long, middle and short (or x, y and z); or the elongations e1, e2 and e3,
+    in %, which are converted to axes: 40, 20 and -20 become 140, 120 and 80.
+    Returns one row for each ellipsoid. See read_planes for the other options.
+    """
+    return _load(
+        path, [("ellipsoid", "")], columns=columns, sheet=sheet, header=header, rows=rows,
+        right_hand_rule=False, unit="deg", on_error=on_error,
+    )[0]
 
 
 def write_data(path, *data, decimal=".", overwrite=False, **values):

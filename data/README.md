@@ -17,7 +17,9 @@
 | `ellipses.csv` | Shape and direction of 80 elliptical objects | Strain ratio 2, long axis at 30° |
 | `centres.csv` | 121 circles of several sizes after the strain: centre and shortest radius | The same strain |
 | `outlines.csv` | Outlines of 60 elliptical objects, with 16 corners each | The same strain |
+| `markers.csv` | Directions of two lines in 12 fossils, perpendicular before the strain (error of 1°) | The same strain |
+| `ellipsoids.csv` | Axes of 15 strained pebbles | X/Y = 1.5 and Y/Z = 2, with a spread of 8% |
 
 Because of the scatter, the mean of the measurements is close to this value, but not identical. The mean plane of `foliation.csv`, for example, is 124/29, in Fabric8 as well as in pyfabric.
 
-Columns, in degrees: `dip_direction`, `dip`, `trend`, `plunge` and `strike`. In the files of folds, `x` is to the right, `y` is up, and `vergence` is in degrees. In the files of strain, `ratio` is the long axis divided by the short axis, and `angle` is measured from the horizontal, counterclockwise.
+Columns, in degrees: `dip_direction`, `dip`, `trend`, `plunge` and `strike`. In the files of folds, `x` is to the right, `y` is up, and `vergence` is in degrees. In the files of strain, `ratio` is the long axis divided by the short axis, and the angles are measured from the horizontal, counterclockwise.

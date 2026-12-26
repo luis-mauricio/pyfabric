@@ -34,6 +34,10 @@ ANSWERS = {
     "ellipses": {"ratio": 2, "angle": 30, "initial": (1.2, 2.5), "n": 80},
     "centres": {"ratio": 2, "angle": 30, "width": 600, "height": 400},
     "outlines": {"ratio": 2, "angle": 30, "initial": (1, 2), "n": 60, "corners": 16},
+    # Two lines of deformed fossils, perpendicular before the strain.
+    "markers": {"ratio": 2, "angle": 30, "noise": 1, "n": 12},
+    # Pebbles, in whole numbers: ratios of the axes, with a random error of 8%.
+    "ellipsoids": {"xy": 1.5, "yz": 2, "noise": 0.08, "n": 15},
 }
 
 
@@ -189,6 +193,21 @@ def generate():
         rows.append(np.column_stack(
             [np.full(len(t), i + 1), x + 100 * (i % 10) + 50, y + 100 * (i // 10) + 50]))
     data["outlines"] = ("object,x,y", np.vstack(rows))
+
+    a = ANSWERS["markers"]
+    turn = np.radians(rng.uniform(0, 180, a["n"]))
+    lines = []
+    for t in (turn, turn + np.pi / 2):
+        x, y = stretch(a["ratio"], a["angle"]) @ np.array([np.cos(t), np.sin(t)])
+        angle = np.degrees(np.arctan2(y, x)) + rng.normal(0, a["noise"], a["n"])
+        lines.append((angle + 90) % 180 - 90)
+    data["markers"] = ("angle_1,angle_2", np.column_stack(lines))
+
+    a = ANSWERS["ellipsoids"]
+    short = rng.uniform(20, 60, a["n"])
+    middle = short * a["yz"] * np.exp(rng.normal(0, a["noise"], a["n"]))
+    long = middle * a["xy"] * np.exp(rng.normal(0, a["noise"], a["n"]))
+    data["ellipsoids"] = ("long,middle,short", np.rint(np.column_stack([long, middle, short])))
     return data
 
 

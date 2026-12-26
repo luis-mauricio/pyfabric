@@ -62,7 +62,7 @@ Depois da Sprint 5, o código das Sprints 1 a 5 foi relido para completar esses 
 | **5** | Falhas: estrias, Hoeppener, diedros, fator de forma e Mohr | Concluída |
 | **6** | Dobras: Fourier, T'α/α e isógonas | Concluída |
 | **7A** | Strain a partir de objetos: Rf/φ, Fry e Panozzo | Concluída |
-| **7B** | Strain: Wellman, Flinn/Hsü e cisalhamento simples | Planejada |
+| **7B** | Strain: Wellman, Flinn/Hsü e cisalhamento simples | Concluída |
 | **7C** | Strain: Talbot e Mohr de deformação | Planejada |
 | **8** | Mapa estrutural, reconstrução de dados a partir de imagem e imagem no fundo do estereograma | Planejada |
 | **9** | Validação final, documentação e exemplos | Planejada |
@@ -308,6 +308,28 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 
 **Pendente:** conferir a tabela de limites de simetria em Lisle (1985).
 
+### Sprint 7B: Wellman, Flinn/Hsü e caixa de cisalhamento
+
+**Decisões**
+
+- **Wellman:** o usuário informa as direções das duas linhas de cada fóssil, e o pyfabric calcula os pontos. A elipse é informada pelo usuário, como no Fry.
+- **Hsü:** os pontos seguem a grade do Fabric8, com espaçamento uniforme de ν.
+- **Caixa de cisalhamento:** aplicada a pontos e a imagens, sem mudar a área.
+- **Cliques em imagens:** Sprint 8.
+
+**Tarefas**
+
+- [x] **7B.0** Ler as telas, as rotinas e os manuais do Fabric8, comparar com outras fontes e apresentar o resumo
+- [x] **7B.1** Diagrama de Wellman
+- [x] **7B.2** Diagramas de Flinn (linear e logarítmico) e de Hsü
+- [x] **7B.3** Cisalhamento simples, uniforme ou crescente, e achatamento
+- [x] **7B.4** Leitura de tabelas, dados sintéticos e notebook de exemplo
+- [x] **7B.5** Relatar os erros do Fabric8 e as soluções (nº 59 a 66)
+
+**Validação:** os pontos de Wellman ficam na elipse de deformação conhecida. Os alongamentos coincidem com os de uma imagem do manual do Fabric8. Os erros 59 e 60 aparecem em imagens do programa original, nos manuais.
+
+**Sugestão pendente:** procurar os erros das sprints anteriores nas imagens dos manuais, sem precisar do Windows.
+
 ## 4. Comparação com o Fabric8: Sprints 0 a 2
 
 Revisão feita após a Sprint 2, pela regra 4.
@@ -387,3 +409,4 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 - Média de direções sem sentido pelo método dos ângulos dobrados.
 - Distribuições de Watson ou de Bingham para planos e linhas dispersos.
 - Ajuste automático da elipse na área vazia do diagrama de Fry.
+- Ajuste automático da elipse aos pontos do diagrama de Wellman.

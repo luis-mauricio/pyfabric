@@ -2,6 +2,7 @@
 
 from .clusters import find_clusters
 from .density import density
+from .ellipsoid import FlinnDiagram, HsuDiagram, ellipsoid_shape
 from .fabric_shape import (
     OrientationCylindricityDiagram,
     SignificanceDiagram,
@@ -33,17 +34,20 @@ from .notation import parse_line, parse_plane, to_compass
 from .orientation import Line, Plane
 from .projection import project, unproject
 from .rose import RoseDiagram, rose_sectors
+from .shear import flatten, flatten_image, simple_shear, simple_shear_image
 from .statistics import circular_statistics, mean_orientation, principal_axes
 from .stereonet import Stereonet
-from .strain import FryDiagram, outline_centres, projection_strain, rf_phi
+from .strain import FryDiagram, WellmanDiagram, outline_centres, projection_strain, rf_phi
 from .tables import (
     DataError,
     read_centres,
     read_directions,
     read_ellipses,
+    read_ellipsoids,
     read_faults,
     read_folds,
     read_lines,
+    read_markers,
     read_outlines,
     read_pairs,
     read_planes,
@@ -55,8 +59,10 @@ from .tables import (
 __all__ = [
     "DataError",
     "Fault",
+    "FlinnDiagram",
     "FourierDiagram",
     "FryDiagram",
+    "HsuDiagram",
     "Line",
     "MohrDiagram",
     "OrientationCylindricityDiagram",
@@ -66,13 +72,17 @@ __all__ = [
     "Stereonet",
     "ThicknessDiagram",
     "VollmerDiagram",
+    "WellmanDiagram",
     "WoodcockDiagram",
     "angle_between",
     "circular_statistics",
     "density",
     "dip_isogons",
+    "ellipsoid_shape",
     "fabric_indices",
     "find_clusters",
+    "flatten",
+    "flatten_image",
     "fold_shape",
     "intersection",
     "line_from_pitch",
@@ -88,9 +98,11 @@ __all__ = [
     "read_centres",
     "read_directions",
     "read_ellipses",
+    "read_ellipsoids",
     "read_faults",
     "read_folds",
     "read_lines",
+    "read_markers",
     "read_outlines",
     "read_pairs",
     "read_planes",
@@ -102,6 +114,8 @@ __all__ = [
     "rose_sectors",
     "rotate",
     "significance",
+    "simple_shear",
+    "simple_shear_image",
     "stress_axes",
     "stress_on_plane",
     "stress_ratio",

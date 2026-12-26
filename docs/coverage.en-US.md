@@ -10,9 +10,9 @@ The [complete list](coverage.csv) has the 173 source files of Fabric8 and shows 
 
 | Status | Rows | Meaning |
 |---|---|---|
-| `migrated` | 143 | The calculation or plot is in pyfabric |
+| `migrated` | 148 | The calculation or plot is in pyfabric |
 | `other method` | 30 | pyfabric gets the same result in another way, such as NumPy or Matplotlib |
-| `later` | 65 | Planned; the column `sprint` shows when |
+| `later` | 62 | Planned; the column `sprint` shows when |
 | `out of scope` | 57 | Printing, reports in RTF, HPGL and DXF, and file formats of Fabric8 |
 | `not used` | 67 | Fabric8 itself does not use it |
 | `no calculation` | 168 | Menus, colours, texts, files and libraries |

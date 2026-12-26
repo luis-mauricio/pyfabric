@@ -4,7 +4,7 @@
 
 Código Python aberto para análise de dados de geologia estrutural, a partir dos métodos do Fabric8.
 
-> **Em desenvolvimento.** Já disponível: leitura e gravação de dados, ângulos, interseções, rotações, estereogramas, estatística, rosetas, contornos de densidade, diagramas de forma da trama, teste de significância, agrupamentos, análise de falhas, análise de dobras e strain (métodos Rf/φ, Fry e de projeção). Veja o [plano](PRD.md).
+> **Em desenvolvimento.** Já disponível: leitura e gravação de dados, ângulos, interseções, rotações, estereogramas, estatística, rosetas, contornos de densidade, diagramas de forma da trama, teste de significância, agrupamentos, análise de falhas, análise de dobras e strain (métodos Rf/φ, Fry, de projeção e de Wellman, diagramas de Flinn e Hsü, caixa de cisalhamento). Veja o [plano](PRD.md).
 
 ## Como usar
 
@@ -114,6 +114,17 @@ print(projection_strain(read_outlines("data/outlines.csv")))
 diagram = FryDiagram(*read_centres("data/centres.csv", radii=True))
 diagram.ellipse(ratio=2, angle=30, long_axis=4)
 diagram.save("fry.png")
+```
+
+Forma de elipsoides de deformação:
+
+```python
+from pyfabric import HsuDiagram, ellipsoid_shape, read_ellipsoids
+
+print(ellipsoid_shape(read_ellipsoids("data/ellipsoids.csv")))
+diagram = HsuDiagram()
+diagram.add(read_ellipsoids("data/ellipsoids.csv"))
+diagram.save("hsu.png")
 ```
 
 Para guias passo a passo, execute `jupyter lab` e abra os notebooks de `examples/` que terminam em `pt-BR`.

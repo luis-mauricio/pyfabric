@@ -2,14 +2,15 @@
 
 # Erros encontrados no Fabric8 e soluções no pyfabric
 
-Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 7A, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
+Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 7B, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
 
 **Como cada erro foi verificado**
 
 - **Executado:** a rotina original foi transcrita em Python e o erro apareceu com dados de teste.
 - **Lido:** o erro foi identificado na leitura do código, sem executar a rotina.
+- **Manual:** o resultado errado também aparece em uma imagem do programa original, no manual dele.
 
-O programa original (`Fabric8.exe`) não foi executado; isso está previsto para o final do projeto. Antes de citar um destes erros em uma publicação, convém confirmá-lo no programa.
+As imagens dos manuais só foram consultadas para os erros 59 a 66. O programa original (`Fabric8.exe`) não foi executado; isso está previsto para o final do projeto. Antes de citar um destes erros em uma publicação, convém confirmá-lo no programa.
 
 ## Resumo
 
@@ -73,6 +74,14 @@ O programa original (`Fabric8.exe`) não foi executado; isso está previsto para
 | 56 | Rf/φ: falta o limite de simetria para alguns números de objetos | `RfPhi.pas:255` | Lido |
 | 57 | Rf/φ: ângulos medidos em imagens são horários | `Unit87.pas:798` | Lido |
 | 58 | Fry: elipse horizontal causa erro | `Unit67.pas:1197`, `1915` | Lido |
+| 59 | Hsü: a intensidade da deformação está invertida | `Unit98.pas:673` | Executado, manual |
+| 60 | Caixa de cisalhamento: o achatamento é forte demais | `Unit59.pas:1057` | Executado, manual |
+| 61 | Hsü: os pontos não seguem a grade | `Unit98.pas:753` | Executado |
+| 62 | Flinn e Hsü: uma esfera causa erro | `Unit98.pas:612`, `673`, `674` | Lido |
+| 63 | Flinn e Hsü: eixos longos podem ser grandes demais para o cálculo | `Unit98.pas:665` | Lido |
+| 64 | Wellman: o centro da elipse sai do lugar | `Unit102.pas:1490`, `1491` | Executado |
+| 65 | Wellman: a primeira elipse pode ter R menor que 1 | `Unit102.pas:1488`, `1489` | Executado |
+| 66 | Wellman: elipse horizontal causa erro | `Unit102.pas:1337`, `1342`, `1967`, `2004` | Lido |
 
 ## Leitura e conversão de dados
 
@@ -391,6 +400,46 @@ O programa original (`Fabric8.exe`) não foi executado; isso está previsto para
 - **Efeito:** mensagem de erro.
 - **Solução:** a elipse é desenhada a partir da razão, do ângulo e do tamanho.
 
+### 59. Hsü: a intensidade da deformação está invertida
+- **Erro:** a fórmula de εs tem a raiz no denominador e usa e1 − e3 duas vezes, em vez de e1 − e2.
+- **Efeito:** o elipsoide menos deformado fica mais longe da origem. Na imagem do manual (`Flinn-Hsu-E.doc`, Fig. 6), o elipsoide 120/100/100 está na borda do diagrama, em 1,32; o valor correto é 0,15.
+- **Solução:** εs = √[((e1 − e2)² + (e2 − e3)² + (e3 − e1)²) / 3], com deformações naturais. É a fórmula de Nádai, usada também pelo [structr](https://tobiste.github.io/structr/reference/hsu_plot.html).
+
+### 60. Caixa de cisalhamento: o achatamento é forte demais
+- **Erro:** a base da nova imagem é calculada a partir da nova altura, e não da base da caixa.
+- **Efeito:** na imagem do manual (`Shear_box.doc`, Fig. 7), um achatamento para 70% resulta em 45% da altura, com a largura de 70%, e a área muda. Abaixo de cerca de 50%, a altura é negativa, e a imagem sairia invertida.
+- **Solução:** a altura é a porcentagem informada, e a área não muda.
+
+### 61. Hsü: os pontos não seguem a grade
+- **Erro:** as linhas de ν têm espaçamento uniforme, mas os pontos usam 2/3 · arctan ν.
+- **Efeito:** pontos a até 2,7° do seu valor na grade. Com ν = 0,45, o ponto fica em 0,54.
+- **Solução:** os pontos seguem a grade, como no structr.
+
+### 62. Flinn e Hsü: uma esfera causa erro
+- **Erro:** não há teste para eixos iguais (X = Y = Z), e a diferença entre eles é um divisor. No diagrama de Flinn em escala linear, isso acontece se todos os elipsoides forem esferas.
+- **Efeito:** mensagem de erro.
+- **Solução:** εs é 0, o ponto fica na origem, e ν e k aparecem como `nan` (sem valor).
+
+### 63. Flinn e Hsü: eixos longos podem ser grandes demais para o cálculo
+- **Erro:** os três eixos são multiplicados como números inteiros. Acima de cerca de 1290 em cada eixo, o produto não cabe em 32 bits. Depende de como o programa foi compilado.
+- **Efeito:** alongamentos errados ou mensagem de erro.
+- **Solução:** números decimais, sem esse limite.
+
+### 64. Wellman: o centro da elipse sai do lugar
+- **Erro:** o centro fica no meio dos pontos extremos. Pela construção, ele é o meio da linha de referência. Os pontos do lado oposto são desenhados a partir desse centro errado.
+- **Efeito:** em simulações com deformação 2 a 30° da linha de referência, o centro ficou tipicamente deslocado em 20% da meia linha com 5 objetos e em 6% com 10.
+- **Solução:** o centro é o meio da linha de referência.
+
+### 65. Wellman: a primeira elipse pode ter R menor que 1
+- **Erro:** a altura do conjunto de pontos é sempre usada como eixo longo.
+- **Efeito:** se os pontos formarem um conjunto mais largo que alto, R é menor que 1 até o usuário mudar a elipse.
+- **Solução:** R menor que 1 não é aceito.
+
+### 66. Wellman: elipse horizontal causa erro
+- **Erro:** o mesmo do erro 58: o ângulo é dividido pelo seu próprio valor absoluto para mover um eixo.
+- **Efeito:** mensagem de erro com 0°.
+- **Solução:** a elipse é desenhada a partir da razão e do ângulo.
+
 ## Procedimentos alterados
 
 O que o pyfabric faz de forma diferente, e por quê, está [nesta lista](changed_procedures.pt-BR.md). Os testes previstos para o programa original estão [em outra](windows_checks.pt-BR.md).
@@ -406,4 +455,4 @@ O código está certo nestes casos:
 
 ## Testes
 
-Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 17 e o 36, conferidos à parte.
+Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_ellipsoid_shear.py`](../tests/test_ellipsoid_shear.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 17 e o 36, conferidos à parte.

@@ -2,14 +2,15 @@
 
 # Errors found in Fabric8 and solutions in pyfabric
 
-Errors found in the Fabric8 source code during the migration, up to Sprint 7A, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
+Errors found in the Fabric8 source code during the migration, up to Sprint 7B, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
 
 **How each error was checked**
 
 - **Run:** the original routine was transcribed to Python, and the error appeared with test data.
 - **Read:** the error was identified by reading the code, without running the routine.
+- **Manual:** the wrong result also appears in a picture of the original program, in its manual.
 
-The original program (`Fabric8.exe`) was not run; this is planned for the end of the project. Before citing one of these errors in a publication, confirm it in the program.
+The pictures of the manuals were only searched for errors 59 to 66. The original program (`Fabric8.exe`) was not run; this is planned for the end of the project. Before citing one of these errors in a publication, confirm it in the program.
 
 ## Summary
 
@@ -73,6 +74,14 @@ The original program (`Fabric8.exe`) was not run; this is planned for the end of
 | 56 | Rf/φ: no limit of symmetry for some numbers of objects | `RfPhi.pas:255` | Read |
 | 57 | Rf/φ: angles from a picture are clockwise | `Unit87.pas:798` | Read |
 | 58 | Fry: horizontal ellipse causes an error | `Unit67.pas:1197`, `1915` | Read |
+| 59 | Hsü: the amount of strain is inverted | `Unit98.pas:673` | Run, manual |
+| 60 | Shear box: flattening is too strong | `Unit59.pas:1057` | Run, manual |
+| 61 | Hsü: the points do not follow the grid | `Unit98.pas:753` | Run |
+| 62 | Flinn and Hsü: a sphere causes an error | `Unit98.pas:612`, `673`, `674` | Read |
+| 63 | Flinn and Hsü: long axes can be too large for the calculation | `Unit98.pas:665` | Read |
+| 64 | Wellman: the centre of the ellipse is out of place | `Unit102.pas:1490`, `1491` | Run |
+| 65 | Wellman: the first ellipse can have R below 1 | `Unit102.pas:1488`, `1489` | Run |
+| 66 | Wellman: horizontal ellipse causes an error | `Unit102.pas:1337`, `1342`, `1967`, `2004` | Read |
 
 ## Reading and converting data
 
@@ -391,6 +400,46 @@ The original program (`Fabric8.exe`) was not run; this is planned for the end of
 - **Effect:** error message.
 - **Solution:** the ellipse is drawn from its ratio, angle and size.
 
+### 59. Hsü: the amount of strain is inverted
+- **Error:** the formula of εs has the root in the denominator, and uses e1 − e3 twice instead of e1 − e2.
+- **Effect:** the least strained ellipsoid is the farthest from the origin. In the picture of the manual (`Flinn-Hsu-E.doc`, Fig. 6), the ellipsoid 120/100/100 is at the edge of the diagram, at 1.32; the correct value is 0.15.
+- **Solution:** εs = √[((e1 − e2)² + (e2 − e3)² + (e3 − e1)²) / 3], with natural strains. It is the formula of Nádai, also used by [structr](https://tobiste.github.io/structr/reference/hsu_plot.html).
+
+### 60. Shear box: flattening is too strong
+- **Error:** the bottom of the new picture is calculated from the new height, and not from the bottom of the box.
+- **Effect:** in the picture of the manual (`Shear_box.doc`, Fig. 7), a flattening to 70% gives 45% of the height, with the width of 70%, so the area changes. Below about 50% the height is negative, and the picture would be upside down.
+- **Solution:** the height is the percentage given, and the area does not change.
+
+### 61. Hsü: the points do not follow the grid
+- **Error:** the lines of ν are evenly spaced, but the points use 2/3 · arctan ν.
+- **Effect:** points up to 2.7° away from their value on the grid. With ν = 0.45, the point is at 0.54.
+- **Solution:** the points follow the grid, as in structr.
+
+### 62. Flinn and Hsü: a sphere causes an error
+- **Error:** there is no test for equal axes (X = Y = Z), and the difference between them is a divisor. In the Flinn diagram with linear scale, this happens if all the ellipsoids are spheres.
+- **Effect:** error message.
+- **Solution:** εs is 0, the point is at the origin, and ν and k are shown as `nan` (no value).
+
+### 63. Flinn and Hsü: long axes can be too large for the calculation
+- **Error:** the three axes are multiplied as whole numbers. Above about 1290 for each axis, the product does not fit in 32 bits. It depends on how the program was compiled.
+- **Effect:** wrong elongations or an error message.
+- **Solution:** decimal numbers, without this limit.
+
+### 64. Wellman: the centre of the ellipse is out of place
+- **Error:** the centre is halfway between the extreme points. The construction defines it as the middle of the reference line. The points on the opposite side are drawn from this wrong centre.
+- **Effect:** in simulations with a strain of 2 at 30° to the reference line, the centre was typically 20% of the half-line out of place with 5 objects, and 6% with 10.
+- **Solution:** the centre is the middle of the reference line.
+
+### 65. Wellman: the first ellipse can have R below 1
+- **Error:** the height of the group of points is always taken as the long axis.
+- **Effect:** if the points form a group wider than high, R is below 1 until the user changes the ellipse.
+- **Solution:** R below 1 is not accepted.
+
+### 66. Wellman: horizontal ellipse causes an error
+- **Error:** the same as error 58: the angle is divided by its own absolute value to move an axis.
+- **Effect:** error message with 0°.
+- **Solution:** the ellipse is drawn from its ratio and angle.
+
 ## Changed procedures
 
 What pyfabric does differently, and why, is in [this list](changed_procedures.en-US.md). The checks planned for the original program are in [another one](windows_checks.en-US.md).
@@ -406,4 +455,4 @@ The code is right in these cases:
 
 ## Tests
 
-The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except numbers 17 and 36, which were checked separately.
+The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_ellipsoid_shear.py`](../tests/test_ellipsoid_shear.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except numbers 17 and 36, which were checked separately.

@@ -19,7 +19,7 @@ Basic.pas,465,RightS,no,no calculation,,,"text, dialogs and colours"
 Basic.pas,470,SpaceS,no,no calculation,,,"text, dialogs and colours"
 Basic.pas,480,Tan,yes,other method,1,NumPy,
 Basic.pas,485,TabS,no,no calculation,,,"text, dialogs and colours"
-Basic.pas,506,Texttest,no,no calculation,,,"text, dialogs and colours"
+Basic.pas,506,Texttest,partly,no calculation,,,"text, dialogs and colours"
 Basic.pas,542,UcaseS,partly,no calculation,,,"text, dialogs and colours"
 Basic.pas,550,WeiterF,no,no calculation,,,"text, dialogs and colours"
 Basic.pas,561,AngleTextOut,no,no calculation,,,"text, dialogs and colours"
@@ -51,7 +51,7 @@ Dateien.pas,150,LiesPitch,yes,out of scope,,tables,file formats of Fabric8; pyfa
 Dateien.pas,201,LiesDaten,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
 Dateien.pas,250,LiesPunkte,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
 Dateien.pas,295,LiesBrunton,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
-Dateien.pas,347,LiesFlinn,partly,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
+Dateien.pas,347,LiesFlinn,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
 Dateien.pas,395,LiesKarte,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
 Dateien.pas,458,LiesDatenT,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
 Dateien.pas,499,Wlies,partly,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
@@ -237,7 +237,7 @@ Plotten.pas,613,AchsenPlot,yes,later,7C,,Talbot method
 Plotten.pas,653,Striemung,yes,migrated,5,stereonet.hoeppener,
 Plotten.pas,727,PlotDreieck,yes,other method,5,faults.StressRatio.plot,triangle of the eigenvalue method
 Plotten.pas,800,TSchirm,yes,migrated,6,folds.ThicknessDiagram,
-Plotten.pas,874,PlotFlinn,partly,later,7B,,Flinn diagram
+Plotten.pas,874,PlotFlinn,yes,later,7C,,Flinn diagram of the Talbot method
 Plotten.pas,1015,PixelCalotte,yes,migrated,3,density,
 Plotten.pas,1153,CosPoWI,yes,migrated,3,density,
 Plotten.pas,1335,AzimutFallen,yes,migrated,3,density,
@@ -289,12 +289,13 @@ Unit10.pas,,(other routines),no,no calculation,,,"plot: typed data: menus, files
 Unit100.pas,641,CheckBoxOKClick,yes,migrated,5,faults; mohr,direct R
 Unit100.pas,,(other routines),no,no calculation,,,"direct R: menus, files, colours"
 Unit101.pas,,(other routines),no,no calculation,7B,,"Wellman: options: menus, files, colours"
-Unit102.pas,1058,ImageFotoMouseDown,no,later,7B,,Wellman: diagram
-Unit102.pas,1321,ImageFotoMouseMove,partly,later,7B,,Wellman: diagram
-Unit102.pas,1815,ListBoxWinkelClick,partly,later,7B,,Wellman: diagram
-Unit102.pas,1889,ButtonOKClick,no,later,7B,,Wellman: diagram
-Unit102.pas,1943,LangeAClick,partly,later,7B,,Wellman: diagram
-Unit102.pas,1982,KurzeAClick,partly,later,7B,,Wellman: diagram
+Unit102.pas,1058,ImageFotoMouseDown,yes,later,8,strain,Wellman: diagram: clicks on the picture
+Unit102.pas,1321,ImageFotoMouseMove,yes,later,8,strain,Wellman: diagram: clicks on the picture
+Unit102.pas,1459,ButtonEinBeendenClick,yes,migrated,7B,strain.WellmanDiagram,Wellman: diagram
+Unit102.pas,1815,ListBoxWinkelClick,yes,later,8,strain,Wellman: diagram: clicks on the picture
+Unit102.pas,1889,ButtonOKClick,partly,later,8,strain,Wellman: diagram: clicks on the picture
+Unit102.pas,1943,LangeAClick,yes,later,8,strain,Wellman: diagram: clicks on the picture
+Unit102.pas,1982,KurzeAClick,yes,later,8,strain,Wellman: diagram: clicks on the picture
 Unit102.pas,,(other routines),no,no calculation,7B,,"Wellman: diagram: menus, files, colours"
 Unit103.pas,,(other routines),no,no calculation,7B,,"Wellman: files: menus, files, colours"
 Unit11.pas,,(other routines),no,no calculation,,,"plot: files: menus, files, colours"
@@ -422,8 +423,9 @@ Unit57.pas,1114,ButtonPunkteClick,yes,later,8,,reconstruction from an image
 Unit57.pas,1671,CheckBoxOKClick,partly,later,8,,reconstruction from an image
 Unit57.pas,,(other routines),no,no calculation,8,,"reconstruction from an image: menus, files, colours"
 Unit58.pas,,(other routines),no,no calculation,7B,,"simple shear: options: menus, files, colours"
-Unit59.pas,989,ListBoxFaktorClick,no,later,7B,,simple shear
-Unit59.pas,1068,ListBoxScherwinkelClick,no,later,7B,,simple shear
+Unit59.pas,989,ListBoxFaktorClick,yes,migrated,7B,shear.simple_shear; shear.simple_shear_image,simple shear
+Unit59.pas,1012,ListBoxProzentClick,yes,migrated,7B,shear.flatten; shear.flatten_image,simple shear: flattening
+Unit59.pas,1068,ListBoxScherwinkelClick,yes,migrated,7B,shear.simple_shear; shear.simple_shear_image,simple shear
 Unit59.pas,,(other routines),no,no calculation,7B,,"simple shear: menus, files, colours"
 Unit6.pas,,(other routines),no,no calculation,,,"rotation: options: menus, files, colours"
 Unit60.pas,,(other routines),no,no calculation,7C,,"Talbot: options: menus, files, colours"
@@ -439,7 +441,7 @@ Unit64.pas,,(other routines),no,no calculation,,,"data from Excel: menus, files,
 Unit65.pas,,(other routines),no,no calculation,7A,,"Panozzo: options: menus, files, colours"
 Unit66.pas,580,ImageFotoMouseDown,yes,later,8,strain,Fry: image: clicks on the picture
 Unit66.pas,,(other routines),no,no calculation,7A,,"Fry: image: menus, files, colours"
-Unit67.pas,654,ButtonStartClick,partly,migrated,7A,strain.FryDiagram,Panozzo or Fry: diagram
+Unit67.pas,654,ButtonStartClick,yes,migrated,7A,strain.FryDiagram,Panozzo or Fry: diagram
 Unit67.pas,1025,ImageAuswertungMouseDown,partly,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
 Unit67.pas,1177,ImageAuswertungMouseMove,yes,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
 Unit67.pas,1310,Kurve,yes,out of scope,7A,,ellipse calculated from all pairs; not included (error 53)
@@ -447,7 +449,7 @@ Unit67.pas,1895,LangeAchseClick,yes,later,8,strain,Panozzo or Fry: diagram: clic
 Unit67.pas,1938,KurzeAchseClick,yes,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
 Unit67.pas,1996,ListBoxWinkelClick,yes,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
 Unit67.pas,2007,GroesseaendernClick,yes,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
-Unit67.pas,2149,ButtonOKClick,partly,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
+Unit67.pas,2149,ButtonOKClick,yes,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
 Unit67.pas,,(other routines),no,no calculation,7A,,"Panozzo or Fry: diagram: menus, files, colours"
 Unit68.pas,624,ImageFotoMouseDown,yes,later,8,folds,Fourier: image: clicks on the picture
 Unit68.pas,,(other routines),no,no calculation,,,"Fourier: image: menus, files, colours"
@@ -508,7 +510,7 @@ Unit94.pas,,(other routines),no,no calculation,,,"pairs from Excel: menus, files
 Unit95.pas,,(other routines),no,no calculation,7B,,"Flinn: options: menus, files, colours"
 Unit96.pas,,(other routines),no,no calculation,7B,,"Flinn: typed data: menus, files, colours"
 Unit97.pas,,(other routines),no,no calculation,7B,,"Flinn: files: menus, files, colours"
-Unit98.pas,489,ButtonStartClick,no,later,7B,,Flinn: diagram
+Unit98.pas,489,ButtonStartClick,yes,migrated,7B,ellipsoid.FlinnDiagram; ellipsoid.HsuDiagram; ellipsoid.ellipsoid_shape,Flinn: diagram
 Unit98.pas,,(other routines),no,no calculation,7B,,"Flinn: diagram: menus, files, colours"
 Unit99.pas,654,CheckBoxOKClick,yes,migrated,5,faults; mohr,R by iteration
 Unit99.pas,1178,PloterstellenClick,yes,out of scope,,,"printing, HPGL and DXF"

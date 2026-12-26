@@ -1,4 +1,4 @@
-"""Strain from objects in a plane: Rf/φ, Fry and projection (Panozzo) methods.
+"""Strain from objects in a plane: Rf/φ, Fry, projection (Panozzo) and Wellman methods.
 
 Seen in the plane of the section: x to the right and y upwards. Angles are measured
 from the horizontal, counterclockwise, from -90 to 90 degrees. If the coordinates
@@ -13,6 +13,8 @@ Lisle, R. J. (1985). Geological Strain Analysis: A Manual for the Rf/φ Techniqu
 Pergamon.
 Panozzo, R. H. (1984). Two-dimensional strain from the orientation of lines in a
 plane. J. Struct. Geol. 6, 215-221.
+Wellman, H. W. (1962). A graphical method for analysing fossil distortion caused by
+tectonic deformation. Geol. Mag. 99, 348-352.
 """
 
 from dataclasses import dataclass, field
@@ -204,7 +206,31 @@ def rf_phi(ratios, angles, level=5):
 # Fry
 
 
-class FryDiagram:
+class _EllipseDiagram:
+    """Points around the centre (0, 0), to be compared with an ellipse."""
+
+    def ellipse(self, ratio, angle, long_axis, **options):
+        """Draw an ellipse, to be compared with the points.
+
+        ratio: long axis divided by short axis. This is the strain ratio.
+        angle: long axis, in degrees from the horizontal, counterclockwise.
+        long_axis: total length of the long axis, in the units of the plot.
+        """
+        if not ratio >= 1:
+            raise ValueError(f"ratio must be at least 1, got {ratio}")
+        if not long_axis > 0:
+            raise ValueError(f"long_axis must be greater than 0, got {long_axis}")
+        style = {"color": _COLOURS[1], "linewidth": 1.5,
+                 "label": f"R = {ratio:.2f}, φ = {float(_wrap(angle)):.0f}°"}
+        self.ax.plot(*_ellipse(long_axis, long_axis / ratio, angle), **{**style, **options})
+        self.ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False)
+
+    def save(self, path, dpi=300):
+        """Save the figure. The extension sets the format: .png, .svg or .pdf."""
+        self.figure.savefig(path, dpi=dpi, bbox_inches="tight")
+
+
+class FryDiagram(_EllipseDiagram):
     """Fry diagram: the position of every object seen from every other object.
 
     If the objects were well spaced in all directions before the strain, the empty
@@ -253,26 +279,6 @@ class FryDiagram:
         unit = "" if radii is None else " (sum of the radii = 1)"
         self.ax.set_xlabel("Δx" + unit)
         self.ax.set_ylabel("Δy" + unit)
-
-    def ellipse(self, ratio, angle, long_axis, **options):
-        """Draw an ellipse, to be compared with the empty area.
-
-        ratio: long axis divided by short axis. This is the strain ratio.
-        angle: long axis, in degrees from the horizontal, counterclockwise.
-        long_axis: total length of the long axis, in the units of the plot.
-        """
-        if not ratio >= 1:
-            raise ValueError(f"ratio must be at least 1, got {ratio}")
-        if not long_axis > 0:
-            raise ValueError(f"long_axis must be greater than 0, got {long_axis}")
-        style = {"color": _COLOURS[1], "linewidth": 1.5,
-                 "label": f"R = {ratio:.2f}, φ = {float(_wrap(angle)):.0f}°"}
-        self.ax.plot(*_ellipse(long_axis, long_axis / ratio, angle), **{**style, **options})
-        self.ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False)
-
-    def save(self, path, dpi=300):
-        """Save the figure. The extension sets the format: .png, .svg or .pdf."""
-        self.figure.savefig(path, dpi=dpi, bbox_inches="tight")
 
 
 def _ellipse(long_axis, short_axis, angle):
@@ -385,3 +391,64 @@ def projection_strain(outlines):
         len(outlines), float(lengths.max() / lengths.min()),
         float(directions[np.argmax(lengths)]), directions, lengths,
     )
+
+
+# Wellman
+
+
+class WellmanDiagram(_EllipseDiagram):
+    """Wellman diagram: strain from pairs of lines that were perpendicular.
+
+    An example is the hinge line and the median line of deformed brachiopods. Two
+    points are marked on a reference line. For each object, one line is drawn through
+    each point, parallel to the lines of the object. They cross on the strain ellipse,
+    which has its centre halfway between the two points. Use ellipse to draw it.
+
+    first, second: directions of the two lines of each object, in degrees from the
+        reference line, counterclockwise.
+    ax: existing Matplotlib axes, to combine several plots in one figure.
+    Other options, such as color and markersize, go to Matplotlib.
+    """
+
+    def __init__(self, first, second, ax=None, **options):
+        first = np.atleast_1d(_finite(first, "first"))
+        second = np.atleast_1d(_finite(second, "second"))
+        if first.shape != second.shape or first.ndim != 1:
+            raise ValueError(f"{first.size} first lines and {second.size} second lines: "
+                             "give one of each for each object")
+        if not first.size:
+            raise ValueError("there are no objects")
+        a, b = np.radians(first), np.radians(second)
+        crossing = np.sin(b - a)
+        parallel = np.flatnonzero(np.abs(crossing) < 1e-9)
+        if parallel.size:
+            raise ValueError(f"the two lines of object {parallel[0] + 1} are parallel")
+        # Lines through (-1, 0) and (1, 0).
+        along = 2 * np.sin(b) / crossing
+        crossings = np.column_stack([along * np.cos(a) - 1, along * np.sin(a)])
+        #: Points of the ellipse: the crossings, and the same points on the other side
+        #: of the centre. The two points of the reference line are (-1, 0) and (1, 0).
+        self.points = np.vstack([crossings, -crossings])
+        self.ax = plt.subplots(figsize=(6, 6))[1] if ax is None else ax
+        self.figure = self.ax.figure
+        style = {"linestyle": "none", "marker": "o", "markersize": 5, "color": _COLOURS[0]}
+        self.ax.plot(*self.points.T, **{**style, **options})
+        self.ax.plot([-1, 0, 1], [0, 0, 0], "+-", color="0.5", linewidth=1, zorder=1)
+        self.ax.set_aspect("equal")
+        self.ax.margins(0.1)
+        self.ax.set_xlabel("Along the reference line")
+        self.ax.set_ylabel("Across the reference line")
+
+    def ellipse(self, ratio, angle, long_axis=None, **options):
+        """Draw an ellipse, to be compared with the points.
+
+        ratio: long axis divided by short axis. This is the strain ratio.
+        angle: long axis, in degrees from the reference line, counterclockwise.
+        long_axis: total length of the long axis, in the units of the plot. By
+            default, the ellipse passes through the two points of the reference line,
+            as the strain ellipse does.
+        """
+        if long_axis is None:
+            a = np.radians(angle)
+            long_axis = 2 * float(np.hypot(np.cos(a), ratio * np.sin(a)))
+        super().ellipse(ratio, angle, long_axis, **options)

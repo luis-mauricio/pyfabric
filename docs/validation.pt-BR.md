@@ -24,6 +24,9 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 | Rf/φ: limites do teste de simetria | Simulação de dados simétricos (400 amostras para cada caso) | **Próximos** da tabela do Fabric8: diferenças de até 0,07, e de até 0,2 para deformação 1,5 com menos de 50 objetos |
 | Diagrama de Fry | Pontos simulados com deformação conhecida | A área vazia tem a forma da elipse de deformação |
 | Método de projeção | Elipses de forma conhecida e objetos simulados | Igual para elipses idênticas; para 500 objetos em qualquer direção e deformação 2, R de 1,9 a 2,1 |
+| Diagrama de Wellman | Linhas com deformação conhecida | Todos os pontos ficam na elipse de deformação |
+| Diagramas de Flinn e Hsü | Valores calculados à mão; alongamentos de 7 elipsoides em uma imagem do manual do Fabric8; fórmulas do [structr](https://tobiste.github.io/structr/reference/hsu_plot.html) | Iguais |
+| Cisalhamento simples e achatamento | Solução exata para um círculo; deslocamento de cada pixel no Fabric8, com e sem cisalhamento crescente | Iguais à solução; diferenças de até 1% em relação ao Fabric8 |
 | Abertura esférica | Desvio-padrão angular, 81°/√*k* | Quase igual em dados concentrados; contém cerca de 65% das medidas |
 | Abertura circular | Guirlandas com abertura conhecida | **Menor que a abertura real** (ver abaixo) |
 | Contagem por calota | mplstereonet 0.6.3, calota de 1% | Coincide em 3.721 pontos por conjunto |
@@ -87,6 +90,12 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 - O zero do azimute e o sinal da inclinação dependem da platina e da montagem da lâmina. O resultado pode ficar girado em 180°. Confira com um grão de orientação conhecida.
 - A conversão vale para o eixo deitado, paralelo ao eixo E-W da platina (posição equatorial). Se o eixo foi posto na vertical (posição polar), use `90 − inclinação` e o lado oposto.
 - A correção do índice de refração não é feita.
+
+**Wellman, Flinn e Hsü, e caixa de cisalhamento.**
+- O método de Wellman supõe que a deformação é a mesma em todos os fósseis e que as duas linhas eram perpendiculares. Se os pontos não formarem uma elipse, uma dessas condições não é verdadeira. Linhas próximas da linha de referência dão pontos perto das pontas dela, que informam pouco sobre a elipse.
+- A intensidade da deformação e a forma não dependem do volume. Os alongamentos dependem: eles supõem que o volume não mudou. Por isso, podem ser diferentes dos que estão no arquivo.
+- Na caixa de cisalhamento, `factor` só mostra o aspecto de um cisalhamento que cresce para cima. É a fórmula do Fabric8, sem significado físico.
+- Wellman (1962), Flinn (1962), Hossack (1968) e Hsu (1966) não foram lidos no original.
 
 ## Fontes
 

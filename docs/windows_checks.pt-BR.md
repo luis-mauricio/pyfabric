@@ -32,6 +32,7 @@ Lista do que vale a pena testar no `Fabric8.exe`, no Windows, no final do projet
 | Alta | Fry: elipse calculada | `data/centres.csv`, método convencional: desenhar uma elipse qualquer com os quatro cliques e ler a calculada | R = 1,5 | Não incluída. A deformação é 2,0 | 53 |
 | Alta | Rf/φ: razão de deformação e simetria | Os 40 primeiros objetos de `data/ellipses.csv`, ângulos em graus inteiros, 5% | Rs = 1,7, simetria 0,60 | Rs = 2,2, simetria 0,80 | 51, 52 |
 | Alta | Rf/φ: direção média | Rf 2,0, 2,4, 1,8, 2,2, 3,0 e 2,6, com φ −50, −55, −60, −65, −70 e −58 | Média 60, linha desenhada em −30, simetria 0,00 | Média −60, simetria 0,67 | 49, 50 |
+| Alta | Wellman: centro e primeira elipse | Arquivo de texto `test.wel`: uma primeira linha qualquer e depois 520,279, 504,213, 393,224, 354,245 e 320,271, um ponto por linha. Abrir a opção de girar a elipse e apertar OK sem girá-la | Centro em 420,246 e R = 0,33 | Os pontos estão em uma elipse de centro 400,300, R = 2 e 30° | 64, 65 |
 | Média | Correção da estria | Digitar a falha 070/37, estria 165/−2 | 342/−1 | 342/+2, o mesmo movimento | 34 |
 | Média | Legenda dos diedros | As 12 falhas abaixo | A linha "20%" fica onde 1 das 12 falhas concorda | Em 20% das falhas | 35 |
 | Média | Diagrama de Mohr | σ1 100, σ2 20, ângulo 0 | Mensagem de erro ou programa fecha | σn 100, τ 0 | 39 |
@@ -50,6 +51,9 @@ Lista do que vale a pena testar no `Fabric8.exe`, no Windows, no final do projet
 | Média | Fry: ângulo da elipse calculada | Clicar em pontos que preencham uma área alongada para cima e para a direita | Ângulo negativo | Não incluída | 54 |
 | Média | Rf/φ: ângulo a partir de uma imagem | Clicar em uma elipse que sobe 30° para a direita | 150 | 30 | 57 |
 | Média | Fry: elipse horizontal | Desenhar uma elipse com φ = 0 e mover o eixo longo | Mensagem de erro | Aceito | 58 |
+| Média | Hsü: intensidade da deformação | Eixos 120/100/100 e 140/120/80 | O primeiro ponto na borda, em 1,32, e o segundo em 0,61. O primeiro valor está em uma imagem do manual | 0,15 e 0,41 | 59 |
+| Média | Caixa de cisalhamento: achatamento | Retângulo ou imagem, achatar para 70% e depois para 40% | 45% da altura, como no manual; depois invertido, ou nada | 70% e 40% | 60 |
+| Média | Hsü: grade | Eixos 140/120/80 | Ponto em 0,54 entre as linhas de ν | 0,45 | 61 |
 | Baixa | Arquivo de pares | Abrir um arquivo de falhas em que um plano tem mergulho 88 | 85 | 88 | 2 |
 | Baixa | Plano para leste | Converter o arquivo com 090/30 para direção e de volta | 270/30 | 090/30 | 4 |
 | Baixa | Clique na borda | Clicar no círculo externo, em Lambert | Caimento 90 | 0 | 5 |
@@ -66,6 +70,9 @@ Lista do que vale a pena testar no `Fabric8.exe`, no Windows, no final do projet
 | Baixa | Isógonas a cada 5° | Isógonas em uma imagem: escolher 5 na lista de ângulos | Mensagem de erro | Aceito | 48 |
 | Baixa | Rf/φ: limite de simetria | Qualquer arquivo com exatamente 29 objetos | Um limite sem significado, ou um erro | 0,3 a 0,6, da tabela | 56 |
 | Baixa | Fry: raio dos polígonos | Arquivo de polígonos com o quadrado 100,100, 200,100, 200,200 e 100,200 | Raio 70,7 | 50 | 55 |
+| Baixa | Flinn e Hsü: esfera | Eixos 100/100/100 | Mensagem de erro | Ponto na origem | 62 |
+| Baixa | Flinn e Hsü: eixos longos | Eixos 1500/1400/1300 | Mensagem de erro ou alongamentos errados | 0,07, 0,00 e −0,07 | 63 |
+| Baixa | Wellman: elipse horizontal | Girar a elipse até φ = 0 e mover o eixo longo | Mensagem de erro | Aceita | 66 |
 | Não testar | Ponto pulado na contagem | O efeito é raro e desprezível no gráfico | – | – | 20 |
 
 ## O que deve ser igual

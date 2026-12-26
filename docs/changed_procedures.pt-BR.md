@@ -59,3 +59,12 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Fry normalizado | Divide pela média dos dois raios | Divide pela soma, como no manual do Fabric8 | Objetos que se tocam ficam à distância 1. A razão e o ângulo não mudam | – |
 | Raio dos contornos | Distância até o vértice mais próximo | Distância até o lado mais próximo | O raio saía grande demais | 55 |
 | Ângulo no método de projeção | De 1° a 180° | De −89° a 90°, que são os mesmos eixos | Os três métodos usam os mesmos ângulos | – |
+| Hsü: intensidade da deformação | Fórmula invertida | Fórmula de Nádai (εs) | Os elipsoides menos deformados pareciam os mais deformados | 59 |
+| Hsü: posição dos pontos | 2/3 · arctan ν | 30° · ν, como na grade | Os pontos não combinavam com a grade | 61 |
+| Flinn e Hsü: entrada | Números inteiros; um tipo de dado por vez | Aceita decimais; os alongamentos são convertidos em eixos, como no Fabric8 | Mais preciso e sem limite de tamanho | 63 |
+| Flinn e Hsü: esfera | Não considerada | Desenhada na origem | Causava erro | 62 |
+| Caixa de cisalhamento: achatamento | Altura errada | A altura é a porcentagem informada | A área mudava | 60 |
+| Caixa de cisalhamento: objetos | Linhas, círculos, retângulos e imagens na tela | Quaisquer pontos e imagens; cisalhamento para os dois lados | Ainda não há interface | – |
+| Wellman: cruzamento das linhas | Clicado na imagem | Calculado pelas direções das duas linhas. Os cliques estão previstos para a Sprint 8 | Pode ser repetido | – |
+| Wellman: centro | Meio dos pontos extremos | Meio da linha de referência | A elipse saía do lugar | 64 |
+| Wellman: elipse | Começa pelos pontos extremos; os eixos são movidos com o mouse | Razão e ângulo. Por padrão, passa pelos dois pontos da linha de referência, como a elipse de deformação | Um valor a menos para ajustar, e sem erro com 0° | 65, 66 |

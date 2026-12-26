@@ -59,3 +59,12 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Normalised Fry | Divides by the mean of the two radii | Divides by the sum, as in the manual of Fabric8 | Objects that touch each other are at a distance of 1. The ratio and the angle do not change | – |
 | Radius of the outlines | Distance to the nearest corner | Distance to the nearest side | The radius was too long | 55 |
 | Angle in the projection method | From 1° to 180° | From −89° to 90°, which are the same axes | The three methods use the same angles | – |
+| Hsü: amount of strain | Inverted formula | Formula of Nádai (εs) | The least strained ellipsoids seemed the most strained | 59 |
+| Hsü: position of the points | 2/3 · arctan ν | 30° · ν, as in the grid | The points did not match the grid | 61 |
+| Flinn and Hsü: input | Whole numbers; one type of data at a time | Decimals are accepted; the elongations are converted to axes, as in Fabric8 | More precise, and without a limit of size | 63 |
+| Flinn and Hsü: sphere | Not considered | Drawn at the origin | It caused an error | 62 |
+| Shear box: flattening | Wrong height | The height is the percentage given | The area changed | 60 |
+| Shear box: objects | Lines, circles, rectangles and pictures drawn on the screen | Any points and pictures; shear to both sides | There is no interface yet | – |
+| Wellman: crossing of the lines | Clicked on the picture | Calculated from the directions of the two lines. Clicks are planned for Sprint 8 | It can be repeated | – |
+| Wellman: centre | Middle of the extreme points | Middle of the reference line | The ellipse was out of place | 64 |
+| Wellman: ellipse | Starts from the extreme points; its axes are moved with the mouse | Ratio and angle. By default, it passes through the two points of the reference line, as the strain ellipse does | One value less to adjust, and no error with 0° | 65, 66 |

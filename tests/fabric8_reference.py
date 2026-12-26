@@ -981,3 +981,31 @@ def panozzo(outlines):
         lengths.append(0.5 * total / len(outlines))
     longest = max(range(180), key=lambda i: (lengths[i], i))
     return max(lengths) / min(lengths), 180 - longest
+
+
+def hsu_point(x, y, z):
+    """Unit98.pas:665-757: distance (before scaling) and angle in the Hsü diagram."""
+    size = (x * y * z / 8) ** (1 / 3)
+    e1, e2, e3 = (math.log(1 + (axis / 2 - size) / size) for axis in (x, y, z))
+    amount = 1 / math.sqrt(3 * (e1 - e3) ** 2 + (e2 - e3) ** 2 + (e3 - e1) ** 2)
+    lode = (2 * e2 - e1 - e3) / (e1 - e3)
+    return math.log(1 + amount), 2 * atan(lode) / 3 / BO
+
+
+def flattened(width, height, percent):
+    """Unit59.pas:1052-1057: width and height of the rectangle that is drawn."""
+    new_height = round(height * percent / 100)
+    new_width = round(width * height / new_height)
+    return new_width, (new_height + 10) - (height - new_height)
+
+
+def wellman_ellipse(points):
+    """Unit102.pas:1477-1493: centre and ratio of the first ellipse (long axis upright)."""
+    x, y = zip(*points)
+    long, short = max(y) - min(y), max(x) - min(x)
+    return (min(x) + round(short / 2), min(y) + round(long / 2)), long / short
+
+
+def shear_shift(y, angle, factor, bottom=403):
+    """Unit59.pas:1004, 1140: shift of a pixel in the shear box, before rounding."""
+    return math.exp((401 - y) * (factor - 1) / 10000) * math.tan(angle * BO) * (bottom - y)

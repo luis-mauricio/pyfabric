@@ -17,7 +17,9 @@ Dados **sintéticos**, gerados por `generate_data.py`. Não são medidas de camp
 | `ellipses.csv` | Forma e direção de 80 objetos elípticos | Razão de deformação 2, eixo longo a 30° |
 | `centres.csv` | 121 círculos de vários tamanhos após a deformação: centro e menor raio | A mesma deformação |
 | `outlines.csv` | Contornos de 60 objetos elípticos, com 16 vértices cada | A mesma deformação |
+| `markers.csv` | Direções de duas linhas em 12 fósseis, perpendiculares antes da deformação (erro de 1°) | A mesma deformação |
+| `ellipsoids.csv` | Eixos de 15 seixos deformados | X/Y = 1,5 e Y/Z = 2, com dispersão de 8% |
 
 Por causa da dispersão, a média das medidas fica próxima desse valor, mas não é idêntica. O plano médio de `foliation.csv`, por exemplo, é 124/29, tanto no Fabric8 quanto no pyfabric.
 
-Colunas: `dip_direction` (sentido de mergulho), `dip` (mergulho), `trend` (sentido de caimento), `plunge` (caimento) e `strike` (direção), em graus. Nos arquivos de dobras, `x` é para a direita, `y` é para cima, e `vergence` (vergência) é em graus. Nos arquivos de strain, `ratio` é o eixo longo dividido pelo curto, e `angle` é medido a partir da horizontal, no sentido anti-horário.
+Colunas: `dip_direction` (sentido de mergulho), `dip` (mergulho), `trend` (sentido de caimento), `plunge` (caimento) e `strike` (direção), em graus. Nos arquivos de dobras, `x` é para a direita, `y` é para cima, e `vergence` (vergência) é em graus. Nos arquivos de strain, `ratio` é o eixo longo dividido pelo curto, e os ângulos são medidos a partir da horizontal, no sentido anti-horário.

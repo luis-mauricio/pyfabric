@@ -15,6 +15,7 @@ from pyfabric import (
     Plane,
     angle_between,
     circular_statistics,
+    ellipsoid_shape,
     find_clusters,
     fold_shape,
     line_from_pitch,
@@ -140,7 +141,7 @@ def test_coverage_of_fabric8():
         if row["status"] in ("migrated", "other method") and row["line"]:
             assert row["read"] != "no", row
         if row["status"] == "later":
-            assert row["sprint"] in ("7B", "7C", "8", "10"), row  # sprints not finished yet
+            assert row["sprint"] in ("7C", "8", "10"), row  # sprints not finished yet
     for language in ("en-US", "pt-BR"):
         shown = {r[0].strip("`"): int(r[1]) for r in rows("coverage", language)[2:]}
         assert shown == counts
@@ -180,3 +181,23 @@ def test_strain_values():
     ratio, angle = fabric8.panozzo([corners])
     ours = projection_strain([corners * [1, -1]])
     assert (round(ratio, 2), angle) == (4.91, 38) == (round(ours.ratio, 2), ours.angle)
+
+
+def test_ellipsoid_and_wellman_values():
+    points = [(520, 279), (504, 213), (393, 224), (354, 245), (320, 271)]  # errors 64 and 65
+    centre, ratio = fabric8.wellman_ellipse(points)
+    assert (centre, round(ratio, 2)) == ((420, 246), 0.33)
+    x, y = (np.array(points) - [400, 300]).T * [[1], [-1]]
+    a = np.radians(30)
+    long, short = x * np.cos(a) + y * np.sin(a), y * np.cos(a) - x * np.sin(a)
+    size = np.hypot(long / 2**0.5, short * 2**0.5)  # one ellipse with R = 2 at 30°
+    assert size == pytest.approx(100, abs=1)
+    shape = ellipsoid_shape([(120, 100, 100), (140, 120, 80)])  # errors 59 and 61
+    assert shape.intensity.round(2).tolist() == [0.15, 0.41]
+    theirs = [fabric8.hsu_point(120, 100, 100), fabric8.hsu_point(140, 120, 80)]
+    assert [round(distance, 2) for distance, _ in theirs] == [1.32, 0.61]
+    assert (round(theirs[1][1] / 30, 2), round(shape.lode[1], 2)) == (0.54, 0.45)
+    assert fabric8.flattened(190, 190, 70)[1] / 190 == pytest.approx(0.45, abs=0.005)  # error 60
+    axes = (1500, 1400, 1300)
+    assert np.prod(axes, dtype=np.int64) > 2**31  # error 63
+    assert ellipsoid_shape(axes).elongations[0].round(2).tolist() == [0.07, 0, -0.07]

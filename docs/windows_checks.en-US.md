@@ -32,6 +32,7 @@ List of what is worth testing in `Fabric8.exe`, on Windows, at the end of the pr
 | High | Fry: calculated ellipse | `data/centres.csv`, conventional method: draw any ellipse with the four clicks and read the calculated one | R = 1.5 | Not included. The strain is 2.0 | 53 |
 | High | Rf/φ: strain ratio and symmetry | The first 40 objects of `data/ellipses.csv`, angles in whole degrees, 5% | Rs = 1.7, symmetry 0.60 | Rs = 2.2, symmetry 0.80 | 51, 52 |
 | High | Rf/φ: mean direction | Rf 2.0, 2.4, 1.8, 2.2, 3.0 and 2.6, with φ −50, −55, −60, −65, −70 and −58 | Mean 60, line drawn at −30, symmetry 0.00 | Mean −60, symmetry 0.67 | 49, 50 |
+| High | Wellman: centre and first ellipse | Text file `test.wel`: any first line, and then 520,279, 504,213, 393,224, 354,245 and 320,271, one point in each line. Open the option to rotate the ellipse and press OK without turning it | Centre at 420,246 and R = 0.33 | The points are on an ellipse with centre 400,300, R = 2 and 30° | 64, 65 |
 | Medium | Correction of the striation | Type the fault 070/37, striation 165/−2 | 342/−1 | 342/+2, the same movement | 34 |
 | Medium | Legend of the dihedra | The 12 faults below | The "20%" line is where 1 of the 12 faults agrees | At 20% of the faults | 35 |
 | Medium | Mohr diagram | σ1 100, σ2 20, angle 0 | Error message or program closes | σn 100, τ 0 | 39 |
@@ -50,6 +51,9 @@ List of what is worth testing in `Fabric8.exe`, on Windows, at the end of the pr
 | Medium | Fry: angle of the calculated ellipse | Click on points that fill an area elongated upwards to the right | Negative angle | Not included | 54 |
 | Medium | Rf/φ: angle from a picture | Click on an ellipse that rises to the right by 30° | 150 | 30 | 57 |
 | Medium | Fry: horizontal ellipse | Draw an ellipse with φ = 0 and move its long axis | Error message | Accepted | 58 |
+| Medium | Hsü: amount of strain | Axes 120/100/100 and 140/120/80 | The first point at the edge, at 1.32, and the second at 0.61. The first value is in a picture of the manual | 0.15 and 0.41 | 59 |
+| Medium | Shear box: flattening | Rectangle or picture, flattening to 70% and then to 40% | 45% of the height, as in the manual; then upside down or nothing | 70% and 40% | 60 |
+| Medium | Hsü: grid | Axes 140/120/80 | Point at 0.54 between the lines of ν | 0.45 | 61 |
 | Low | File of pairs | Open a file of faults where a plane has a dip of 88 | 85 | 88 | 2 |
 | Low | Plane dipping east | Convert the file with 090/30 to strike and back | 270/30 | 090/30 | 4 |
 | Low | Click on the edge | Click on the outer circle, in Lambert | Plunge 90 | 0 | 5 |
@@ -66,6 +70,9 @@ List of what is worth testing in `Fabric8.exe`, on Windows, at the end of the pr
 | Low | Isogons every 5° | Isogons on a picture: choose 5 in the list of angles | Error message | Accepted | 48 |
 | Low | Rf/φ: limit of symmetry | Any file with exactly 29 objects | A limit without meaning, or an error | 0.3 to 0.6, from the table | 56 |
 | Low | Fry: radius of polygons | Polygon file with the square 100,100, 200,100, 200,200 and 100,200 | Radius 70.7 | 50 | 55 |
+| Low | Flinn and Hsü: sphere | Axes 100/100/100 | Error message | Point at the origin | 62 |
+| Low | Flinn and Hsü: long axes | Axes 1500/1400/1300 | Error message or wrong elongations | 0.07, 0.00 and −0.07 | 63 |
+| Low | Wellman: horizontal ellipse | Rotate the ellipse to φ = 0 and move its long axis | Error message | Accepted | 66 |
 | Do not test | Point skipped in the count | The effect is rare and negligible in the plot | – | – | 20 |
 
 ## What should be the same
