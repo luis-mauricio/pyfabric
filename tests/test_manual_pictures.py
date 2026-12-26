@@ -1,0 +1,186 @@
+"""Values shown by the original program, read from the pictures of its manuals.
+
+The .doc manuals of Fabric8 have pictures of the program running. Some of them are of
+Fabric7, the previous version. Each test names the manual.
+"""
+
+import fabric8_reference as fabric8
+import numpy as np
+import pytest
+
+from pyfabric import (
+    Line,
+    Plane,
+    angle_between,
+    circular_statistics,
+    find_clusters,
+    fold_shape,
+    intersection,
+    mean_orientation,
+    principal_axes,
+    rf_phi,
+    rotate,
+    stress_on_plane,
+)
+from pyfabric.density import count_maximum
+
+
+def pairs(text):
+    return [tuple(int(v) for v in item.split("/")) for item in text.split()]
+
+
+# Plot_data.doc: the file Grane-ss.PLA of E. Wallbrecher, by rows.
+GRANE = pairs("""
+185/20 288/45 294/60 298/69 305/75 315/80 327/42 341/75 352/23 170/20
+186/20 290/43 294/48 298/68 306/75 315/75 327/39 341/47 352/27 173/20
+190/15 290/55 295/60 300/85 310/50 320/42 329/61 342/34 150/20 174/20
+240/10 290/50 296/75 300/55 310/51 320/43 333/45 342/25 150/21 175/20
+240/20 290/51 296/55 300/65 310/80 324/39 336/29 342/37 150/30 175/30
+264/22 292/45 296/70 300/70 310/75 324/22 328/39 344/33 150/25 175/25
+276/36 292/56 297/36 300/80 311/59 326/51 328/20 344/30 160/27 176/19
+280/35 292/54 298/55 300/75 314/64 326/62 338/39 349/25 160/30 180/20
+284/40 293/58 298/56 300/65 314/65 327/40 341/75 349/24 160/25 180/28
+288/45 293/50 298/70 302/70 310/52 324/23 341/47 352/24 165/24 180/20
+""")
+
+
+def test_statistics():
+    """Fabric_statistics.doc."""
+    planes = Plane(*zip(*GRANE))
+    mean, axes = mean_orientation(planes), principal_axes(planes)
+    assert str(mean).splitlines()[1:] == [
+        "Preferred orientation: 66.0%",
+        "Concentration parameter: 5.8",
+        "Cone of confidence (99%): 8.0°",
+        "Spherical aperture: 35.7°",
+    ]
+    assert (round(float(mean.mean.dip_direction)), round(float(mean.mean.dip))) == (304, 36)
+    lines = str(axes).splitlines()
+    for line, value in zip(lines, ("0.049", "0.238", "0.714")):
+        assert value in line
+    for line, expected in zip(lines, ((224, 7), (320, 39), (126, 50))):
+        trend, plunge = line.split(": ")[1].split(" ")[0].split("/")
+        assert (round(float(trend)), round(float(plunge))) == expected
+    assert "62% (girdle)" in lines[3] and "87°" in lines[4]
+
+
+def test_position_of_the_maximum():
+    """Isolinien.doc: 19.0% at 171/21. Error 17."""
+    poles = [((a + 180) % 360, 90 - d) for a, d in GRANE]
+    count, trend, plunge = fabric8.isol(poles, 1)
+    assert (count, (trend + 180) % 360, 90 - plunge) == (19, 171, 21)
+    value, position = count_maximum(Plane(*zip(*GRANE)), 1)
+    assert value == pytest.approx(19)
+    assert angle_between(position, Plane(168, 24)) < 0.01
+
+
+def test_clusters():
+    """Clodat-E.doc: DEMO.PLA has 99 data. Without 186/20, GRANE gives the same groups."""
+    data = [plane for plane in GRANE if plane != (186, 20)]
+    assert len(data) == 99
+    planes = Plane(*zip(*data))
+    result = find_clusters(planes, 3)
+    assert [g.n for g in result.groups][:2] == [20, 46] and sum(g.n for g in result.groups) == 92
+    assert round(result.link_angle, 1) == 9.4
+    # At 10 multiples, the picture has 79 data and 21 in the second group. Error 27.
+    clusters, groups, pools = fabric8.clodat(data, True, 10.0)
+    assert sum(map(len, clusters)) == 79 and [g["n"] for g in groups][:2] == [20, 21]
+    assert [p["groups"] for p in pools] == [(4, 5)]
+    assert sum(map(len, fabric8.clodat(data, True, 10.0, rounded=False)[0])) == 76
+    assert sum(g.n for g in find_clusters(planes, 10).groups) == 76
+
+
+ROTATIONS = [
+    # Rotation-E.doc and Rotation.doc: axis, angle, lines, rotated lines
+    ((120, 30), 40, "010/68 070/56 082/43 095/50 102/65 107/60 112/50 120/40 126/85 140/75 "
+                    "177/58 237/72 252/33 265/22 270/25",
+     "036/34 070/29 085/22 088/33 077/46 085/44 098/40 112/37 049/57 067/60 "
+     "110/77 011/67 301/48 303/32 309/31"),
+    ((120, 40), 55, "15/10 105/75 113/70 111/75 127/63 100/30 138/68 185/30 45/22 315/25 "
+                    "335/52 15/30 345/75 352/70 343/69 352/2 346/72",
+     "233/31 071/47 079/49 071/49 091/53 117/21 083/57 211/71 260/13 179/01 "
+     "026/15 232/11 040/35 041/29 037/29 204/37 039/32"),
+    ((120, 55), 35, "15/10 105/75 113/70 111/75 127/63 100/30 138/68 185/30 45/22 315/25 "
+                    "335/52 15/30 345/75 352/70 343/69 352/2 346/72",
+     "224/10 083/65 095/64 085/66 115/63 118/26 113/70 210/49 072/04 350/14 "
+     "015/36 044/10 031/56 032/51 027/51 200/16 030/53"),
+]
+
+
+@pytest.mark.parametrize("axis, angle, before, after", ROTATIONS)
+def test_rotations(axis, angle, before, after):
+    lines, rotated = Line(*zip(*pairs(before))), Line(*zip(*pairs(after)))
+    assert np.max(angle_between(rotate(lines, Line(*axis), angle), rotated)) < 0.75  # rounding
+
+
+def test_intersections():
+    """Calculations.doc and Berechnungen.doc."""
+    first = Plane(*zip(*pairs("023/12 045/45 123/44 025/67 035/55 035/55 045/45")))
+    second = Plane(*zip(*pairs("234/45 056/56 156/77 076/77 123/75 285/75 124/66")))
+    shown = Line(*zip(*pairs("319/05 347/28 074/33 019/67 054/53 357/49 060/44")))
+    assert np.max(angle_between(intersection(first, second), shown)) < 0.75  # rounding
+
+
+@pytest.mark.parametrize("points, shown", [
+    (((3, 3), (6, 6), (9, 9)), (1.30, -0.17, 0.09)),
+    (((3, 6), (6, 12), (9, 18)), (2.61, -0.35, 0.19)),
+    (((3, 8), (6, 8), (9, 8)), (1.74, 0.47, 0.12)),
+    (((3, 2), (6, 7), (9, 8)), (1.29, -0.23, -0.12)),
+    (((10, 50), (20, 86), (30, 100)), (5.22, 0.00, 0.02)),
+    (((10, 100), (20, 172), (30, 200)), (10.44, 0.00, 0.04)),
+])
+def test_fourier(points, shown):
+    """Fourier_analysis.doc."""
+    shape = fold_shape(points)
+    assert (shape.b1, shape.b3, shape.b5) == pytest.approx(shown, abs=0.0051)
+
+
+def test_mohr():
+    """Mohr´s_Circle.doc."""
+    assert stress_on_plane(240, 60, 35) == pytest.approx((180.8, 84.6), abs=0.051)
+    assert stress_on_plane(100, -30, -57) == pytest.approx((8.6, -59.4), abs=0.051)
+
+
+def test_rf_phi():
+    """Rf-Phi-Method(engl).doc: 37 objects, read from the points of the plot.
+
+    The first 23 are also in the list of the picture. It shows 8, 10, 9 and 10 objects
+    around the means and a symmetry of 0.97. The current source code gives 0.81: error 51
+    is not in the older copy of the code.
+    """
+    objects = [
+        (1.5, -39), (2.6, -22), (1.8, 5), (1.7, -8), (3.6, -9), (2.7, 8), (2.3, -16), (2.2, 3),
+        (1.4, -37), (1.3, -29), (1.9, -31), (1.9, -36), (1.8, -9), (1.4, -18), (1.3, -17),
+        (1.1, -31), (1.4, -48), (2.4, -23), (3.1, -25), (3.0, -30), (2.4, -39), (1.7, -6),
+        (2.2, -29), (1.3, -34), (1.5, -11), (1.7, -35), (1.9, -15), (2.0, -21), (2.0, -19),
+        (2.1, -11), (2.2, -34), (2.2, -26), (2.2, -22), (2.2, -18), (2.8, -28), (2.8, -16),
+        (3.7, -19),
+    ]
+    text = str(rf_phi(*zip(*objects)))
+    assert "37 objects: harmonic mean of Rf 1.92, mean angle -22°" in text
+    assert "Symmetry 0.97 > 0.51" in text
+    assert fabric8.rf_symmetry(*zip(*objects)) == pytest.approx(0.81, abs=0.005)
+
+
+def test_clicked_axes():
+    """Palaeo-Stress.doc: σ1 and σ3 drawn at 166/24 and 260/10 but read as below. Error 42."""
+    assert fabric8.clicked_axis(165.8, 24) == (167, 19)
+    assert fabric8.clicked_axis(259.5, 9.5) == (256, 8)
+
+
+def test_levels_of_the_dihedra():
+    """Palaeo-Stress.doc: at most 102 of 118 faults, but there is a "95%" line. Error 35."""
+    levels = fabric8.dihedra_levels(16, 102, 102)
+    assert 102 / 118 < 0.87
+    assert levels[-1] / 118 == pytest.approx(0.86, abs=0.005)
+
+
+def test_kurtosis_has_a_lower_limit():
+    """Circular_measures.doc shows −227.66, and Masszahlen_zirkular.doc −36.60. Error 13.
+
+    The mean of cos 2θ is never below 2R̄² − 1, so the kurtosis is never below −(1 + R̄)².
+    """
+    generator = np.random.default_rng(3)
+    for _ in range(300):
+        azimuths = generator.uniform(0, 360, generator.integers(3, 12))
+        assert circular_statistics(azimuths, polar=True).kurtosis >= -4 - 1e-6

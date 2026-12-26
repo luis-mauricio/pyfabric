@@ -37,6 +37,24 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 | Platina universal (eixos) | Exemplo publicado por Langway (1958) | **Coincide na forma; a convenção precisa ser conferida** (ver abaixo) |
 | Platina universal (polos) | Nenhuma encontrada | Só comparada com o Fabric8 |
 
+## Resultados mostrados pelo programa original
+
+Os manuais do Fabric8 têm imagens do programa com dados e resultados. O pyfabric foi comparado com elas, e os valores são verificados em [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py). Algumas imagens são do Fabric7, a versão anterior.
+
+| Método | Dados nas imagens | Resultado |
+|---|---|---|
+| Orientação média, autovalores, cilindricidade e aberturas | 100 planos | Coincide, em todos os valores mostrados |
+| Rotação | 49 linhas, em torno de 3 eixos | Coincide, exceto por arredondamento |
+| Interseção de planos | 7 pares | Coincide, exceto por arredondamento |
+| Coeficientes de Fourier de dobras | 6 dobras | Coincide |
+| Tensão em um plano (Mohr) | 2 casos | Coincide |
+| Rf/φ: médias e simetria | 37 objetos, lidos no gráfico | Coincide |
+| Estrias teóricas no diagrama de Hoeppener | Cerca de 290 traços, medidos na imagem | Coincide: diferença típica de 1,2°, a precisão da medida |
+| Contornos de densidade | 100 planos | Mesmo máximo (19%); a posição difere por causa do erro 17 |
+| Agrupamentos | 99 planos | Mesmos grupos com densidade 3; diferentes com 10, por causa do erro 27 |
+
+Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manual `Plot_data.doc`.
+
 ## Cuidados na interpretação
 
 **Abertura circular.** É um índice definido por Wallbrecher, `2·arcsen √(2λ₂)`, e não a abertura medida da guirlanda. Para polos distribuídos por igual em um arco:

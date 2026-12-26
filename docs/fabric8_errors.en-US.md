@@ -10,7 +10,7 @@ Errors found in the Fabric8 source code during the migration, up to Sprint 7B, a
 - **Read:** the error was identified by reading the code, without running the routine.
 - **Manual:** the wrong result also appears in a picture of the original program, in its manual.
 
-The pictures of the manuals were only searched for errors 59 to 66. The original program (`Fabric8.exe`) was not run; this is planned for the end of the project. Before citing one of these errors in a publication, confirm it in the program.
+The pictures of all the `.doc` manuals were searched, in English and German. They confirm 11 errors. For most of the others, no picture has the data needed to check them. Some pictures are of Fabric7, the previous version. The original program (`Fabric8.exe`) was not run; this is planned for the end of the project. Before citing one of these errors in a publication, confirm it in the program.
 
 ## Summary
 
@@ -28,21 +28,21 @@ The pictures of the manuals were only searched for errors 59 to 66. The original
 | 10 | Girdle arc always in the Lambert projection | `Plotten.pas:501` | Read |
 | 11 | Lineaments with length added as if they had a sense | `Einausga.pas:376` | Run |
 | 12 | Directions with a sense treated as if they had none | `Einausga.pas:376` | Run |
-| 13 | Wrong skewness and kurtosis | `Einausga.pas:374`, `386`, `407` | Run |
+| 13 | Wrong skewness and kurtosis | `Einausga.pas:374`, `386`, `407` | Run, manual |
 | 14 | Azimuth 360 is not counted in the rose diagram | `Rose.pas:115` | Run |
 | 15 | Floating intervals too wide, and with a gap at north | `Rose.pas:131-142` | Run |
 | 16 | Contours at the wrong level with fewer than 100 data | `Isolinie1.pas:94` | Read |
-| 17 | Position of the maximum shifted by 3° | `Isolinie1.pas:66` | Run |
+| 17 | Position of the maximum shifted by 3° | `Isolinie1.pas:66` | Run, manual |
 | 18 | User-defined levels rounded to whole numbers | `Isolinie1.pas:80` | Read |
-| 19 | Colour steps do not match the legend | `Plotten.pas:1118` | Read |
+| 19 | Colour steps do not match the legend | `Plotten.pas:1118` | Read, manual |
 | 20 | Counting sometimes misses a point of the grid | `Iso.pas:35` | Run |
 | 21 | The mean changes with the order of the data | `Einausga.pas:376`, `Kalkulat.pas:365` | Run |
-| 22 | Limits of the significance test in the wrong position | `Unit77.pas:453-467` | Read; positions measured on the image |
+| 22 | Limits of the significance test in the wrong position | `Unit77.pas:453-467` | Read, manual; positions measured on the image |
 | 23 | Clodat ignores some of the data | `Clounit3.pas:66` | Run |
 | 24 | Clodat puts the wrong groups together | `Clounit4.pas:154` | Run |
 | 25 | Two or more sets of groups put together | `Clounit4.pas:135-148` | Run |
 | 26 | Group without results in the list | `Clounit3.pas:107` | Run |
-| 27 | Rounded distances change the groups | `Clounit2.pas:43`, `108` | Run |
+| 27 | Rounded distances change the groups | `Clounit2.pas:43`, `108` | Run, manual |
 | 28 | Division by zero if λ1 is 0 | `Unit45.pas:608`, `Unit47.pas:617`, `Unit77.pas:506` | Read |
 | 29 | Stress ratio by iteration: poles converted twice, and the side of the angle lost | `Unit99.pas:742-743`, `Paleostress.pas:65` | Run |
 | 30 | Direct stress ratio: dip line used as the pole, and σ1 and σ3 exchanged in the Mohr diagram | `Unit100.pas:739`, `797` | Run |
@@ -50,17 +50,17 @@ The pictures of the manuals were only searched for errors 59 to 66. The original
 | 32 | Eigenvalue method exchanges λ2 and λ3 in the wrong place | `Unit34.pas:911`, `930` | Run |
 | 33 | Theoretical lines of the Hoeppener diagram turned the wrong way | `Kalkulat.pas:619` | Run |
 | 34 | Movement reversed when an almost horizontal striation is corrected | `Kalkulat.pas:755` | Run |
-| 35 | Contours of the dihedra do not match the legend | `Unit29.pas:1108` | Run |
+| 35 | Contours of the dihedra do not match the legend | `Unit29.pas:1108` | Run, manual |
 | 36 | Striations of normal faults rotated as if they pointed up | `FormFak.pas:58` | Run |
 | 37 | Sense of the theoretical striation reversed if σ1 is in the fault plane | `Kalkulat.pas:735` | Run |
 | 38 | Hoeppener arrow without a defined side for horizontal striations | `Plotten.pas:713` | Read |
 | 39 | Division by zero in the Mohr diagram | `Unit91.pas:619`, `691` | Read |
 | 40 | Negative R taken as positive in the direct method | `Unit100.pas:785` | Run |
 | 41 | Nearly vertical lines become vertical when rotated | `Kalkulat.pas:91` | Run |
-| 42 | σ1 and σ3 marked with the mouse are read 18 pixels away | `Unit29.pas:2840`, `Unit33.pas:3135` | Run |
+| 42 | σ1 and σ3 marked with the mouse are read 18 pixels away | `Unit29.pas:2840`, `Unit33.pas:3135` | Run, manual |
 | 43 | Lengths converted as if they were angles, in gon | `Unit92.pas:523`, `544` | Read |
 | 44 | Angles in gon used as degrees | `Unit4.pas:1361`, `Unit27.pas:512`, `Unit14.pas:410` | Read |
-| 45 | The length of the isogon is used instead of the thickness | `Unit69.pas:1348`, `1356` | Run |
+| 45 | The length of the isogon is used instead of the thickness | `Unit69.pas:1348`, `1356` | Run, manual |
 | 46 | A fold keeps thicknesses of the previous fold | `Unit69.pas:1472-1486` | Read |
 | 47 | The vergence works in the opposite direction to the label | `Fourier.pas:55` | Run |
 | 48 | Isogons every 5° cannot be chosen | `Unit74.pas:1569` | Read |
@@ -72,7 +72,7 @@ The pictures of the manuals were only searched for errors 59 to 66. The original
 | 54 | Fry: the angle of the calculated ellipse has the opposite sign | `Unit67.pas:1381` | Run |
 | 55 | Fry: the radius of polygons is too long | `Unit67.pas:826` | Run |
 | 56 | Rf/φ: no limit of symmetry for some numbers of objects | `RfPhi.pas:255` | Read |
-| 57 | Rf/φ: angles from a picture are clockwise | `Unit87.pas:798` | Read |
+| 57 | Rf/φ: angles from a picture are clockwise | `Unit87.pas:798` | Read, manual |
 | 58 | Fry: horizontal ellipse causes an error | `Unit67.pas:1197`, `1915` | Read |
 | 59 | Hsü: the amount of strain is inverted | `Unit98.pas:673` | Run, manual |
 | 60 | Shear box: flattening is too strong | `Unit59.pas:1057` | Run, manual |
@@ -164,6 +164,7 @@ The pictures of the manuals were only searched for errors 59 to 66. The original
   - the lengths are not used in this term, although the result is divided by their sum (lines 374-375);
   - the skewness is calculated before the quadrant is corrected, so its sign can be wrong (line 407).
 - **Example:** the same data set, with half of the data written in the opposite direction, gave a kurtosis of −1670 instead of 2.96.
+- **In the manual:** two screens show a kurtosis of −227.66 (`Circular_measures.doc`) and −36.60 (`Masszahlen_zirkular.doc`). By this formula, it can never be below −4.
 - **Solution:** the three causes were corrected. Reversing a measurement does not change the result, and a length of 3 counts as three measurements.
 
 ### 21. The mean changes with the order of the data
@@ -190,6 +191,7 @@ The pictures of the manuals were only searched for errors 59 to 66. The original
 
 ### 17. Position of the maximum
 - **Error:** the position given is 3° too high in azimuth and 3° too high in inclination. In addition, the centre of the net (vertical) is left out of the search.
+- **In the manual:** `Isolinien.doc` gives the maximum at 171/21 for the 100 planes listed in `Plot_data.doc`. The right position is 168/24.
 - **Solution:** the position of the point with the highest density itself is given.
 
 ### 18. User-defined levels
@@ -198,6 +200,7 @@ The pictures of the manuals were only searched for errors 59 to 66. The original
 
 ### 19. Colour steps
 - **Error:** in the steps mode of the counting method, the colours always change at 1, 2, 4, 8 and 16 data. The legend shows other values.
+- **In the manual:** in `Isolinien.doc`, the last colour should start at 14.4 times an even distribution. Places with 15 of the 99 data (15.2 times) still have the previous colour. In a screen of Fabric7 (`Contour_lines.doc`), the colours follow the legend.
 - **Solution:** the colours and the legend use the same levels.
 
 ### 20. Points missed in the count
@@ -217,6 +220,7 @@ The pictures of the manuals were only searched for errors 59 to 66. The original
 | 50 | 1.57 | 2.08 |
 | 100 | 1.37 | 1.67 |
 
+- **In the manual:** the curves of `Test_of_Significance.doc` are in the same wrong place: the 95% limit is at 2.88 for 10 data and at 1.57 for 50.
 - **Solution:** the limits were calculated by simulation, the method of Woodcock and Naylor (1983), and are drawn on the same axes as the data.
 
 ## Clusters (Clodat)
@@ -249,6 +253,7 @@ The pictures of the manuals were only searched for errors 59 to 66. The original
 | 500 | 5.1° | 5.7° |
 | 5000 | 1.6° | 2.6° |
 
+- **In the manual:** `Clodat-E.doc` shows 79 data in clusters for the multiple 10. The same data give 79 with rounding and 76 without it. The data are the 100 planes of `Plot_data.doc` without 186/20, which reproduces the numbers on the screen.
 - **Solution:** the angles are compared without rounding.
 
 ## Eigenvalue diagrams
@@ -299,6 +304,7 @@ The pictures of the manuals were only searched for errors 59 to 66. The original
 ### 35. Contours of the dihedra
 - **Error:** the levels are spread between the minimum and the maximum, but the legend shows 20, 40, 60, 80 and 95%.
 - **Effect:** with 40 faults, the lines are at about 2, 27, 51, 75 and 99%.
+- **In the manual:** `Palaeo-Stress.doc` has a "95%" line, but at most 102 of the 118 faults agree, which is 86%.
 - **Solution:** each colour starts at the percentage of the faults shown in the legend.
 
 ### 36. Rotation of the striations of normal faults
@@ -326,6 +332,7 @@ The pictures of the manuals were only searched for errors 59 to 66. The original
 ### 42. σ1 and σ3 marked with the mouse
 - **Error:** in the dihedra and in the Hoeppener diagram, the click is measured from the middle of the picture, but the centre of the net is 18 pixels below it. Besides, the plunge is always calculated for the Lambert projection, even if the Hoeppener diagram uses another one.
 - **Effect:** the axes are 4.8° away from the clicked point on average, and up to 7°. A click on the centre gives 180/85 instead of a vertical axis. The error passes on to everything calculated from these axes.
+- **In the manual:** in `Palaeo-Stress.doc`, σ1 and σ3 are drawn at 166/24 and 260/10, but the program reads 167/19 and 256/8. The code gives exactly these values.
 - **Solution:** σ1 and σ3 are calculated or typed. The click, planned for Sprint 10, will use the centre and the projection of the net.
 
 ## Folds
@@ -333,6 +340,7 @@ The pictures of the manuals were only searched for errors 59 to 66. The original
 ### 45. Length of the isogon instead of the thickness
 - **Error:** the thickness of the t'α/α method is the distance between the two tangents, perpendicular to the layer. When the points are taken from a picture, Fabric8 measures the straight line between the two tangent points, which is the length of the isogon. They are only equal in parallel folds. The texts of Fabric8 disagree with each other: the manual describes the distance between the tangents, and the help, the length of the isogon.
 - **Effect:** in a similar fold, all isogons have the same length, and the ratio is always 1. The plot shows a **parallel** fold instead of a similar one. Typed thicknesses are not affected.
+- **In the manual:** in `Talpha-E.doc`, the isogon at 70° has a ratio of 0.758. On the picture, its length gives 0.75, and the thickness gives 0.66.
 - **Solution:** the perpendicular distance is used. The lengths are also available, with another name.
 
 ### 46. Thicknesses of the previous fold
@@ -363,6 +371,7 @@ The pictures of the manuals were only searched for errors 59 to 66. The original
 ### 51. Rf/φ: objects counted out of place
 - **Error:** to count the objects on each side of the means, their positions are calculated 5 pixels to the left and 10 pixels above the place where they are drawn.
 - **Effect:** objects close to the means go to the wrong side, and the symmetry index is lower.
+- **In the manual:** the count in `Rf-Phi-Method(engl).doc` is right (symmetry 0.97, as in pyfabric). For the same objects, the current code gives 0.81. An older copy of the code (`Kopie` folder) does not have this error, so it came in a later change.
 - **Solution:** the original values are compared, not the pixels.
 
 ### 52. Rf/φ: classes of χ² out of place
@@ -373,6 +382,7 @@ The pictures of the manuals were only searched for errors 59 to 66. The original
 ### 53. Fry: the calculated ellipse shows the shape of the picture
 - **Error:** the ellipse is calculated from the mean distance between all pairs of objects in each direction. This depends on the outline of the picture, and not on the strain.
 - **Effect:** unstrained points in a picture of 600 × 300 give R close to 2; a strain of 2 in a square picture gives about 1.2. The ellipse drawn with the four clicks does not have this problem.
+- **In the manual:** `Fry-Method(english).doc` shows R = 1.39 and −20° for the calculated ellipse, and up to 1.62 and −39° for the one drawn by hand. In simulations with a picture of the same size, points without strain gave 1.4 to 1.5. This agrees with the error but does not prove it.
 - **Solution:** the calculated ellipse is not included. The ellipse is compared by eye with the empty area, as in the paper of Fry.
 
 ### 54. Fry: the angle of the calculated ellipse has the opposite sign
@@ -393,6 +403,7 @@ The pictures of the manuals were only searched for errors 59 to 66. The original
 ### 57. Rf/φ: angles from a picture are clockwise
 - **Error:** the angle is calculated without considering that the vertical coordinate grows downwards. In the Fry and projection methods, angles are counterclockwise.
 - **Effect:** a long axis that rises to the right by 30° is shown as 150° and drawn at −30°.
+- **In the manual:** in `Rf-Phi-Methode.doc`, almost all the 37 ellipses rise to the right, between 6° and 48°. The list shows angles such as 141, 158 and 172, and the mean is −22° instead of +22°.
 - **Solution:** all angles are counterclockwise.
 
 ### 58. Fry: horizontal ellipse causes an error
@@ -455,4 +466,4 @@ The code is right in these cases:
 
 ## Tests
 
-The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_ellipsoid_shear.py`](../tests/test_ellipsoid_shear.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except numbers 17 and 36, which were checked separately.
+The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_ellipsoid_shear.py`](../tests/test_ellipsoid_shear.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except number 36, which was checked separately.

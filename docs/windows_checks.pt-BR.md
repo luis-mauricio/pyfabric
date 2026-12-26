@@ -4,6 +4,8 @@
 
 Lista do que vale a pena testar no `Fabric8.exe`, no Windows, no final do projeto. Nada aqui foi executado no programa original ainda. Os valores "esperados" vêm de rotinas transcritas em Python ou da leitura do código.
 
+Os erros 13, 17, 19, 22, 27, 35, 42, 45, 57, 59 e 60 já aparecem em imagens do programa original, nos manuais. Se o tempo for curto, eles podem ficar por último. O erro 51 depende da versão: uma mais antiga não o tinha.
+
 **Antes de começar**
 
 1. Anotar a versão mostrada pelo programa. O `.exe` pode ser diferente do código-fonte.

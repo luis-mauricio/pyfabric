@@ -328,7 +328,12 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 
 **Validação:** os pontos de Wellman ficam na elipse de deformação conhecida. Os alongamentos coincidem com os de uma imagem do manual do Fabric8. Os erros 59 e 60 aparecem em imagens do programa original, nos manuais.
 
-**Sugestão pendente:** procurar os erros das sprints anteriores nas imagens dos manuais, sem precisar do Windows.
+**Imagens dos manuais:** depois da Sprint 7B, as imagens de todos os manuais `.doc` foram examinadas.
+
+- **Erros confirmados:** 13, 17, 19, 22, 27, 35, 42, 45 e 57, além do 59 e do 60.
+- **Erro 51:** só existe na versão mais nova do código. A tela do manual e uma cópia antiga do código estão certas.
+- **Regra 5:** os valores do pyfabric coincidem com os das telas na estatística, na rotação, nas interseções, em Fourier, em Mohr e em Rf/φ (`tests/test_manual_pictures.py`).
+- **Próximas sprints:** consultar as imagens dos manuais já na leitura.
 
 ## 4. Comparação com o Fabric8: Sprints 0 a 2
 

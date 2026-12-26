@@ -37,6 +37,24 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 | Universal stage (axes) | Example published by Langway (1958) | **Same form; the convention must be checked** (see below) |
 | Universal stage (poles) | None found | Only compared with Fabric8 |
 
+## Results shown by the original program
+
+The manuals of Fabric8 have pictures of the program with data and results. pyfabric was compared with them, and the values are checked in [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py). Some pictures are of Fabric7, the previous version.
+
+| Method | Data in the pictures | Result |
+|---|---|---|
+| Mean orientation, eigenvalues, cylindricity and apertures | 100 planes | Same, in all the values shown |
+| Rotation | 49 lines, around 3 axes | Same, except for rounding |
+| Intersection of planes | 7 pairs | Same, except for rounding |
+| Fourier coefficients of folds | 6 folds | Same |
+| Stress on a plane (Mohr) | 2 cases | Same |
+| Rf/φ: means and symmetry | 37 objects, read from the plot | Same |
+| Theoretical striations in the Hoeppener diagram | About 290 lines, measured on the picture | Same: typical difference of 1.2°, the precision of the measurement |
+| Density contours | 100 planes | Same maximum (19%); the position differs because of error 17 |
+| Clusters | 99 planes | Same groups with a density of 3; different with 10 because of error 27 |
+
+The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in the manual `Plot_data.doc`.
+
 ## Care when interpreting
 
 **Circular aperture.** It is an index defined by Wallbrecher, `2·arcsin √(2λ₂)`, not the measured opening of the girdle. For poles spread evenly along an arc:

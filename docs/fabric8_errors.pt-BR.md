@@ -10,7 +10,7 @@ Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, at
 - **Lido:** o erro foi identificado na leitura do código, sem executar a rotina.
 - **Manual:** o resultado errado também aparece em uma imagem do programa original, no manual dele.
 
-As imagens dos manuais só foram consultadas para os erros 59 a 66. O programa original (`Fabric8.exe`) não foi executado; isso está previsto para o final do projeto. Antes de citar um destes erros em uma publicação, convém confirmá-lo no programa.
+As imagens de todos os manuais `.doc` foram examinadas, em inglês e em alemão. Elas confirmam 11 erros. Para a maioria dos outros, nenhuma imagem tem os dados necessários para conferir. Algumas imagens são do Fabric7, a versão anterior. O programa original (`Fabric8.exe`) não foi executado; isso está previsto para o final do projeto. Antes de citar um destes erros em uma publicação, convém confirmá-lo no programa.
 
 ## Resumo
 
@@ -28,21 +28,21 @@ As imagens dos manuais só foram consultadas para os erros 59 a 66. O programa o
 | 10 | Arco da guirlanda sempre na projeção de Lambert | `Plotten.pas:501` | Lido |
 | 11 | Alinhamentos com comprimento somados como se tivessem sentido | `Einausga.pas:376` | Executado |
 | 12 | Direções com sentido tratadas como se não tivessem | `Einausga.pas:376` | Executado |
-| 13 | Assimetria e curtose erradas | `Einausga.pas:374`, `386`, `407` | Executado |
+| 13 | Assimetria e curtose erradas | `Einausga.pas:374`, `386`, `407` | Executado, manual |
 | 14 | Azimute 360 não é contado na roseta | `Rose.pas:115` | Executado |
 | 15 | Intervalos flutuantes mais largos e com falha no norte | `Rose.pas:131-142` | Executado |
 | 16 | Contornos no nível errado com menos de 100 medidas | `Isolinie1.pas:94` | Lido |
-| 17 | Posição do máximo deslocada 3° | `Isolinie1.pas:66` | Executado |
+| 17 | Posição do máximo deslocada 3° | `Isolinie1.pas:66` | Executado, manual |
 | 18 | Níveis manuais arredondados para inteiros | `Isolinie1.pas:80` | Lido |
-| 19 | Faixas de cor não correspondem à legenda | `Plotten.pas:1118` | Lido |
+| 19 | Faixas de cor não correspondem à legenda | `Plotten.pas:1118` | Lido, manual |
 | 20 | A contagem às vezes pula um ponto da malha | `Iso.pas:35` | Executado |
 | 21 | A média muda conforme a ordem das medidas | `Einausga.pas:376`, `Kalkulat.pas:365` | Executado |
-| 22 | Limites do teste de significância na posição errada | `Unit77.pas:453-467` | Lido; posições medidas na imagem |
+| 22 | Limites do teste de significância na posição errada | `Unit77.pas:453-467` | Lido, manual; posições medidas na imagem |
 | 23 | O Clodat ignora parte das medidas | `Clounit3.pas:66` | Executado |
 | 24 | O Clodat reúne os grupos errados | `Clounit4.pas:154` | Executado |
 | 25 | Duas ou mais reuniões de grupos | `Clounit4.pas:135-148` | Executado |
 | 26 | Grupo sem resultados na lista | `Clounit3.pas:107` | Executado |
-| 27 | Distâncias arredondadas mudam os grupos | `Clounit2.pas:43`, `108` | Executado |
+| 27 | Distâncias arredondadas mudam os grupos | `Clounit2.pas:43`, `108` | Executado, manual |
 | 28 | Divisão por zero se λ1 for 0 | `Unit45.pas:608`, `Unit47.pas:617`, `Unit77.pas:506` | Lido |
 | 29 | Fator de forma por iteração: polos convertidos duas vezes e lado do ângulo perdido | `Unit99.pas:742-743`, `Paleostress.pas:65` | Executado |
 | 30 | Fator de forma direto: linha de mergulho no lugar do polo, e σ1 e σ3 trocados no Mohr | `Unit100.pas:739`, `797` | Executado |
@@ -50,17 +50,17 @@ As imagens dos manuais só foram consultadas para os erros 59 a 66. O programa o
 | 32 | Método dos autovalores troca λ2 e λ3 no lugar errado | `Unit34.pas:911`, `930` | Executado |
 | 33 | Linhas teóricas do Hoeppener giradas para o lado errado | `Kalkulat.pas:619` | Executado |
 | 34 | Movimento invertido ao corrigir uma estria quase horizontal | `Kalkulat.pas:755` | Executado |
-| 35 | Contornos dos diedros não correspondem à legenda | `Unit29.pas:1108` | Executado |
+| 35 | Contornos dos diedros não correspondem à legenda | `Unit29.pas:1108` | Executado, manual |
 | 36 | Estrias de falhas normais giradas como se apontassem para cima | `FormFak.pas:58` | Executado |
 | 37 | Sentido da estria teórica invertido se σ1 estiver no plano da falha | `Kalkulat.pas:735` | Executado |
 | 38 | Seta do Hoeppener sem lado definido em estrias horizontais | `Plotten.pas:713` | Lido |
 | 39 | Divisão por zero no diagrama de Mohr | `Unit91.pas:619`, `691` | Lido |
 | 40 | R negativo tratado como positivo no método direto | `Unit100.pas:785` | Executado |
 | 41 | Linhas quase verticais viram verticais ao girar | `Kalkulat.pas:91` | Executado |
-| 42 | σ1 e σ3 marcados com o mouse são lidos a 18 pixels do lugar | `Unit29.pas:2840`, `Unit33.pas:3135` | Executado |
+| 42 | σ1 e σ3 marcados com o mouse são lidos a 18 pixels do lugar | `Unit29.pas:2840`, `Unit33.pas:3135` | Executado, manual |
 | 43 | Comprimentos convertidos como se fossem ângulos, em gon | `Unit92.pas:523`, `544` | Lido |
 | 44 | Ângulos em gon usados como graus | `Unit4.pas:1361`, `Unit27.pas:512`, `Unit14.pas:410` | Lido |
-| 45 | O comprimento da isógona é usado no lugar da espessura | `Unit69.pas:1348`, `1356` | Executado |
+| 45 | O comprimento da isógona é usado no lugar da espessura | `Unit69.pas:1348`, `1356` | Executado, manual |
 | 46 | Uma dobra guarda espessuras da dobra anterior | `Unit69.pas:1472-1486` | Lido |
 | 47 | A vergência funciona no sentido contrário ao do rótulo | `Fourier.pas:55` | Executado |
 | 48 | Não é possível escolher isógonas a cada 5° | `Unit74.pas:1569` | Lido |
@@ -72,7 +72,7 @@ As imagens dos manuais só foram consultadas para os erros 59 a 66. O programa o
 | 54 | Fry: o ângulo da elipse calculada sai com o sinal trocado | `Unit67.pas:1381` | Executado |
 | 55 | Fry: o raio dos polígonos sai grande demais | `Unit67.pas:826` | Executado |
 | 56 | Rf/φ: falta o limite de simetria para alguns números de objetos | `RfPhi.pas:255` | Lido |
-| 57 | Rf/φ: ângulos medidos em imagens são horários | `Unit87.pas:798` | Lido |
+| 57 | Rf/φ: ângulos medidos em imagens são horários | `Unit87.pas:798` | Lido, manual |
 | 58 | Fry: elipse horizontal causa erro | `Unit67.pas:1197`, `1915` | Lido |
 | 59 | Hsü: a intensidade da deformação está invertida | `Unit98.pas:673` | Executado, manual |
 | 60 | Caixa de cisalhamento: o achatamento é forte demais | `Unit59.pas:1057` | Executado, manual |
@@ -164,6 +164,7 @@ As imagens dos manuais só foram consultadas para os erros 59 a 66. O programa o
   - os comprimentos não entram nesse termo, embora o resultado seja dividido pela soma deles (linhas 374-375);
   - a assimetria é calculada antes da correção do quadrante e pode sair com o sinal trocado (linha 407).
 - **Exemplo:** o mesmo conjunto, com metade das medidas anotada no sentido oposto, deu curtose −1670 em vez de 2,96.
+- **No manual:** duas telas mostram curtose −227,66 (`Circular_measures.doc`) e −36,60 (`Masszahlen_zirkular.doc`). Por essa fórmula, ela nunca pode ser menor que −4.
 - **Solução:** as três causas foram corrigidas. Inverter uma medida não altera o resultado, e um comprimento 3 equivale a três medidas.
 
 ### 21. A média muda conforme a ordem das medidas
@@ -190,6 +191,7 @@ As imagens dos manuais só foram consultadas para os erros 59 a 66. O programa o
 
 ### 17. Posição do máximo
 - **Erro:** a posição informada tem 3° a mais no azimute e 3° a mais na inclinação. Além disso, o centro da rede (vertical) não entra na busca do máximo.
+- **No manual:** `Isolinien.doc` dá o máximo em 171/21 para os 100 planos listados em `Plot_data.doc`. A posição certa é 168/24.
 - **Solução:** é informada a posição do próprio ponto de maior densidade.
 
 ### 18. Níveis manuais
@@ -198,6 +200,7 @@ As imagens dos manuais só foram consultadas para os erros 59 a 66. O programa o
 
 ### 19. Faixas de cor
 - **Erro:** no modo de faixas do método da calota, as cores mudam sempre em 1, 2, 4, 8 e 16 medidas. A legenda mostra outros valores.
+- **No manual:** em `Isolinien.doc`, a última cor deveria começar em 14,4 vezes a distribuição uniforme. Lugares com 15 das 99 medidas (15,2 vezes) ainda têm a cor anterior. Em uma tela do Fabric7 (`Contour_lines.doc`), as cores seguem a legenda.
 - **Solução:** as cores e a legenda usam os mesmos níveis.
 
 ### 20. Pontos pulados na contagem
@@ -217,6 +220,7 @@ As imagens dos manuais só foram consultadas para os erros 59 a 66. O programa o
 | 50 | 1,57 | 2,08 |
 | 100 | 1,37 | 1,67 |
 
+- **No manual:** as curvas de `Test_of_Significance.doc` estão no mesmo lugar errado: o limite de 95% fica em 2,88 para 10 medidas e em 1,57 para 50.
 - **Solução:** os limites foram calculados por simulação, o método de Woodcock e Naylor (1983), e são desenhados nos mesmos eixos dos dados.
 
 ## Agrupamentos (Clodat)
@@ -249,6 +253,7 @@ As imagens dos manuais só foram consultadas para os erros 59 a 66. O programa o
 | 500 | 5,1° | 5,7° |
 | 5000 | 1,6° | 2,6° |
 
+- **No manual:** `Clodat-E.doc` mostra 79 medidas em agrupamentos para o múltiplo 10. Os mesmos dados dão 79 com arredondamento e 76 sem ele. Os dados são os 100 planos de `Plot_data.doc` sem o 186/20, o que reproduz os números da tela.
 - **Solução:** os ângulos são comparados sem arredondar.
 
 ## Diagramas de autovalores
@@ -299,6 +304,7 @@ As imagens dos manuais só foram consultadas para os erros 59 a 66. O programa o
 ### 35. Contornos dos diedros
 - **Erro:** os níveis são distribuídos entre o mínimo e o máximo, mas a legenda mostra 20, 40, 60, 80 e 95%.
 - **Efeito:** com 40 falhas, as linhas ficam em cerca de 2, 27, 51, 75 e 99%.
+- **No manual:** `Palaeo-Stress.doc` tem uma linha de "95%", mas no máximo 102 das 118 falhas concordam, ou seja, 86%.
 - **Solução:** cada cor começa na porcentagem de falhas mostrada na legenda.
 
 ### 36. Rotação das estrias de falhas normais
@@ -326,6 +332,7 @@ As imagens dos manuais só foram consultadas para os erros 59 a 66. O programa o
 ### 42. σ1 e σ3 marcados com o mouse
 - **Erro:** nos diedros e no diagrama de Hoeppener, o clique é medido a partir do meio da imagem, mas o centro da rede fica 18 pixels abaixo. Além disso, o caimento é sempre calculado para a projeção de Lambert, mesmo que o Hoeppener use outra.
 - **Efeito:** os eixos ficam em média a 4,8° do ponto clicado, e até a 7°. Um clique no centro dá 180/85 em vez de um eixo vertical. O erro passa para tudo o que é calculado com esses eixos.
+- **No manual:** em `Palaeo-Stress.doc`, σ1 e σ3 estão desenhados em 166/24 e 260/10, mas o programa lê 167/19 e 256/8. O código dá exatamente esses valores.
 - **Solução:** σ1 e σ3 são calculados ou digitados. O clique, previsto para a Sprint 10, usará o centro e a projeção da rede.
 
 ## Dobras
@@ -333,6 +340,7 @@ As imagens dos manuais só foram consultadas para os erros 59 a 66. O programa o
 ### 45. Comprimento da isógona no lugar da espessura
 - **Erro:** a espessura do método t'α/α é a distância entre as duas tangentes, perpendicular à camada. Quando os pontos vêm de uma imagem, o Fabric8 mede a reta entre os dois pontos de tangência, que é o comprimento da isógona. Os dois só são iguais em dobras paralelas. Os textos do Fabric8 discordam entre si: o manual descreve a distância entre as tangentes, e a ajuda, o comprimento da isógona.
 - **Efeito:** em uma dobra similar, todas as isógonas têm o mesmo comprimento, e a razão é sempre 1. O gráfico mostra uma dobra **paralela** em vez de similar. Espessuras digitadas não são afetadas.
+- **No manual:** em `Talpha-E.doc`, a isógona de 70° tem razão 0,758. Na imagem, o comprimento dela dá 0,75, e a espessura dá 0,66.
 - **Solução:** é usada a distância perpendicular. Os comprimentos também estão disponíveis, com outro nome.
 
 ### 46. Espessuras da dobra anterior
@@ -363,6 +371,7 @@ As imagens dos manuais só foram consultadas para os erros 59 a 66. O programa o
 ### 51. Rf/φ: objetos contados fora do lugar
 - **Erro:** para contar os objetos de cada lado das médias, as posições são calculadas 5 pixels à esquerda e 10 pixels acima de onde eles são desenhados.
 - **Efeito:** objetos próximos das médias vão para o lado errado, e o índice de simetria diminui.
+- **No manual:** a contagem em `Rf-Phi-Method(engl).doc` está certa (simetria 0,97, como no pyfabric). Com os mesmos objetos, o código atual dá 0,81. Uma cópia mais antiga do código (pasta `Kopie`) não tem esse erro, que portanto entrou em uma mudança posterior.
 - **Solução:** são comparados os valores originais, e não os pixels.
 
 ### 52. Rf/φ: classes do χ² fora do lugar
@@ -373,6 +382,7 @@ As imagens dos manuais só foram consultadas para os erros 59 a 66. O programa o
 ### 53. Fry: a elipse calculada mostra o formato da imagem
 - **Erro:** a elipse é calculada com a distância média entre todos os pares de objetos em cada direção. Isso depende do contorno da imagem, e não da deformação.
 - **Efeito:** pontos sem deformação em uma imagem de 600 × 300 dão R perto de 2; uma deformação de 2 em uma imagem quadrada dá cerca de 1,2. A elipse desenhada com os quatro cliques não tem esse problema.
+- **No manual:** `Fry-Method(english).doc` mostra R = 1,39 e −20° na elipse calculada, e até 1,62 e −39° na desenhada à mão. Em simulações com uma imagem do mesmo tamanho, pontos sem deformação deram de 1,4 a 1,5. Isso concorda com o erro, mas não o prova.
 - **Solução:** a elipse calculada não foi incluída. A elipse é comparada a olho com a área vazia, como no artigo de Fry.
 
 ### 54. Fry: o ângulo da elipse calculada sai com o sinal trocado
@@ -393,6 +403,7 @@ As imagens dos manuais só foram consultadas para os erros 59 a 66. O programa o
 ### 57. Rf/φ: ângulos medidos em imagens são horários
 - **Erro:** o ângulo é calculado sem considerar que a coordenada vertical cresce para baixo. Nos métodos de Fry e de projeção, os ângulos são anti-horários.
 - **Efeito:** um eixo longo que sobe 30° para a direita aparece como 150° e é desenhado a −30°.
+- **No manual:** em `Rf-Phi-Methode.doc`, quase todas as 37 elipses sobem para a direita, entre 6° e 48°. A lista mostra ângulos como 141, 158 e 172, e a média é −22° em vez de +22°.
 - **Solução:** todos os ângulos são anti-horários.
 
 ### 58. Fry: elipse horizontal causa erro
@@ -455,4 +466,4 @@ O código está certo nestes casos:
 
 ## Testes
 
-Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_ellipsoid_shear.py`](../tests/test_ellipsoid_shear.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 17 e o 36, conferidos à parte.
+Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_ellipsoid_shear.py`](../tests/test_ellipsoid_shear.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 36, conferido à parte.
