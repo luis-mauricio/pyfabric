@@ -174,7 +174,7 @@ pip install -r requirements-gui.txt
 python -m pyfabric.gui
 ```
 
-Use *File > Open* to read a CSV or Excel file, such as those in `data/`. You can correct the values in the table, and click on the stereonet to see an orientation and its great circle. For now, the window has stereonets, statistics, density contours and rose diagrams. The other methods are available in the code and in the notebooks.
+Use *File > Open* to read a CSV or Excel file, such as those in `data/`. You can correct the values in the table, and click on the stereonet to see an orientation and its great circle. The window has stereonets, statistics, density contours, clusters, rose diagrams and the diagrams of fabric shape (Woodcock, Vollmer, R%-G% and significance). The *Calculate* menu has angles, intersections, planes through two lines, pitch and rotations. For now, the other methods are available in the code and in the notebooks.
 
 ## Folders
 

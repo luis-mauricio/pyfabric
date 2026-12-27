@@ -174,7 +174,7 @@ pip install -r requirements-gui.txt
 python -m pyfabric.gui
 ```
 
-Use *File > Open* para ler um arquivo CSV ou Excel, como os de `data/`. É possível corrigir os valores na tabela e clicar no estereograma para ver uma orientação e o seu círculo máximo. Por enquanto, a janela tem estereogramas, estatística, contornos de densidade e rosetas, com os textos em inglês. Os outros métodos estão disponíveis no código e nos notebooks.
+Use *File > Open* para ler um arquivo CSV ou Excel, como os de `data/`. É possível corrigir os valores na tabela e clicar no estereograma para ver uma orientação e o seu círculo máximo. A janela, com os textos em inglês, tem estereogramas, estatística, contornos de densidade, agrupamentos, rosetas e os diagramas de forma da trama (Woodcock, Vollmer, R%-G% e significância). O menu *Calculate* tem ângulos, interseções, plano por duas linhas, pitch e rotações. Por enquanto, os outros métodos estão disponíveis no código e nos notebooks.
 
 ## Pastas
 

@@ -3,6 +3,10 @@
 import math
 from dataclasses import dataclass
 
+from ..fabric_shape import (
+    OrientationCylindricityDiagram, SignificanceDiagram, VollmerDiagram, WoodcockDiagram,
+    fabric_indices, significance,
+)
 from ..rose import RoseDiagram
 from ..statistics import circular_statistics, mean_orientation, principal_axes
 from ..stereonet import Stereonet
@@ -23,6 +27,8 @@ class StereonetOptions:
     levels: list | None = None
     style: str = "lines"
     statistics: bool = False
+    clusters: bool = False
+    cluster_density: float = 2
     confidence: float = 99
     grid: float | None = None
     degrees: str | None = None
@@ -44,6 +50,26 @@ class RoseOptions:
     degrees: bool = False
 
 
+@dataclass
+class FabricOptions:
+    diagram: str = "woodcock"
+
+
+def _orientation_cylindricity(data):
+    mean, axes = mean_orientation(data), principal_axes(data)
+    return (f"Preferred orientation R: {mean.preferred_orientation:.0f}%\n"
+            f"Cylindricity G: {axes.cylindricity:.0f}%")
+
+
+#: Diagrams of the shape of fabrics, and the function that gives the results of each one.
+FABRIC_DIAGRAMS = {
+    "woodcock": (WoodcockDiagram, fabric_indices),
+    "vollmer": (VollmerDiagram, fabric_indices),
+    "orientation_cylindricity": (OrientationCylindricityDiagram, _orientation_cylindricity),
+    "significance": (SignificanceDiagram, significance),
+}
+
+
 def _try(title, function):
     """The result and its text, or the reason why it could not be calculated."""
     try:
@@ -61,6 +87,7 @@ def draw_stereonet(figure, sets, selected, options):
     Returns the stereonet and the results as text.
     """
     figure.clear()
+    clusters = None
     net = Stereonet(options.projection, options.hemisphere, grid=options.grid,
                     degrees=options.degrees, ax=figure.add_subplot())
     report = []
@@ -80,16 +107,23 @@ def draw_stereonet(figure, sets, selected, options):
                 selected.data, options.method, options.levels, options.cell if count else None,
                 options.smoothing, options.style))
             report.append(text)
+        if options.clusters:
+            clusters, text = _try("Clusters", lambda: net.clusters(
+                selected.data, options.cluster_density, options.confidence))
+            report.append(text)
     for item in sets:
         if not item.visible or not len(item) or item.kind == "directions":
             continue
         style = {"color": item.color}
+        grouped = clusters is not None and item is selected  # already drawn by group
         if item.kind == "lines":
+            if grouped:
+                continue
             net.lines(item.data, label=item.name, marker=item.marker, **style)
             continue
         if options.great_circles:
             net.planes(item.data, label=item.name, linewidth=0.8, **style)
-        if options.poles:
+        if options.poles and not grouped:
             net.poles(item.data, label=f"{item.name}, poles", marker=item.marker, **style)
     if usable:
         for title, function in (
@@ -136,3 +170,31 @@ def draw_rose(figure, sets, options):
                 "Statistics", lambda: circular_statistics(item.azimuths, lengths, polar))
         report.append(f"{item.name} ({source}, n = {len(item)})\n{text}")
     return roses, "\n\n".join(report)
+
+
+def draw_fabric(figure, sets, options):
+    """Draw one diagram with a point for each visible data set of planes or lines.
+
+    Returns the diagram, or None, and the results as text.
+    """
+    figure.clear()
+    shown = [item for item in sets if item.visible and len(item)]
+    if not shown:
+        return None, NOTHING_CHECKED if any(len(item) for item in sets) else ""
+    diagram, describe = FABRIC_DIAGRAMS[options.diagram]
+    usable, report = [], []
+    for item in shown:
+        if item.kind == "directions":
+            text = "directions are shown in the rose diagram."
+        else:
+            result, text = _try("No result", lambda: describe(item.data))
+            if result is not None:
+                usable.append(item)
+        report.append(f"{item.name} ({item.kind}, n = {len(item)})\n{text}")
+    plot = None
+    if usable:
+        plot = diagram([item.data for item in usable], ax=figure.add_subplot())
+        for point, item in zip(plot.ax.lines[-len(usable):], usable):
+            point.set(color=item.color, marker=item.marker, label=item.name)
+        plot.ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False)
+    return plot, "\n\n".join(report)

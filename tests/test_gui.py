@@ -10,10 +10,16 @@ from matplotlib.backend_bases import MouseEvent
 from matplotlib.figure import Figure
 
 from pyfabric import (
-    Line, angle_between, circular_statistics, mean_orientation, project, read_lines, read_planes,
+    Line, Plane, VollmerDiagram, WoodcockDiagram, angle_between, circular_statistics,
+    fabric_indices, find_clusters, intersection, line_from_pitch, mean_orientation, pitch,
+    plane_from_lines, project, read_lines, read_planes, rotate, significance, symmetry_plane,
 )
+from pyfabric.gui.calculate import OPERATIONS, calculate, group_sets, rotated_set
 from pyfabric.gui.data import DataSet, read_data
-from pyfabric.gui.plots import RoseOptions, StereonetOptions, draw_rose, draw_stereonet
+from pyfabric.gui.plots import (
+    FABRIC_DIAGRAMS, FabricOptions, RoseOptions, StereonetOptions, draw_fabric, draw_rose,
+    draw_stereonet,
+)
 
 DATA = os.path.join(os.path.dirname(__file__), "..", "data")
 
@@ -105,6 +111,117 @@ def test_no_option_stops_the_plot(options, n):
         net, _ = draw_stereonet(figure, [item], item, StereonetOptions(**options))
         assert figure.axes and net is not None
         draw_rose(figure, [item], RoseOptions(style="floating", interval=15))
+
+
+def random_set(kind, n, seed=0, name="a"):
+    rng = np.random.default_rng(seed)
+    return DataSet(name, kind, np.column_stack([rng.uniform(0, 360, n), rng.uniform(1, 89, n)]))
+
+
+@pytest.mark.parametrize("key, function", [
+    ("planes_angle", angle_between), ("lines_angle", angle_between),
+    ("plane_line_angle", angle_between), ("intersection", intersection),
+    ("plane_from_lines", plane_from_lines), ("symmetry_plane", symmetry_plane),
+    ("pitch", pitch)])
+def test_pairs_are_those_of_pyfabric(key, function):
+    operation = OPERATIONS[key]
+    first, second = random_set(operation.first, 12), random_set(operation.second, 12, 1)
+    result = calculate(key, first, second)
+    expected = function(first.data, second.data)
+    assert len(result.rows) == len(result.values) == 12
+    if operation.result == "angle":
+        np.testing.assert_allclose(result.values, expected)
+        with pytest.raises(ValueError, match="cannot be added"):
+            result.data_set("b")
+    else:
+        item = result.data_set("b")
+        assert item.kind == operation.result and item.changed
+        np.testing.assert_allclose(angle_between(item.data, expected), 0, atol=1e-5)
+    one = calculate(key, first, second.data[3])  # a single value with every row
+    np.testing.assert_allclose(
+        [v if operation.result == "angle" else v.vector for v in one.values],
+        function(first.data, second.data[3]) if operation.result == "angle"
+        else function(first.data, second.data[3]).vector, atol=1e-9)
+
+
+def test_pitch_and_its_note():
+    plane, line = Plane(120, 30), line_from_pitch(Plane(120, 30), 40)
+    result = calculate("pitch", plane, line)
+    assert result.rows[0][2] == "40.0°" and not result.note
+    assert "up to 30.0° away" in calculate("pitch", plane, Line(120, 60)).note
+    assert str(calculate("line_from_pitch", plane, 40.0).values[0]) == str(line)
+    assert "must be between 0 and 180" in calculate("line_from_pitch", plane, 190.0).rows[0][2]
+
+
+def test_pairs_without_a_result():
+    first = DataSet("a", "planes", [[120, 30], [120, 30]])
+    result = calculate("intersection", first, DataSet("b", "planes", [[120, 30], [30, 60]]))
+    assert "parallel" in result.rows[0][2] and "1 of 2 pairs" in result.note
+    assert len(result.data_set("c")) == 1 and str(result).count("\t") == 6
+    for second, message in ((random_set("planes", 3), "2 and 3 measurements"),
+                            (random_set("lines", 2), "must have planes"),
+                            (DataSet("b", "planes"), "no measurements")):
+        with pytest.raises(ValueError, match=message):
+            calculate("intersection", first, second)
+    with pytest.raises(ValueError, match="no results"):
+        calculate("intersection", first, Plane(120, 30)).data_set("c")
+
+
+@pytest.mark.parametrize("kind", ["planes", "lines"])
+def test_rotated_set(kind):
+    item, axis = random_set(kind, 9), Line(40, 20)
+    result = rotated_set(item, axis, -35)
+    np.testing.assert_allclose(
+        angle_between(result.data, rotate(item.data, axis, -35)), 0, atol=1e-5)
+    assert result.name == "a, -35° around 040/20" and result.changed and len(item) == 9
+    with pytest.raises(ValueError, match="only planes and lines"):
+        rotated_set(DataSet("a", "directions", [[10]]), axis, 5)
+
+
+def test_clusters_and_their_sets():
+    item = read_data(file("joints.csv"), "planes")
+    analysis = find_clusters(item.data, 3, 95)
+    net, text = draw_stereonet(Figure(), [item], item, StereonetOptions(
+        clusters=True, cluster_density=3, confidence=95))
+    assert str(analysis) in text
+    labels = net.ax.get_legend_handles_labels()[1]
+    assert not any("poles" in label for label in labels)  # drawn once, by group
+    parts = group_sets(item, analysis)
+    assert sum(len(part) for part in parts) == len(item) and parts[-1].name.endswith("no group")
+    for part, group in zip(parts, analysis.groups):
+        np.testing.assert_array_equal(part.values, item.values[group.members])
+    few = random_set("lines", 4)
+    net, text = draw_stereonet(Figure(), [few], few, StereonetOptions(clusters=True))
+    assert "Clusters: at least 5" in text and net.ax.get_legend_handles_labels()[1]
+
+
+def test_fabric_diagrams():
+    sets = [read_data(file("foliation.csv"), "planes"), read_data(file("lineation.csv"), "lines")]
+    sets[1].color = "#D55E00"
+    data = [item.data for item in sets]
+    for key, expected in (("woodcock", WoodcockDiagram(data)), ("vollmer", VollmerDiagram(data))):
+        plot, text = draw_fabric(Figure(), sets, FabricOptions(key))
+        np.testing.assert_allclose(plot.points, expected.points)
+        assert all(str(fabric_indices(d)) in text for d in data)
+        assert [line.get_color() for line in plot.ax.lines[-2:]] == [s.color for s in sets]
+    plot, text = draw_fabric(Figure(), sets, FabricOptions("significance"))
+    assert str(significance(data[0])) in text
+    labels = [t.get_text() for t in plot.ax.get_legend().get_texts()]
+    assert labels[-2:] == ["foliation", "lineation"] and "95% limit" in labels
+    _, text = draw_fabric(Figure(), sets, FabricOptions("orientation_cylindricity"))
+    mean = mean_orientation(data[0])
+    assert f"Preferred orientation R: {mean.preferred_orientation:.0f}%" in text
+
+
+@pytest.mark.parametrize("key", FABRIC_DIAGRAMS)
+@pytest.mark.parametrize("n", [0, 1, 2, 5])
+def test_fabric_diagrams_with_few_data(key, n):
+    sets = [random_set("planes", n), DataSet("b", "directions", [[10]])]
+    plot, text = draw_fabric(Figure(), sets, FabricOptions(key))
+    assert "directions are shown in the rose" in text
+    assert (plot is not None) == (n >= (5 if key == "significance" else 2))
+    sets[0].visible = sets[1].visible = False
+    assert draw_fabric(Figure(), sets, FabricOptions(key))[0] is None
 
 
 # The window
@@ -364,6 +481,117 @@ def test_changes_are_not_lost_when_closing(window):
     window.close_action.trigger()
     assert len(window.sets) == 1
     assert not window.close() and len(window.questions) == 2
+
+
+def choose(box, data):
+    index = next(i for i in range(box.count()) if box.itemData(i) is data or (
+        isinstance(data, str) and box.itemData(i) == data))
+    box.setCurrentIndex(index)
+
+
+def test_calculator_with_typed_values(window):
+    tool = window.calculator
+    choose(tool.operation, "intersection")
+    assert not tool.add.isEnabled() and tool.table.rowCount() == 0
+    tool.first.text.setText("120/30")
+    tool.second.text.setText("abc")
+    assert "abc" in tool.message.text() and tool.result is None
+    tool.second.text.setText("N30W/60SW")
+    line = intersection(Plane(120, 30), Plane(240, 60))
+    assert tool.table.item(0, 2).text() == str(line) and not tool.message.text()
+    tool.copy.click()
+    assert QtWidgets.QApplication.clipboard().text().endswith(str(line))
+    window.tabs.setCurrentWidget(window.rose)
+    tool.add.click()
+    assert window.selected.kind == "lines" and window.tabs.currentWidget() is window.stereonet
+    assert tool.table.item(0, 2).text() == str(line)  # the typed values are kept
+    choose(tool.operation, "planes_angle")
+    assert not tool.add.isEnabled() and tool.table.item(0, 2).text().endswith("°")
+
+
+def test_calculator_with_data_sets_and_the_clicked_point(window):
+    planes = random_set("planes", 6)
+    window.add_set(planes)
+    window.add_set(random_set("lines", 6, name="b"))
+    tool = window.calculator
+    choose(tool.operation, "plane_line_angle")
+    assert [tool.first.box.count(), tool.second.box.count()] == [2, 2]
+    choose(tool.first.box, planes)
+    tool.second.click.click()
+    assert "Click on the stereonet" in window.statusBar().currentMessage()
+    mouse(window, "button_press_event", *project(Line(210, 25)), 1)
+    tool.second.click.click()
+    assert tool.second.text.text() == "210.0/25.0" and tool.table.rowCount() == 6
+    planes.remove([0])
+    window._data_changed()
+    assert tool.table.rowCount() == 5  # follows the corrections
+    window.list.setCurrentRow(0)
+    window.close_action.trigger()
+    assert tool.first.box.currentData() is None and tool.table.rowCount() == 0
+
+
+def test_rotation_window(window):
+    window.add_set(read_data(file("foliation.csv"), "planes"))
+    window.add_set(read_data(file("fractures.csv"), "directions"))
+    tool, original = window.rotation, window.sets[0]
+    tool.open_beside()
+    assert tool.data.count() == 1
+    tool.button.click()
+    assert tool.message.text() and len(window.sets) == 2
+    tool.axis.setText("40/10")
+    tool.angle.setText("-20,5")
+    tool.button.click()
+    assert len(window.sets) == 3 and not tool.message.text()
+    expected = rotate(original.data, Line(40, 10), -20.5)
+    np.testing.assert_allclose(angle_between(window.selected.data, expected), 0, atol=1e-5)
+    assert tool.data.currentData() is original
+
+
+def test_close_and_enter_in_the_small_windows(window):
+    from PySide6.QtTest import QTest
+    window.add_set(random_set("planes", 5))
+    mouse(window, "button_press_event", 0, 0, 1)
+    calculator, rotation = window.calculator, window.rotation
+    for tool in (calculator, rotation):
+        tool.open_beside()
+        assert tool.isVisible()
+    enter = QtCore.Qt.Key.Key_Return
+    calculator.first.text.setText("120/30")
+    QTest.keyClick(calculator.first.text, enter)
+    assert calculator.isVisible() and calculator.first.text.text() == "120/30"
+    rotation.axis.setText("30/0")
+    rotation.angle.setText("-30")
+    QTest.keyClick(rotation.angle, enter)
+    assert len(window.sets) == 2 and rotation.axis.text() == "30/0"
+    for tool in (calculator, rotation):
+        tool.close_button.click()
+        assert not tool.isVisible()
+    calculator.open_beside()
+    assert calculator.first.text.text() == "120/30"  # opens again as it was
+
+
+def test_groups_as_new_data_sets(window):
+    window.add_set(read_data(file("joints.csv"), "planes"))
+    controls = window.stereonet_panel.controls
+    assert not window.stereonet_panel.groups.isEnabled()
+    controls["clusters"].setChecked(True)
+    controls["cluster_density"].setValue(3)
+    assert "3 × an even distribution" in window.results.toPlainText()
+    groups = len(find_clusters(window.selected.data, 3).groups)
+    window.stereonet_panel.groups.click()
+    assert len(window.sets) == groups + 2 and not controls["clusters"].isChecked()
+    assert [item.visible for item in window.sets] == [False] + [True] * (groups + 1)
+    assert window.list.item(0).checkState() == QtCore.Qt.CheckState.Unchecked
+
+
+def test_fabric_tab(window):
+    window.add_set(read_data(file("fold.csv"), "planes"))
+    window.tabs.setCurrentWidget(window.fabric)
+    assert "Woodcock: K" in window.results.toPlainText()
+    choose(window.fabric_panel.controls["diagram"], "significance")
+    assert "Not random" in window.results.toPlainText()
+    window.list.item(0).setCheckState(QtCore.Qt.CheckState.Unchecked)
+    assert not window.fabric.figure.axes and "Check the data" in window.results.toPlainText()
 
 
 @pytest.mark.parametrize("extension", ["png", "svg", "pdf"])

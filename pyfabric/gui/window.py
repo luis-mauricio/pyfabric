@@ -8,14 +8,19 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolb
 from matplotlib.figure import Figure
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from ..clusters import find_clusters
 from ..notation import parse_number
 from ..orientation import Plane
 from ..projection import project, unproject
 from ..stereonet import _COLOURS
+from .calculate import group_sets, rotated_set
 from .data import DataSet
 from .open_dialog import OpenDialog
-from .plots import RoseOptions, StereonetOptions, draw_rose, draw_stereonet
+from .plots import (
+    FabricOptions, RoseOptions, StereonetOptions, draw_fabric, draw_rose, draw_stereonet,
+)
 from .texts import tr
+from .tools import Calculator, Rotation
 
 Qt = QtCore.Qt
 DATA_FILES = "CSV, Excel (*.csv *.txt *.tsv *.xlsx *.xlsm)"
@@ -121,11 +126,21 @@ class Options(QtWidgets.QWidget):
         self.form.addRow(tr(text), box)
         self.controls[field] = box
 
+    def number(self, field, text, low, high):
+        box = QtWidgets.QDoubleSpinBox(minimum=low, maximum=high, decimals=1)
+        box.setValue(getattr(self.options, field))
+        box.setKeyboardTracking(False)  # waits for the end of the typing
+        box.valueChanged.connect(lambda value: self._set(field, value))
+        self.form.addRow(tr(text), box)
+        self.controls[field] = box
+
     def title(self, text):
         self.form.addRow(QtWidgets.QLabel(f"<b>{tr(text)}</b>"))
 
 
 class StereonetPanel(Options):
+    groups_wanted = QtCore.Signal()
+
     def __init__(self):
         super().__init__(StereonetOptions())
         self.title("All checked data")
@@ -146,6 +161,11 @@ class StereonetPanel(Options):
         self.levels = QtWidgets.QLineEdit(placeholderText=tr("automatic, or such as 2 4 8"))
         self.levels.editingFinished.connect(self._read_levels)
         self.form.addRow(tr("Levels"), self.levels)
+        self.check("clusters", "Separate clusters")
+        self.number("cluster_density", "Cluster density (×)", 1, 50)
+        self.groups = QtWidgets.QPushButton(tr("Groups as new data sets"))
+        self.groups.clicked.connect(lambda _=False: self.groups_wanted.emit())
+        self.form.addRow(self.groups)
         self.title("Net")
         self.choice("projection", "Projection", [
             ("Equal area (Schmidt)", "equal_area"), ("Equal angle (Wulff)", "equal_angle"),
@@ -176,6 +196,8 @@ class StereonetPanel(Options):
         controls["contours"].setEnabled(possible)
         controls["contours"].setToolTip("" if possible else tr(
             "Only for the equal-area projection and the lower hemisphere"))
+        controls["cluster_density"].setEnabled(options.clusters)
+        self.groups.setEnabled(options.clusters)
         active = possible and options.contours
         for field in ("method", "style"):
             controls[field].setEnabled(active)
@@ -213,6 +235,15 @@ class RosePanel(Options):
         self.controls["use_lengths"].setEnabled(self._has_lengths)
 
 
+class FabricPanel(Options):
+    def __init__(self):
+        super().__init__(FabricOptions())
+        self.title("All checked data")
+        self.choice("diagram", "Diagram", [
+            ("Woodcock", "woodcock"), ("Vollmer", "vollmer"),
+            ("R%-G%", "orientation_cylindricity"), ("Significance", "significance")])
+
+
 class Window(QtWidgets.QMainWindow):
     def __init__(self):
         super().__init__()
@@ -224,13 +255,17 @@ class Window(QtWidgets.QMainWindow):
         self.setCentralWidget(split)
         split.addWidget(self._data_panel())
         self.tabs = QtWidgets.QTabWidget()
-        self.stereonet, self.rose = Plot(), Plot()
+        self.stereonet, self.rose, self.fabric = Plot(), Plot(), Plot()
         self.tabs.addTab(self.stereonet, tr("Stereonet"))
         self.tabs.addTab(self.rose, tr("Rose diagram"))
+        self.tabs.addTab(self.fabric, tr("Fabric shape"))
         split.addWidget(self.tabs)
         split.addWidget(self._right_panel())
         split.setSizes([270, 680, 330])
         split.setStretchFactor(1, 1)
+        self.calculator, self.rotation = Calculator(self), Rotation(self)
+        self.rotation.wanted.connect(self.rotate)
+        self.calculator.wanted.connect(self.add_result)
         self._menus()
         self.tabs.currentChanged.connect(self._change_tab)
         canvas = self.stereonet.canvas
@@ -276,8 +311,10 @@ class Window(QtWidgets.QMainWindow):
 
     def _right_panel(self):
         self.stereonet_panel, self.rose_panel = StereonetPanel(), RosePanel()
+        self.fabric_panel = FabricPanel()
+        self.stereonet_panel.groups_wanted.connect(self.separate_groups)
         self.panels = QtWidgets.QStackedWidget()
-        for panel in (self.stereonet_panel, self.rose_panel):
+        for panel in (self.stereonet_panel, self.rose_panel, self.fabric_panel):
             panel.changed.connect(self.redraw)
             area = QtWidgets.QScrollArea(widgetResizable=True)
             area.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
@@ -323,6 +360,9 @@ class Window(QtWidgets.QMainWindow):
         action(edit, "Clear the clicked point", self.clear_click, "Esc")
         action(edit, "Copy results", lambda: QtWidgets.QApplication.clipboard().setText(
             self.results.toPlainText()))
+        calculate = self.menuBar().addMenu(tr("Calculate"))
+        action(calculate, "Angles and intersections...", self.calculator.open_beside, "Ctrl+I")
+        action(calculate, "Rotate data...", self.rotation.open_beside, "Ctrl+R")
 
     # Data sets
 
@@ -348,6 +388,36 @@ class Window(QtWidgets.QMainWindow):
         if item.kind == "directions":
             self.tabs.setCurrentWidget(self.rose)
         self.list.setCurrentRow(len(self.sets) - 1)
+
+    def add_result(self, item):
+        """Add calculated planes or lines, and show them on the stereonet."""
+        self.tabs.setCurrentWidget(self.stereonet)
+        self.add_set(item)
+        self.show_message(tr("Added: {}").format(item.name))
+
+    def rotate(self, item, axis, angle):
+        try:
+            self.add_result(rotated_set(item, axis, angle))
+        except ValueError as error:
+            self.show_error(str(error))
+
+    def separate_groups(self):
+        """Make a data set of each cluster of the selected data, which is then unchecked."""
+        item, options = self.selected, self.stereonet_panel.options
+        if item is None or item.kind == "directions":
+            self.show_message(tr("Select planes or lines"))
+            return
+        try:
+            parts = group_sets(item, find_clusters(
+                item.data, options.cluster_density, options.confidence))
+        except ValueError as error:
+            self.show_error(str(error))
+            return
+        self.stereonet_panel.controls["clusters"].setChecked(False)
+        item.visible = False
+        self._describe(self.list.currentRow())
+        for part in parts:
+            self.add_set(part)
 
     def new_set(self, kind):
         self.add_set(DataSet(tr("New {}").format(tr(kind)), kind))
@@ -531,9 +601,13 @@ class Window(QtWidgets.QMainWindow):
                 plot.figure, self.sets, self.selected, self.stereonet_panel.options)
             self._clicked_artists = []
             self._draw_click()
-        else:
+        elif plot is self.rose:
             _, report = draw_rose(plot.figure, self.sets, self.rose_panel.options)
+        else:
+            _, report = draw_fabric(plot.figure, self.sets, self.fabric_panel.options)
         self.results.setPlainText(report)
+        for tool in (self.calculator, self.rotation):
+            tool.show_sets(self.sets, self.selected)
         plot.canvas.draw_idle()
 
     def _line_at(self, event):

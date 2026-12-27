@@ -68,7 +68,7 @@ Depois da Sprint 5, o código das Sprints 1 a 5 foi relido para completar esses 
 | **8B** | Imagens: reconstrução de dados, roseta, cliques em mapas e fotos e imagem no fundo do estereograma | Concluída |
 | **9** | Validação final, documentação e exemplos | Concluída |
 | **10A** | Interface gráfica: dados, estereograma com clique, estatística, contornos e roseta | Concluída |
-| **10B** | Interface gráfica: ângulos, interseções, rotações, agrupamentos e diagramas de autovalores | Planejada |
+| **10B** | Interface gráfica: ângulos, interseções, rotações, agrupamentos e diagramas de autovalores | Concluída |
 | **10C** | Interface gráfica: falhas e dobras | Planejada |
 | **10D** | Interface gráfica: strain, mapa e imagens | Planejada |
 
@@ -84,7 +84,7 @@ As tarefas das Sprints 0 e 1 serão detalhadas antes do início do desenvolvimen
 
 - Desenvolvimento em Python 3.14; versão mínima aceita: 3.12. Testes automáticos nas duas.
 - Uso sempre em um ambiente virtual (`.venv`), que não é enviado ao GitHub.
-- Repositório privado no início.
+- Repositório privado no início. Público desde 27/12/2026, por decisão do usuário.
 - Dados de exemplo sintéticos, gerados com resultado conhecido.
 
 **Tarefas**
@@ -451,7 +451,10 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - [x] **10A.3** Estereograma com clique, contornos e estatística
 - [x] **10A.4** Roseta e estatística circular
 - [x] **10A.5** Salvar dados e figuras
-- [ ] **10B** Ângulos, interseções, rotações, agrupamentos e diagramas de autovalores
+- [x] **10B.1** Menu *Calculate*: ângulos, interseções, plano por duas linhas, plano de simetria e pitch, com valores digitados, ponto clicado ou conjuntos de dados
+- [x] **10B.2** Rotação de um conjunto; os dados originais são mantidos
+- [x] **10B.3** Agrupamentos no estereograma; cada grupo pode virar um conjunto de dados
+- [x] **10B.4** Aba *Fabric shape*: Woodcock, Vollmer, R%-G% e significância
 - [ ] **10C** Falhas, com σ1 e σ3 por clique e retirada de falhas, e dobras
 - [ ] **10D** Strain, com elipses arrastáveis, mapa e imagens
 
