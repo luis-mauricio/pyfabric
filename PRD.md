@@ -423,7 +423,8 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 
 - Confirmar os erros no Fabric8 original, no Windows.
 - Conferir em Lisle (1985), Talbot (1970) e Wallbrecher (1986), ainda não lidos.
-- Testar com dados reais já interpretados.
+
+**Decisão:** não é necessário testar com dados reais. O formato dos dados é simples, e os dados sintéticos têm resultado conhecido.
 
 ### Sprint 10: Interface gráfica
 

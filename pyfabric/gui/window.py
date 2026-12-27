@@ -187,7 +187,7 @@ class StereonetPanel(Options):
 class RosePanel(Options):
     def __init__(self):
         super().__init__(RoseOptions())
-        self.title("Selected data")
+        self.title("All checked data")
         self.choice("style", "Style", [("Blocks", "block"), ("Star", "star"),
                                        ("Floating", "floating")])
         self.choice("interval", "Interval", [
@@ -198,18 +198,18 @@ class RosePanel(Options):
         self.check("fill", "Fill")
         self.check("degrees", "Degrees around it")
         self.changed.connect(self._enable)
-        self.show_set(None)
+        self.show_sets([])
 
-    def show_set(self, item):
-        self._kind = None if item is None else item.kind
-        self._has_lengths = item is not None and item.lengths is not None
+    def show_sets(self, sets):
+        self._kinds = {item.kind for item in sets}
+        self._has_lengths = any(item.lengths is not None for item in sets)
         self._enable()
 
     def _enable(self):
         self.controls["increment"].setEnabled(self.options.style == "floating")
-        self.controls["polar"].setEnabled(self._kind in ("lines", "directions"))
+        self.controls["polar"].setEnabled(bool(self._kinds & {"lines", "directions"}))
         self.controls["polar"].setToolTip(
-            tr("Strikes of planes have no sense") if self._kind == "planes" else "")
+            tr("Strikes of planes have no sense") if "planes" in self._kinds else "")
         self.controls["use_lengths"].setEnabled(self._has_lengths)
 
 
@@ -411,7 +411,6 @@ class Window(QtWidgets.QMainWindow):
             self.marker.blockSignals(True)
             self.marker.setCurrentIndex(self.marker.findData(item.marker))
             self.marker.blockSignals(False)
-        self.rose_panel.show_set(item)
         self._update_actions()
         self.redraw()
 
@@ -524,6 +523,7 @@ class Window(QtWidgets.QMainWindow):
 
     def redraw(self):
         """Draw the visible plot again."""
+        self.rose_panel.show_sets([item for item in self.sets if item.visible])
         plot = self.tabs.currentWidget()
         plot.toolbar.update()  # forgets the zoom of the previous drawing
         if plot is self.stereonet:
@@ -532,7 +532,7 @@ class Window(QtWidgets.QMainWindow):
             self._clicked_artists = []
             self._draw_click()
         else:
-            _, report = draw_rose(plot.figure, self.selected, self.rose_panel.options)
+            _, report = draw_rose(plot.figure, self.sets, self.rose_panel.options)
         self.results.setPlainText(report)
         plot.canvas.draw_idle()
 

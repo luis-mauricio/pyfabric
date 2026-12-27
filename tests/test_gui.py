@@ -73,7 +73,7 @@ def test_lengths_of_directions():
     item = DataSet("a", "directions", [[10, 2], [100, 1]])
     item.add("50 3")
     assert list(item.lengths) == [2, 1, 3] and item.columns == ("azimuth", "length")
-    _, text = draw_rose(Figure(), item, RoseOptions())
+    _, text = draw_rose(Figure(), [item], RoseOptions())
     assert str(circular_statistics([10, 100, 50], [2, 1, 3])) in text
 
 
@@ -86,7 +86,7 @@ def test_results_are_those_of_pyfabric():
         contours=True, statistics=True, great_circles=True, confidence=95))
     assert str(mean_orientation(read_planes(file("foliation.csv")), 95)) in text
     assert "Maximum: 35.0 × at 120/27" in text
-    strikes, text = draw_rose(Figure(), item, RoseOptions(polar=True))
+    strikes, text = draw_rose(Figure(), [item], RoseOptions(polar=True))
     assert str(circular_statistics(item.data.strike)) in text  # strikes are never polar
 
 
@@ -104,7 +104,7 @@ def test_no_option_stops_the_plot(options, n):
         figure = Figure()
         net, _ = draw_stereonet(figure, [item], item, StereonetOptions(**options))
         assert figure.axes and net is not None
-        draw_rose(figure, item, RoseOptions(style="floating", interval=15))
+        draw_rose(figure, [item], RoseOptions(style="floating", interval=15))
 
 
 # The window
@@ -294,6 +294,34 @@ def test_several_data_sets(window):
     for _ in range(3):
         window.close_action.trigger()
     assert not window.sets and window.table.rowCount() == 0
+
+
+def test_check_marks_control_both_plots(window):
+    """An unchecked data set disappears, even if it is the selected one."""
+    for name, kind in (("fold", "planes"), ("lineation", "lines"), ("fractures", "directions")):
+        window.add_set(read_data(file(f"{name}.csv"), kind))
+
+    def check(row, value):
+        state = QtCore.Qt.CheckState
+        window.list.item(row).setCheckState(state.Checked if value else state.Unchecked)
+
+    text = window.results.toPlainText
+    assert len(window.rose.figure.axes) == 3
+    assert all(name in text() for name in ("fold", "lineation", "fractures"))
+    check(2, False)  # fractures is still selected
+    assert len(window.rose.figure.axes) == 2 and "fractures" not in text()
+    check(0, False)
+    check(1, False)
+    assert not window.rose.figure.axes and "Check the data" in text()
+    window.tabs.setCurrentWidget(window.stereonet)
+    window.list.setCurrentRow(0)
+    window.stereonet_panel.controls["contours"].setChecked(True)
+    window.stereonet_panel.controls["statistics"].setChecked(True)
+    assert not window.net.ax.get_legend_handles_labels()[0] and "Check the data" in text()
+    check(0, True)
+    assert "Maximum" in text() and window.net.ax.get_legend_handles_labels()[0]
+    window.list.setCurrentRow(2)
+    assert "rose diagram" in text()
 
 
 def test_options_of_the_panel(window):

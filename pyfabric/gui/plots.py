@@ -1,10 +1,13 @@
 """Plots of the window. This file does not depend on the window."""
 
+import math
 from dataclasses import dataclass
 
 from ..rose import RoseDiagram
 from ..statistics import circular_statistics, mean_orientation, principal_axes
 from ..stereonet import Stereonet
+
+NOTHING_CHECKED = "Check the data in the list to show them."
 
 
 @dataclass
@@ -53,13 +56,22 @@ def _try(title, function):
 def draw_stereonet(figure, sets, selected, options):
     """Draw the visible sets, and the contours and statistics of the selected one.
 
+    An unchecked set is not drawn, even if it is selected.
+
     Returns the stereonet and the results as text.
     """
     figure.clear()
     net = Stereonet(options.projection, options.hemisphere, grid=options.grid,
                     degrees=options.degrees, ax=figure.add_subplot())
     report = []
-    usable = selected is not None and selected.kind != "directions" and len(selected) > 0
+    usable = False
+    if selected is not None and len(selected):
+        if selected.kind == "directions":
+            report.append(f"{selected.name}: directions are shown in the rose diagram.")
+        elif not selected.visible:
+            report.append(f"{selected.name}: {NOTHING_CHECKED}")
+        else:
+            usable = True
     if usable:
         report.append(f"{selected.name} ({selected.kind}, n = {len(selected)})")
         if options.contours and options.can_contour:
@@ -92,23 +104,35 @@ def draw_stereonet(figure, sets, selected, options):
     return net, "\n\n".join(report)
 
 
-def draw_rose(figure, selected, options):
-    """Draw the rose diagram of a data set. Returns the diagram, or None, and the results."""
+def draw_rose(figure, sets, options):
+    """Draw one rose diagram for each visible data set, side by side.
+
+    Returns the diagrams and the results as text.
+    """
     figure.clear()
-    if selected is None or not len(selected):
-        return None, ""
-    # A strike has no sense: only lines and directions can be polar.
-    polar = options.polar and selected.kind != "planes"
-    lengths = selected.lengths if options.use_lengths else None
-    ax = figure.add_subplot()
-    rose, text = _try("Rose diagram", lambda: RoseDiagram(
-        selected.azimuths, lengths, polar, options.style, options.interval, options.increment,
-        fill=options.fill, degrees=options.degrees, ax=ax, color=selected.color))
-    if rose is None:
-        figure.clear()
-        return None, text
-    source = {"planes": "strikes of planes", "lines": "trends of lines"}.get(
-        selected.kind, "directions")
-    _, statistics = _try(
-        "Statistics", lambda: circular_statistics(selected.azimuths, lengths, polar))
-    return rose, f"{selected.name} ({source}, n = {len(selected)})\n\n{statistics}"
+    shown = [item for item in sets if item.visible and len(item)]
+    if not shown:
+        return [], NOTHING_CHECKED if any(len(item) for item in sets) else ""
+    columns = math.ceil(math.sqrt(len(shown)))
+    rows = math.ceil(len(shown) / columns)
+    roses, report = [], []
+    for position, item in enumerate(shown, start=1):
+        # A strike has no sense: only lines and directions can be polar.
+        polar = options.polar and item.kind != "planes"
+        lengths = item.lengths if options.use_lengths else None
+        ax = figure.add_subplot(rows, columns, position)
+        rose, text = _try("Rose diagram", lambda: RoseDiagram(
+            item.azimuths, lengths, polar, options.style, options.interval, options.increment,
+            fill=options.fill, degrees=options.degrees, ax=ax, color=item.color))
+        source = {"planes": "strikes of planes", "lines": "trends of lines"}.get(
+            item.kind, "directions")
+        if rose is None:
+            ax.remove()
+        else:
+            roses.append(rose)
+            if len(shown) > 1:
+                ax.set_title(f"{item.name}\n{source}", fontsize=10, color=item.color)
+            _, text = _try(
+                "Statistics", lambda: circular_statistics(item.azimuths, lengths, polar))
+        report.append(f"{item.name} ({source}, n = {len(item)})\n{text}")
+    return roses, "\n\n".join(report)
