@@ -88,7 +88,8 @@ def _check(veins, extended, inside):
 def vein_axes(veins, extended, inside):
     """X, Y and Z of the strain, from the eigenvectors of the veins inside the cone.
 
-    veins: directions of the veins, as Line.
+    veins: directions of the veins on the outcrop surface, as Line. Do not use the poles
+        of the veins, as in most of Talbot (1970): their cone has other angles.
     extended: True for each stretched vein and False for each shortened one.
     inside: the veins inside the cone, "extension" or "shortening".
 

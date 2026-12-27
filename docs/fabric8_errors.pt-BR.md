@@ -107,6 +107,8 @@ A pasta `Kopie` também tem uma cópia mais antiga do código-fonte. Os erros 19
 | 87 | Cliques em fotos: divisão por zero | `Unit67.pas:1091`, `Unit68.pas:716`, `Unit69.pas:1283`, `Unit74.pas:1140`, `Unit102.pas:1271` | Lido |
 | 88 | Leste e oeste alterados em 1° na conversão para direção | `Unit4.pas:1470` | Lido |
 | 89 | Arquivos de Rf/φ: φ de 90 e 180 alterado, e objetos deixados de fora | `Unit88.pas:614` | Lido |
+| 90 | Rf/φ: simetria igual ao limite é reprovada | `Unit88.pas:672` | Lido |
+| 91 | Rf/φ: um grau de liberdade a mais | `RfPhi.pas:387`, `395` | Lido |
 
 ## Leitura e conversão de dados
 
@@ -594,6 +596,16 @@ A pasta `Kopie` também tem uma cópia mais antiga do código-fonte. Os erros 19
 - **Erro:** ao abrir um arquivo, φ = 90 vira 89 e φ = 180 vira 179. Objetos com razão menor que 1 são deixados de fora sem aviso.
 - **Efeito:** 1° de diferença nesses ângulos. Se os eixos foram trocados em algumas linhas, o resultado usa menos objetos e o usuário não fica sabendo.
 - **Solução:** os ângulos são mantidos, e uma razão menor que 1 gera uma mensagem de erro.
+
+### 90. Rf/φ: simetria igual ao limite
+- **Erro:** os dados são chamados de assimétricos se o índice de simetria for menor que o limite ou igual a ele. Em Lisle (1985), a fonte da tabela, só valores menores são reprovados.
+- **Efeito:** dados simétricos são reprovados com mais frequência. Em simulações com deformação 2, no nível de 5%: 6% em vez de 2% com 20 objetos, e 10% em vez de 7% com 100 ou 200.
+- **Solução:** um valor igual ao limite é simétrico.
+
+### 91. Rf/φ: graus de liberdade
+- **Erro:** a tela mostra 8 graus de liberdade para 10 classes, e 2 para 4 classes. Os valores críticos de Lisle (1985, tabela 4.3) são os de 7 graus para 10 classes: o número de classes menos 3.
+- **Efeito:** o ajuste parece um pouco melhor do que é. A razão de deformação não muda.
+- **Solução:** 7 e 1. Lisle não usa 4 classes: o valor 1 vem da mesma regra. Em simulações, a média do χ² foi 1,1 para 4 classes e 6 para 10.
 
 ## Procedimentos alterados
 

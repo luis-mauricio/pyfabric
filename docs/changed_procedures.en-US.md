@@ -58,7 +58,9 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Rf/φ: mean direction and its line | Wrong between −45° and −90°; the line is 90° away above 45° | Calculated in the right quadrant | The direction of the strain was wrong | 49, 50 |
 | Rf/φ: symmetry index | Counts pixels of the plot, out of place | Compares the original values, by the angle to the mean | Symmetrical data were rejected | 50, 51 |
 | Rf/φ: limits of the symmetry test | Some numbers of objects have no limit | They belong to the class below. The table is the same | The result had no meaning | 56 |
+| Rf/φ: symmetry equal to the limit | Asymmetrical | Symmetrical, as in Lisle (1985) | Symmetrical data were rejected more often | 90 |
 | Rf/φ: χ² | Classes out of place; angles rounded | Classes with the same width, without rounding. The numbers of classes and the tested ratios are the same | The strain ratio was too low | 52 |
+| Rf/φ: degrees of freedom of χ² | 8 or 2 | 7 or 1: the number of classes minus 3, as in Lisle (1985) | The fit seemed better than it is | 91 |
 | Fry: calculated ellipse | Mean distance between all pairs | Not included; the ellipse is given by the user | It showed the shape of the picture | 53, 54 |
 | Fry: ellipse drawn on the plot | Four clicks, and axes that can be moved | Ratio, angle and size, typed or from clicks on the ends of the two axes. The axes cannot be dragged | It can be repeated | 58 |
 | Normalised Fry | Divides by the mean of the two radii | Divides by the sum, as in the manual of Fabric8 | Objects that touch each other are at a distance of 1. The ratio and the angle do not change | – |

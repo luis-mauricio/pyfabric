@@ -107,6 +107,8 @@ The `Kopie` folder also has an older copy of the source code. Errors 19, 51, 60,
 | 87 | Clicks on photos: division by zero | `Unit67.pas:1091`, `Unit68.pas:716`, `Unit69.pas:1283`, `Unit74.pas:1140`, `Unit102.pas:1271` | Read |
 | 88 | East and west changed by 1° in the conversion to strike | `Unit4.pas:1470` | Read |
 | 89 | Rf/φ files: φ of 90 and 180 changed, and objects left out | `Unit88.pas:614` | Read |
+| 90 | Rf/φ: a symmetry equal to the limit is rejected | `Unit88.pas:672` | Read |
+| 91 | Rf/φ: one degree of freedom too many | `RfPhi.pas:387`, `395` | Read |
 
 ## Reading and converting data
 
@@ -594,6 +596,16 @@ The `Kopie` folder also has an older copy of the source code. Errors 19, 51, 60,
 - **Error:** when a file is opened, φ = 90 becomes 89 and φ = 180 becomes 179. Objects with a ratio below 1 are left out without a warning.
 - **Effect:** 1° of difference in these angles. If the axes were exchanged in some rows, the result uses fewer objects and the user does not know.
 - **Solution:** the angles are kept, and a ratio below 1 gives an error message.
+
+### 90. Rf/φ: symmetry equal to the limit
+- **Error:** the data are called asymmetrical if the symmetry index is lower than the limit or equal to it. In Lisle (1985), the source of the table, only lower values are rejected.
+- **Effect:** symmetrical data are rejected more often. In simulations with a strain of 2, at the 5% level: 6% instead of 2% with 20 objects, and 10% instead of 7% with 100 or 200.
+- **Solution:** a value equal to the limit is symmetrical.
+
+### 91. Rf/φ: degrees of freedom
+- **Error:** the screen shows 8 degrees of freedom for 10 classes, and 2 for 4 classes. The critical values of Lisle (1985, table 4.3) are those of 7 degrees for 10 classes: the number of classes minus 3.
+- **Effect:** the fit seems a little better than it is. The strain ratio does not change.
+- **Solution:** 7 and 1. Lisle does not use 4 classes: the value of 1 follows from the same rule. In simulations, the mean of χ² was 1.1 for 4 classes and 6 for 10.
 
 ## Changed procedures
 

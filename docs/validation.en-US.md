@@ -21,7 +21,7 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 | Fourier coefficients of folds | Exact solution for points at 1/3, 2/3 and 1 of the distance | Same; the chevron, sine, parabola, semi-ellipse and box fall on the expected lines of the diagram |
 | Thickness and dip isogons | Geometry of ideal folds: concentric circles and shifted parabolas | Same: t'α = 1 in the parallel fold and cos α in the similar one. With errors of 1% of the thickness in the points, the largest error of t'α is typically 0.03 |
 | Rf/φ: strain ratio | Simulated ellipses with a known strain | Recovered on average. With a strain of 2.5 and an even spread before it, the typical error is 0.3 for 30 to 60 objects and 0.13 for 200 |
-| Rf/φ: limits of the symmetry test | Simulation of symmetrical data (400 samples for each case) | **Close** to the table of Fabric8: differences of up to 0.07, and of up to 0.2 for a strain of 1.5 with fewer than 50 objects |
+| Rf/φ: limits of the symmetry test | Simulation of symmetrical data (400 samples for each case) | The table is the same as in Lisle (1985). The simulation is **close** to it: differences of up to 0.07, and of up to 0.2 for a strain of 1.5 with fewer than 50 objects |
 | Fry diagram | Simulated points with a known strain | The empty area has the shape of the strain ellipse |
 | Projection method | Ellipses with a known shape, and simulated objects | Same for equal ellipses; for 500 objects in any direction and a strain of 2, R from 1.9 to 2.1 |
 | Wellman diagram | Lines with a known strain | All the points are on the strain ellipse |
@@ -32,7 +32,7 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 | Structural map | Two places at a known direction on the ground; symbols of Fabric8 | Same direction on the map; same shape of the symbols |
 | Reconstruction from a stereonet | Points drawn at known positions, in the four projections and both hemispheres, on level and tilted pictures | Recovered |
 | Directions and coordinates from pictures | Drawings with known directions, turned by every 15° | Recovered |
-| Spherical aperture | Angular standard deviation, 81°/√*k* | Almost the same for clustered data; it contains about 65% of the data |
+| Spherical aperture | Formula in Wang et al. (2002); angular standard deviation, 81°/√*k* | Same formula. Almost the same as the standard deviation for clustered data; it contains about 65% of the data |
 | Circular aperture | Girdles with a known opening | **Smaller than the real opening** (see below) |
 | Counting | mplstereonet 0.6.3, 1% cell | Same at 3,721 points for each data set |
 | Scalar product | Only the exact mean density, which must be 1 | **Close, not equal**: it follows the calculation of Fabric8 (see below) |
@@ -65,6 +65,8 @@ The manuals of Fabric8 have pictures of the program with data and results. pyfab
 The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in the manual `Plot_data.doc`.
 
 ## Care when interpreting
+
+**Spherical aperture.** It is comparable to a standard deviation, not to the radius of the area with data. Wang et al. (2002) describe it as the radius of a circle with evenly spread data and the same R%, but the formula gives less: 21.5° for a circle of 30°.
 
 **Circular aperture.** It is an index defined by Wallbrecher, `2·arcsin √(2λ₂)`, not the measured opening of the girdle. For poles spread evenly along an arc:
 
@@ -100,10 +102,11 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 
 **Strain from objects.**
 - The three methods assume that the objects had no preferred orientation, or were evenly spaced, before the strain. They measure the strain of the objects, which can be smaller than that of the rock if the matrix is softer.
-- "Symmetrical" in the Rf/φ method does not prove this. In simulations with a strain of 2, objects already aligned with the strain, or perpendicular to it, passed the test in 78% to 98% of the samples, and the strain ratio ranged from 1.2 to 4.9.
+- "Symmetrical" in the Rf/φ method does not prove this. In simulations with a strain of 2, objects already aligned with the strain, or perpendicular to it, passed the test in 78% to 100% of the samples, and the strain ratio ranged from 1.2 to 4.9.
 - The harmonic mean of Rf is always above the strain ratio, mainly for small strains.
 - In the Fry method, the ellipse is fitted by eye. Two people can find different values.
-- Lisle (1985), Fry (1979), Erslev (1988) and Panozzo (1984) were not read in the original. The table of symmetry limits was taken from the code of Fabric8.
+- Lisle (1985) was read in the original: the symmetry index, the means and the 50 limits of table 4.1 are the same. He uses 5, 10 or 20 classes for χ², depending on the number of objects. pyfabric keeps the 4 or 10 of Fabric8: in simulations with a strain of 2, the mean result was between 1.99 and 2.01 with any of them.
+- Fry (1979), Erslev (1988) and Panozzo (1984) were not read in the original.
 
 **Counting cell with fewer than 100 data.** The size of 100/n percent is the rule of Fabric8. No publication was found to support it. To use 1%, give `cell=1`.
 
@@ -129,7 +132,8 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 - The axes need veins in every direction. With 60 veins in all directions and an error of 2°, the typical error was 8° for X with the stretched veins in the middle, and 15° for Z with the shortened ones. The other two axes were less certain, with 11° to 32°. If the outcrops hide some directions, the error is larger.
 - If the cone is almost round, the other two axes are not defined.
 - The method assumes a constant volume, and that the veins follow the rock. Veins stronger than the rock may show less strain, so the result is a minimum. A vein that was first shortened and then stretched should be left out.
-- Talbot (1970) was not read in the original. The formulas come from the help of Fabric8, and were derived again and tested.
+- Talbot (1970) was read in the original. Its formulas give the same ratios as pyfabric in 1,560 ellipsoids.
+- Talbot plots mostly the **poles** of the veins. Fabric8 and pyfabric use **lines**: the directions of the veins on the outcrop surface. He considers lines more appropriate in theory, but slower to measure. With poles, the ratios would be wrong.
 
 **Structural map.**
 - pyfabric does not convert coordinates between systems, as Fabric8 does not. All the data on a map must use the same one, with the same zone and datum.
@@ -148,7 +152,10 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 - Bott, M. H. P. (1959). The mechanics of oblique slip faulting. *Geol. Mag.* 96, 109-117.
 - Fisher, R. A. (1953). Dispersion on a sphere. *Proc. R. Soc. London A* 217, 295-305.
 - Langway, C. C. (1958). [Ice fabrics and the universal stage](https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-7e92-4ef8-e053-411ac80adeb3/content). SIPRE Technical Report 62.
+- Lisle, R. J. (1985). *Geological Strain Analysis: A Manual for the Rf/φ Method*. Pergamon.
+- Talbot, C. J. (1970). [The minimum strain ellipsoid using deformed quartz veins](https://doi.org/10.1016/0040-1951(70)90027-2). *Tectonophysics* 9, 47-76.
 - Wallbrecher, E., Fritz, H. and Unzog, W. (1996). Estimation of the shape factor of a palaeostress ellipsoid by comparison with theoretical slickenline patterns and application of an eigenvalue method. *Tectonophysics* 255, 177.
+- Wang, Y. et al. (2002). [A vertical girdle fabric in the NorthGRIP deep ice core](https://doi.org/10.3189/172756402781817301). *Ann. Glaciol.* 35, 515-520. It gives the formulas of R% (from Wallbrecher, 1978) and of the spherical aperture.
 - Woodcock, N. H. (1977). Specification of fabric shapes using an eigenvalue method. *Geol. Soc. Am. Bull.* 88, 1231-1236.
 - Woodcock, N. H. and Naylor, M. A. (1983). [Randomness testing in three-dimensional orientation data](https://www.sciencedirect.com/science/article/abs/pii/0191814183900585). *J. Struct. Geol.* 5, 539-548.
 - Limits quoted from that paper: [Random variation of fabric eigenvalues](https://www.researchgate.net/publication/230522370_Random_variation_of_fabric_eigenvalues_Implications_for_the_use_of_A-axis_fabric_data_to_differentiate_till_facies).
@@ -156,4 +163,4 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 - Circular kurtosis: [arXiv 2601.19117](https://arxiv.org/pdf/2601.19117) and [arXiv 1712.01824](https://arxiv.org/pdf/1712.01824).
 - Programs: [APSG](https://github.com/ondrolexa/apsg) and [mplstereonet](https://mplstereonet.readthedocs.io/en/latest/mplstereonet.html).
 
-Bott (1959), Fisher (1953), Woodcock (1977), Woodcock and Naylor (1983), Wallbrecher (1986) and Wallbrecher et al. (1996) were not read in the original. The formulas of Fisher and Woodcock were checked through programs and papers that cite them; those of Wallbrecher, through the Fabric8 help.
+Bott (1959), Fisher (1953), Woodcock (1977), Woodcock and Naylor (1983), Wallbrecher (1986) and Wallbrecher et al. (1996) were not read in the original. The formulas of Fisher and Woodcock were checked through programs and papers that cite them; those of R% and of the spherical aperture, in Wang et al. (2002); the circular aperture, only through the Fabric8 help. The cluster method (Clodat) has no independent source yet: the probable one is Wallbrecher (1978), *Geol. Rundsch.* 67, 840-857.

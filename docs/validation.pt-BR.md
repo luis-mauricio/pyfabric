@@ -21,7 +21,7 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 | Coeficientes de Fourier de dobras | Solução exata para pontos a 1/3, 2/3 e 1 da distância | Iguais; chevron, senoide, parábola, semielipse e caixa caem nas linhas esperadas do diagrama |
 | Espessura e isógonas de mergulho | Geometria de dobras ideais: círculos concêntricos e parábolas deslocadas | Iguais: t'α = 1 na dobra paralela e cos α na similar. Com erros de 1% da espessura nos pontos, o maior erro de t'α é tipicamente 0,03 |
 | Rf/φ: razão de deformação | Elipses simuladas com deformação conhecida | Recuperada em média. Com deformação 2,5 e orientação inicial uniforme, o erro típico é 0,3 para 30 a 60 objetos e 0,13 para 200 |
-| Rf/φ: limites do teste de simetria | Simulação de dados simétricos (400 amostras para cada caso) | **Próximos** da tabela do Fabric8: diferenças de até 0,07, e de até 0,2 para deformação 1,5 com menos de 50 objetos |
+| Rf/φ: limites do teste de simetria | Simulação de dados simétricos (400 amostras para cada caso) | A tabela é igual à de Lisle (1985). A simulação dá valores **próximos**: diferenças de até 0,07, e de até 0,2 para deformação 1,5 com menos de 50 objetos |
 | Diagrama de Fry | Pontos simulados com deformação conhecida | A área vazia tem a forma da elipse de deformação |
 | Método de projeção | Elipses de forma conhecida e objetos simulados | Igual para elipses idênticas; para 500 objetos em qualquer direção e deformação 2, R de 1,9 a 2,1 |
 | Diagrama de Wellman | Linhas com deformação conhecida | Todos os pontos ficam na elipse de deformação |
@@ -32,7 +32,7 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 | Mapa estrutural | Dois lugares em uma direção conhecida no terreno; símbolos do Fabric8 | Mesma direção no mapa; mesma forma dos símbolos |
 | Reconstrução de um estereograma | Pontos desenhados em posições conhecidas, nas quatro projeções e nos dois hemisférios, em imagens niveladas e inclinadas | Recuperados |
 | Direções e coordenadas a partir de imagens | Desenhos com direções conhecidas, girados a cada 15° | Recuperadas |
-| Abertura esférica | Desvio-padrão angular, 81°/√*k* | Quase igual em dados concentrados; contém cerca de 65% das medidas |
+| Abertura esférica | Fórmula em Wang et al. (2002); desvio-padrão angular, 81°/√*k* | Mesma fórmula. Quase igual ao desvio-padrão em dados concentrados; contém cerca de 65% das medidas |
 | Abertura circular | Guirlandas com abertura conhecida | **Menor que a abertura real** (ver abaixo) |
 | Contagem por calota | mplstereonet 0.6.3, calota de 1% | Coincide em 3.721 pontos por conjunto |
 | Produto escalar | Só a densidade média exata, que deve ser 1 | **Próxima, não igual**: segue o cálculo do Fabric8 (ver abaixo) |
@@ -65,6 +65,8 @@ Os manuais do Fabric8 têm imagens do programa com dados e resultados. O pyfabri
 Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manual `Plot_data.doc`.
 
 ## Cuidados na interpretação
+
+**Abertura esférica.** É comparável a um desvio-padrão, não ao raio da área com dados. Wang et al. (2002) a descrevem como o raio de um círculo com dados distribuídos por igual e o mesmo R%, mas a fórmula dá menos: 21,5° para um círculo de 30°.
 
 **Abertura circular.** É um índice definido por Wallbrecher, `2·arcsen √(2λ₂)`, e não a abertura medida da guirlanda. Para polos distribuídos por igual em um arco:
 
@@ -100,10 +102,11 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 
 **Deformação a partir de objetos.**
 - Os três métodos supõem que, antes da deformação, os objetos não tinham orientação preferencial ou tinham espaçamento uniforme. Eles medem a deformação dos objetos, que pode ser menor que a da rocha se a matriz for menos resistente.
-- "Symmetrical" (simétrico) no método Rf/φ não prova isso. Em simulações com deformação 2, objetos já alinhados com a deformação, ou perpendiculares a ela, passaram no teste em 78% a 98% das amostras, e a razão de deformação variou de 1,2 a 4,9.
+- "Symmetrical" (simétrico) no método Rf/φ não prova isso. Em simulações com deformação 2, objetos já alinhados com a deformação, ou perpendiculares a ela, passaram no teste em 78% a 100% das amostras, e a razão de deformação variou de 1,2 a 4,9.
 - A média harmônica de Rf fica sempre acima da razão de deformação, principalmente em deformações pequenas.
 - No método de Fry, a elipse é ajustada a olho. Duas pessoas podem encontrar valores diferentes.
-- Lisle (1985), Fry (1979), Erslev (1988) e Panozzo (1984) não foram lidos no original. A tabela de limites de simetria veio do código do Fabric8.
+- Lisle (1985) foi lido no original: o índice de simetria, as médias e os 50 limites da tabela 4.1 são iguais. Ele usa 5, 10 ou 20 classes no χ², conforme o número de objetos. O pyfabric mantém as 4 ou 10 do Fabric8: em simulações com deformação 2, o resultado médio ficou entre 1,99 e 2,01 com qualquer uma delas.
+- Fry (1979), Erslev (1988) e Panozzo (1984) não foram lidos no original.
 
 **Calota com menos de 100 medidas.** O tamanho de 100/n por cento é a regra do Fabric8. Não foi encontrada uma publicação que a justifique. Para usar 1%, informe `cell=1`.
 
@@ -129,7 +132,8 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 - Os eixos precisam de veios em todas as direções. Com 60 veios em todas as direções e erro de 2°, o erro típico foi de 8° para X com os veios esticados no meio, e de 15° para Z com os encurtados. Os outros dois eixos foram menos certos, com 11° a 32°. Se os afloramentos esconderem algumas direções, o erro é maior.
 - Se o cone for quase redondo, os outros dois eixos não são definidos.
 - O método supõe volume constante e que os veios acompanham a rocha. Veios mais resistentes que a rocha podem mostrar menos deformação, por isso o resultado é um mínimo. Um veio que primeiro encurtou e depois esticou deve ficar de fora.
-- Talbot (1970) não foi lido no original. As fórmulas vêm da ajuda do Fabric8 e foram deduzidas de novo e testadas.
+- Talbot (1970) foi lido no original. As fórmulas dele dão as mesmas razões que o pyfabric em 1.560 elipsoides.
+- Talbot marca na rede principalmente os **polos** dos veios. O Fabric8 e o pyfabric usam **linhas**: as direções dos veios na superfície do afloramento. Ele considera as linhas mais adequadas na teoria, mas mais demoradas de medir. Com polos, as razões sairiam erradas.
 
 **Mapa estrutural.**
 - O pyfabric não converte coordenadas entre sistemas, como o Fabric8. Todos os dados de um mapa devem usar o mesmo, com o mesmo fuso e datum.
@@ -148,7 +152,10 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 - Bott, M. H. P. (1959). The mechanics of oblique slip faulting. *Geol. Mag.* 96, 109-117.
 - Fisher, R. A. (1953). Dispersion on a sphere. *Proc. R. Soc. London A* 217, 295-305.
 - Langway, C. C. (1958). [Ice fabrics and the universal stage](https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-7e92-4ef8-e053-411ac80adeb3/content). SIPRE Technical Report 62.
+- Lisle, R. J. (1985). *Geological Strain Analysis: A Manual for the Rf/φ Method*. Pergamon.
+- Talbot, C. J. (1970). [The minimum strain ellipsoid using deformed quartz veins](https://doi.org/10.1016/0040-1951(70)90027-2). *Tectonophysics* 9, 47-76.
 - Wallbrecher, E., Fritz, H. and Unzog, W. (1996). Estimation of the shape factor of a palaeostress ellipsoid by comparison with theoretical slickenline patterns and application of an eigenvalue method. *Tectonophysics* 255, 177.
+- Wang, Y. et al. (2002). [A vertical girdle fabric in the NorthGRIP deep ice core](https://doi.org/10.3189/172756402781817301). *Ann. Glaciol.* 35, 515-520. Traz as fórmulas de R% (de Wallbrecher, 1978) e da abertura esférica.
 - Woodcock, N. H. (1977). Specification of fabric shapes using an eigenvalue method. *Geol. Soc. Am. Bull.* 88, 1231-1236.
 - Woodcock, N. H. and Naylor, M. A. (1983). [Randomness testing in three-dimensional orientation data](https://www.sciencedirect.com/science/article/abs/pii/0191814183900585). *J. Struct. Geol.* 5, 539-548.
 - Limites citados desse trabalho: [Random variation of fabric eigenvalues](https://www.researchgate.net/publication/230522370_Random_variation_of_fabric_eigenvalues_Implications_for_the_use_of_A-axis_fabric_data_to_differentiate_till_facies).
@@ -156,4 +163,4 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 - Curtose circular: [arXiv 2601.19117](https://arxiv.org/pdf/2601.19117) e [arXiv 1712.01824](https://arxiv.org/pdf/1712.01824).
 - Programas: [APSG](https://github.com/ondrolexa/apsg) e [mplstereonet](https://mplstereonet.readthedocs.io/en/latest/mplstereonet.html).
 
-Bott (1959), Fisher (1953), Woodcock (1977), Woodcock e Naylor (1983), Wallbrecher (1986) e Wallbrecher et al. (1996) não foram lidos no original. As fórmulas de Fisher e Woodcock foram conferidas por programas e trabalhos que os citam; as de Wallbrecher, pela ajuda do Fabric8.
+Bott (1959), Fisher (1953), Woodcock (1977), Woodcock e Naylor (1983), Wallbrecher (1986) e Wallbrecher et al. (1996) não foram lidos no original. As fórmulas de Fisher e Woodcock foram conferidas por programas e trabalhos que os citam; as de R% e da abertura esférica, em Wang et al. (2002); a abertura circular, só pela ajuda do Fabric8. O método de agrupamentos (Clodat) ainda não tem uma fonte independente: a provável é Wallbrecher (1978), *Geol. Rundsch.* 67, 840-857.

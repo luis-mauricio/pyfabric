@@ -310,7 +310,7 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 
 **Validação:** as três análises recuperam deformações conhecidas em dados simulados. O método de projeção coincide com a rotina original, transcrita em Python. No Rf/φ, a tabela de limites de simetria foi conferida por simulação.
 
-**Pendente:** conferir a tabela de limites de simetria em Lisle (1985).
+**Conferido em Lisle (1985):** a tabela de limites de simetria é igual. O teste do Fabric8 difere do livro em dois pontos, corrigidos no pyfabric (erros 90 e 91).
 
 ### Sprint 7B: Wellman, Flinn/Hsü e caixa de cisalhamento
 
@@ -357,7 +357,7 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 
 **Validação:** o método de Talbot recupera deformações conhecidas e coincide com a tela de uma versão mais antiga do Fabric8. A versão atual dá razões erradas (erros 67 e 68). Os erros 67, 70 e 71 aparecem em imagens do programa original.
 
-**Pendente:** conferir as fórmulas em Talbot (1970).
+**Conferido em Talbot (1970):** as fórmulas dão as mesmas razões. O artigo usa principalmente polos de veios; o Fabric8 e o pyfabric usam linhas, e a documentação avisa.
 
 ### Sprint 8A: Mapa estrutural
 
@@ -422,7 +422,9 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 **Pendente**
 
 - Confirmar os erros no Fabric8 original, no Windows.
-- Conferir em Lisle (1985), Talbot (1970) e Wallbrecher (1986), ainda não lidos.
+- Conferir o método de agrupamentos (Clodat) em Wallbrecher (1978), *Geologische Rundschau* 67, 840-857, DOI 10.1007/BF01983240. O site da editora estava fora do ar em 27/12/2026.
+
+**Fontes conferidas:** Lisle (1985) e Talbot (1970) foram lidos. O livro de Wallbrecher (1986) não está disponível; as fórmulas de R% e da abertura esférica foram conferidas em Wang et al. (2002). A abertura circular continua só com a ajuda do Fabric8.
 
 **Decisão:** não é necessário testar com dados reais. O formato dos dados é simples, e os dados sintéticos têm resultado conhecido.
 

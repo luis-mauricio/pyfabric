@@ -235,7 +235,7 @@ def test_rf_phi():
     ]
     text = str(rf_phi(*zip(*objects)))
     assert "37 objects: harmonic mean of Rf 1.92, mean angle -22°" in text
-    assert "Symmetry 0.97 > 0.51" in text
+    assert "Symmetry 0.97 ≥ 0.51" in text
     assert fabric8.rf_symmetry(*zip(*objects)) == pytest.approx(0.81, abs=0.005)
 
 

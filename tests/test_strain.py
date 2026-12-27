@@ -120,6 +120,24 @@ def test_symmetry_limits():
                for a, b in zip(row, row[1:]))
 
 
+def test_symmetry_equal_to_the_limit():  # error 90
+    ratios, angles = [3] * 10 + [2] * 10, [5] * 10 + [10] * 5 + [-25] * 5
+    result = rf_phi(ratios, angles)
+    assert result.symmetry == result.symmetry_limit == 0.5 == fabric8.rf_symmetry(ratios, angles)
+    assert result.is_symmetric and "Symmetry 0.50 ≥ 0.50" in str(result)
+    result = rf_phi([5] * 10 + [3] * 10, angles, level=10)
+    assert not result.is_symmetric and "Symmetry 0.50 < 0.60" in str(result)
+
+
+def test_degrees_of_freedom():  # error 91
+    # The mean of χ² is close to the degrees of freedom: classes minus 3.
+    rng = np.random.default_rng(12)
+    for n, freedom in ((40, 1), (100, 7)):
+        results = [rf_phi(*ellipses(rng, n, 2, 0)) for _ in range(200)]
+        assert {r.degrees_of_freedom for r in results} == {freedom}
+        assert freedom - 1.5 < np.mean([r.chi2 for r in results]) < freedom + 0.5
+
+
 def test_preferred_orientation_is_not_symmetrical():
     rng = np.random.default_rng(8)
     ratios, angles = [], []
@@ -138,7 +156,7 @@ def test_rf_phi_turns_with_the_data():
 
 def test_rf_phi_plots_and_text():
     result = rf_phi(*ellipses(np.random.default_rng(1), 40, 2, 10))
-    assert "Strain ratio Rs" in str(result) and "2 degrees of freedom" in str(result)
+    assert "Strain ratio Rs" in str(result) and "1 degree of freedom)" in str(result)
     assert result.plot().get_ylim() == (-90, 90)
     result.plot_chi2()
 

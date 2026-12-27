@@ -61,6 +61,21 @@ def test_known_strain(xy, yz):
     assert sizes == pytest.approx(1)
 
 
+@pytest.mark.parametrize("a, b", CASES)
+def test_formulas_of_talbot(a, b):
+    # Talbot (1970, p. 60): from Z or Y to the poles, the same as from X or Y to the lines.
+    r = a ** (-2 / 3) * b ** (2 / 3)
+    pairs = {"extension": ((r - 1) / (a**-2 - 1), (r - b**2) / (a**-2 - b**2)),
+             "shortening": ((r - b**2) / (1 - b**2), (r - b**2) / (a**-2 - b**2))}
+    inside = "extension" if 0 < pairs["extension"][0] < 1 else "shortening"
+    ends = [np.degrees(np.arccos(np.sqrt(c))) for c in pairs[inside]]
+    if inside == "shortening":  # from Z to the lines
+        ends = [90 - end for end in ends]
+    veins = Line([0, 90, 0, 45], [0, 0, 90, 45])
+    result = talbot(veins, [inside == "extension"] * 4, inside, *ends)
+    assert (result.xy, result.yz) == pytest.approx((a, b))
+
+
 def test_ends_as_lines():
     veins, extended = sample(3, 1.5, 3000)
     _, long, short = cone(3, 1.5)

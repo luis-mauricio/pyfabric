@@ -9,7 +9,7 @@ Erslev, E. A. (1988). Normalized center-to-center strain analysis of packed
 aggregates. J. Struct. Geol. 10, 201-209.
 Fry, N. (1979). Random point distributions and strain measurement in rocks.
 Tectonophysics 60, 89-105.
-Lisle, R. J. (1985). Geological Strain Analysis: A Manual for the Rf/φ Technique.
+Lisle, R. J. (1985). Geological Strain Analysis: A Manual for the Rf/φ Method.
 Pergamon.
 Panozzo, R. H. (1984). Two-dimensional strain from the orientation of lines in a
 plane. J. Struct. Geol. 6, 215-221.
@@ -25,9 +25,9 @@ from matplotlib.ticker import FixedLocator, NullLocator
 
 from .fabric_shape import _COLOURS
 
-# Smallest symmetry index of data without an initial preferred orientation, from
-# Fabric8 (after Lisle, 1985). Rows: harmonic mean of Rf up to 2, 3, 4, 5 and above.
-# Columns: number of objects up to 29, 47, 80, 150 and above.
+# Critical values of the symmetry index (Lisle, 1985, table 4.1): lower values show an
+# initial preferred orientation. The classes are from Fabric8. Rows: harmonic mean of Rf
+# up to 2, 3, 4, 5 and above. Columns: number of objects up to 29, 47, 80, 150 and above.
 _SYMMETRY_LIMITS = {
     5: ((0.3, 0.51, 0.60, 0.74, 0.82), (0.5, 0.63, 0.73, 0.80, 0.86),
         (0.5, 0.63, 0.73, 0.80, 0.87), (0.5, 0.63, 0.73, 0.82, 0.87),
@@ -70,6 +70,7 @@ class RfPhi:
     #: Axial ratio of the strain ellipse: the one with the smallest χ².
     strain_ratio: float
     chi2: float
+    #: Number of classes minus 3, as in Lisle (1985).
     degrees_of_freedom: int
     #: Strain ratios that were tested, and the χ² of each one.
     tested_ratios: np.ndarray = field(repr=False)
@@ -82,7 +83,7 @@ class RfPhi:
         True is not a proof: objects aligned parallel or perpendicular to the strain
         before it also look symmetrical, and then the strain ratio is wrong.
         """
-        return self.symmetry > self.symmetry_limit
+        return self.symmetry >= self.symmetry_limit - 1e-9  # the same value also passes
 
     def plot(self, ax=None, **options):
         """Draw the Rf/φ diagram, with both means. Returns the Matplotlib axes."""
@@ -115,14 +116,15 @@ class RfPhi:
         return ax
 
     def __str__(self):
-        sign, meaning = (">", "symmetrical") if self.is_symmetric else ("≤", "not symmetrical")
+        sign, meaning = ("≥", "symmetrical") if self.is_symmetric else ("<", "not symmetrical")
         return "\n".join([
             f"{len(self.ratios)} objects: harmonic mean of Rf {self.harmonic_mean:.2f}, "
             f"mean angle {self.mean_angle:.0f}°",
             f"Symmetry {self.symmetry:.2f} {sign} {self.symmetry_limit:.2f} "
             f"({self.level}% level): {meaning}",
             f"Strain ratio Rs = {self.strain_ratio:.1f} "
-            f"(χ² = {self.chi2:.1f}, {self.degrees_of_freedom} degrees of freedom)",
+            f"(χ² = {self.chi2:.1f}, {self.degrees_of_freedom} "
+            f"degree{'s' if self.degrees_of_freedom > 1 else ''} of freedom)",
         ])
 
 
@@ -199,7 +201,7 @@ def rf_phi(ratios, angles, level=5):
     return RfPhi(
         ratios, angles, harmonic, mean, 1 - difference / n,
         _symmetry_limit(n, harmonic, level), level, float(tested[best]),
-        float(values[best]), 8 if n >= 50 else 2, tested, values,
+        float(values[best]), 7 if n >= 50 else 1, tested, values,
     )
 
 

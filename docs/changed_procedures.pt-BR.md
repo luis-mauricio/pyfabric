@@ -58,7 +58,9 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Rf/φ: direção média e sua linha | Errada entre −45° e −90°; a linha fica a 90° do lugar acima de 45° | Calculada no quadrante certo | A direção da deformação saía errada | 49, 50 |
 | Rf/φ: índice de simetria | Conta pixels do gráfico, fora do lugar | Compara os valores originais, pelo ângulo em relação à média | Dados simétricos eram rejeitados | 50, 51 |
 | Rf/φ: limites do teste de simetria | Alguns números de objetos não têm limite | Pertencem à classe de baixo. A tabela é a mesma | O resultado não tinha significado | 56 |
+| Rf/φ: simetria igual ao limite | Assimétrico | Simétrico, como em Lisle (1985) | Dados simétricos eram reprovados com mais frequência | 90 |
 | Rf/φ: χ² | Classes fora do lugar; ângulos arredondados | Classes de mesma largura, sem arredondamento. O número de classes e as razões testadas são os mesmos | A razão de deformação saía baixa | 52 |
+| Rf/φ: graus de liberdade do χ² | 8 ou 2 | 7 ou 1: o número de classes menos 3, como em Lisle (1985) | O ajuste parecia melhor do que é | 91 |
 | Fry: elipse calculada | Distância média entre todos os pares | Não incluída; a elipse é informada pelo usuário | Mostrava o formato da imagem | 53, 54 |
 | Fry: elipse desenhada no gráfico | Quatro cliques, e eixos que podem ser movidos | Razão, ângulo e tamanho, digitados ou obtidos com cliques nas pontas dos dois eixos. Os eixos não podem ser arrastados | Pode ser repetido | 58 |
 | Fry normalizado | Divide pela média dos dois raios | Divide pela soma, como no manual do Fabric8 | Objetos que se tocam ficam à distância 1. A razão e o ângulo não mudam | – |
