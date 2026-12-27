@@ -364,7 +364,7 @@ Unit31.pas,1781,PloterstellenClick,yes,out of scope,,,"printing, HPGL and DXF"
 Unit31.pas,,(other routines),no,no calculation,,,"striations: diagram: menus, files, colours"
 Unit32.pas,,(other routines),no,no calculation,,,"Hoeppener: options: menus, files, colours"
 Unit33.pas,871,ButtonStartClick,yes,other method,5,faults.right_dihedra,axes marked with the mouse
-Unit33.pas,1408,Image1MouseDown,yes,later,10,projection.unproject,click on the net
+Unit33.pas,1408,Image1MouseDown,yes,migrated,10C,gui.fault_plots.fault_at,click on the net
 Unit33.pas,2450,PloterstellenClick,yes,out of scope,,,"printing, HPGL and DXF"
 Unit33.pas,3115,ButtonS1Click,yes,other method,5,faults.right_dihedra,axes marked with the mouse
 Unit33.pas,3198,ButtonS3Click,yes,other method,5,faults.right_dihedra,axes marked with the mouse

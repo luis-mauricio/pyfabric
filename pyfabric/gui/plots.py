@@ -70,6 +70,11 @@ FABRIC_DIAGRAMS = {
 }
 
 
+#: Data that are not drawn on the stereonet and in the diagrams of fabric shape.
+ELSEWHERE = {"directions": "directions are shown in the rose diagram.",
+             "faults": "faults are shown in the tab Faults."}
+
+
 def _try(title, function):
     """The result and its text, or the reason why it could not be calculated."""
     try:
@@ -93,8 +98,8 @@ def draw_stereonet(figure, sets, selected, options):
     report = []
     usable = False
     if selected is not None and len(selected):
-        if selected.kind == "directions":
-            report.append(f"{selected.name}: directions are shown in the rose diagram.")
+        if selected.kind in ELSEWHERE:
+            report.append(f"{selected.name}: {ELSEWHERE[selected.kind]}")
         elif not selected.visible:
             report.append(f"{selected.name}: {NOTHING_CHECKED}")
         else:
@@ -112,7 +117,7 @@ def draw_stereonet(figure, sets, selected, options):
                 selected.data, options.cluster_density, options.confidence))
             report.append(text)
     for item in sets:
-        if not item.visible or not len(item) or item.kind == "directions":
+        if not item.visible or not len(item) or item.kind in ELSEWHERE:
             continue
         style = {"color": item.color}
         grouped = clusters is not None and item is selected  # already drawn by group
@@ -144,7 +149,7 @@ def draw_rose(figure, sets, options):
     Returns the diagrams and the results as text.
     """
     figure.clear()
-    shown = [item for item in sets if item.visible and len(item)]
+    shown = [item for item in sets if item.visible and item.used.any()]
     if not shown:
         return [], NOTHING_CHECKED if any(len(item) for item in sets) else ""
     columns = math.ceil(math.sqrt(len(shown)))
@@ -152,13 +157,14 @@ def draw_rose(figure, sets, options):
     roses, report = [], []
     for position, item in enumerate(shown, start=1):
         # A strike has no sense: only lines and directions can be polar.
-        polar = options.polar and item.kind != "planes"
+        polar = options.polar and item.kind not in ("planes", "faults")
         lengths = item.lengths if options.use_lengths else None
         ax = figure.add_subplot(rows, columns, position)
         rose, text = _try("Rose diagram", lambda: RoseDiagram(
             item.azimuths, lengths, polar, options.style, options.interval, options.increment,
             fill=options.fill, degrees=options.degrees, ax=ax, color=item.color))
-        source = {"planes": "strikes of planes", "lines": "trends of lines"}.get(
+        source = {"planes": "strikes of planes", "lines": "trends of lines",
+                  "faults": "strikes of faults"}.get(
             item.kind, "directions")
         if rose is None:
             ax.remove()
@@ -168,7 +174,7 @@ def draw_rose(figure, sets, options):
                 ax.set_title(f"{item.name}\n{source}", fontsize=10, color=item.color)
             _, text = _try(
                 "Statistics", lambda: circular_statistics(item.azimuths, lengths, polar))
-        report.append(f"{item.name} ({source}, n = {len(item)})\n{text}")
+        report.append(f"{item.name} ({source}, n = {len(item.azimuths)})\n{text}")
     return roses, "\n\n".join(report)
 
 
@@ -184,8 +190,8 @@ def draw_fabric(figure, sets, options):
     diagram, describe = FABRIC_DIAGRAMS[options.diagram]
     usable, report = [], []
     for item in shown:
-        if item.kind == "directions":
-            text = "directions are shown in the rose diagram."
+        if item.kind in ELSEWHERE:
+            text = ELSEWHERE[item.kind]
         else:
             result, text = _try("No result", lambda: describe(item.data))
             if result is not None:

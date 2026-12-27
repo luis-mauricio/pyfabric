@@ -99,3 +99,6 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Reconstrução: pontos fora do círculo | Ignorados | Até 2% fora, movidos para a borda; além disso, mensagem de erro | É fácil clicar um pouco fora em linhas horizontais | – |
 | Roseta a partir de imagem | Primeiro a ponta da seta, depois o início; comprimento dividido por 5 e arredondado | Primeiro o início, depois a ponta; comprimento em pixels | A ordem mais comum | 86 |
 | Cliques em um mapa | O tipo e os ângulos são digitados depois de cada clique | As medidas e os pontos são informados separadamente | Podem vir de uma tabela | 81, 82, 83 |
+| Janela: falhas que não se ajustam | Apagadas dos dados com um clique no Hoeppener | Desmarcadas com um clique ou na tabela; saem dos cálculos, ficam em cinza e podem ser marcadas de novo | Nenhuma medida se perde, e a escolha pode ser revista | – |
+| Janela: σ2 no diagrama de Mohr | Arrastado com o mouse | O valor de R é digitado, e os círculos acompanham | O mesmo valor pode ser repetido | – |
+| Janela: desvio de cada falha | Só a média (flutuação) | Também uma coluna com o ângulo de cada falha | Mostra quais falhas não se ajustam | – |

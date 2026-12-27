@@ -85,6 +85,15 @@ def derived_set(name, kind, items):
     return result
 
 
+def fault_set(name, faults):
+    """Data set with calculated faults."""
+    result = DataSet(name, "faults", np.column_stack([
+        faults.plane.dip_direction, faults.plane.dip, faults.striation.trend,
+        faults.striation.plunge, faults.sense]))
+    result.changed = True
+    return result
+
+
 def calculate(key, first, second):
     """Combine two inputs. Each one is a DataSet or a single value (see PARSERS).
 
@@ -128,7 +137,7 @@ def calculate(key, first, second):
 
 def rotated_set(item, axis, angle):
     """The rotated measurements, as a new data set."""
-    if item.kind == "directions":
+    if item.kind not in ("planes", "lines"):
         raise ValueError("only planes and lines can be rotated")
     if not len(item):
         raise ValueError(f"{item.name} has no measurements")

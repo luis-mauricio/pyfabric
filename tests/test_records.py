@@ -157,6 +157,8 @@ def test_functions_in_the_coverage_list_exist():
     for name in names:
         if re.fullmatch(r"[a-z_]+(\.\w+)*", name) and name != "from_universal_stage":
             module, *path = name.split(".")
+            if module == "gui":
+                module = f"gui.{path.pop(0)}"
             found = importlib.import_module(f"pyfabric.{module}")
             if module == "stereonet" and path:
                 found = found.Stereonet

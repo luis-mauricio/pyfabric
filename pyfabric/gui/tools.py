@@ -1,18 +1,39 @@
 """Small windows for calculations. They stay open beside the main window."""
 
+import warnings
+
+import numpy as np
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+from matplotlib.figure import Figure
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from ..faults import resolved_stress, stress_axes, theoretical_striations
+from ..mohr import MohrDiagram
 from ..notation import parse_line, parse_number
 from ..orientation import Plane
-from .calculate import OPERATIONS, PARSERS, calculate
+from .calculate import OPERATIONS, PARSERS, calculate, fault_set
 from .texts import tr
 
 _EXAMPLES = {"planes": "120/30 or N30E/30SE", "lines": "210/25 or S30W/25", "pitch": "35"}
 
 
-def _typed(line):
+def typed_text(line):
     """A line or plane as text, with one decimal place."""
     return f"{round(float(line._azimuth), 1) % 360:.1f}/{float(line._inclination):.1f}"
+
+
+class DecimalBox(QtWidgets.QDoubleSpinBox):
+    """Number with arrows. It shows a decimal point in any system, and also accepts a comma."""
+
+    def __init__(self, **options):
+        super().__init__(**options)
+        self.setLocale(QtCore.QLocale.c())
+
+    def validate(self, text, position):
+        return super().validate(text.replace(",", "."), position)
+
+    def valueFromText(self, text):
+        return super().valueFromText(text.replace(",", "."))
 
 
 def _click_button():
@@ -72,7 +93,7 @@ class Source(QtWidgets.QWidget):
         if line is None:
             self.window_.show_message(tr("Click on the stereonet first"))
             return
-        self.text.setText(_typed(
+        self.text.setText(typed_text(
             Plane.from_vector(line.vector) if self.kind == "planes" else line))
 
     def value(self):
@@ -226,7 +247,7 @@ class Rotation(Tool):
 
     def show_sets(self, sets, selected):
         chosen = self.data.currentData()
-        items = [item for item in sets if item.kind != "directions"]
+        items = [item for item in sets if item.kind in ("planes", "lines")]
         if selected in items and not self.isVisible():
             chosen = selected
         self.data.clear()
@@ -240,7 +261,7 @@ class Rotation(Tool):
         if self.window_.clicked is None:
             self.message.setText(tr("Click on the stereonet first"))
         else:
-            self.axis.setText(_typed(self.window_.clicked))
+            self.axis.setText(typed_text(self.window_.clicked))
 
     def rotate(self):
         try:
@@ -250,3 +271,125 @@ class Rotation(Tool):
             return
         self.message.clear()
         self.wanted.emit(self.data.currentData(), axis, angle)
+
+
+class StriationTool(Tool):
+    """Striation that a stress would cause on planes (Bott, 1959)."""
+
+    wanted = QtCore.Signal(object)
+
+    def __init__(self, window):
+        super().__init__(window, "Theoretical striation")
+        self.resize(560, 420)
+        self.result = None
+        self.sigma1, self.sigma3 = Source(window), Source(window)
+        self.ratio = DecimalBox(maximum=1, decimals=2, singleStep=0.05, value=0.5)
+        self.planes = Source(window)
+        form = QtWidgets.QFormLayout()
+        form.addRow("σ1", self.sigma1)
+        form.addRow("σ3", self.sigma3)
+        form.addRow("R", self.ratio)
+        form.addRow(tr("Plane"), self.planes)
+        self.table = QtWidgets.QTableWidget(0, 4)
+        self.table.setHorizontalHeaderLabels(
+            [tr("Plane"), tr("Striation"), tr("Movement"), tr("Shear stress")])
+        self.table.setToolTip(tr("The shear stress is for σ1 = 1 and σ3 = 0"))
+        self.table.horizontalHeader().setStretchLastSection(True)
+        self.table.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.add = QtWidgets.QPushButton(tr("Add results to the data"))
+        self.add.clicked.connect(lambda _=False: self.wanted.emit(
+            fault_set(tr("Theoretical striations"), self.result)))
+        buttons = QtWidgets.QHBoxLayout()
+        buttons.addStretch(1)
+        buttons.addWidget(self.add)
+        buttons.addWidget(self.close_button)
+        layout = QtWidgets.QVBoxLayout(self)
+        layout.addLayout(form)
+        layout.addWidget(self.table, 1)
+        layout.addWidget(self.message)
+        layout.addLayout(buttons)
+        self._choose_default()
+        self.show_sets([], None)
+        for source in (self.sigma1, self.sigma3, self.planes):
+            source.changed.connect(self.calculate)
+        self.ratio.valueChanged.connect(lambda _: self.calculate())
+        self.calculate()
+
+    def show_sets(self, sets, _selected):
+        for source, kind, items in ((self.sigma1, "lines", []), (self.sigma3, "lines", []),
+                                    (self.planes, "planes", sets)):
+            source.blockSignals(True)
+            source.show_kind(kind, items)
+            source.box.setVisible(kind == "planes")
+            source.blockSignals(False)
+        self.calculate()
+
+    def calculate(self):
+        self.result, rows, message = None, [], ""
+        try:
+            sigma1, sigma3, planes = (
+                source.value() for source in (self.sigma1, self.sigma3, self.planes))
+            if None not in (sigma1, sigma3, planes):
+                with warnings.catch_warnings():  # the message tells it
+                    warnings.simplefilter("ignore")
+                    axes = stress_axes(sigma1, sigma3)
+                planes = planes if isinstance(planes, Plane) else planes.data
+                planes = Plane(*np.atleast_1d(planes._azimuth, planes._inclination))
+                if not len(planes):
+                    raise ValueError("the data set has no measurements")
+                self.result = theoretical_striations(planes, axes[0], axes[2], self.ratio.value())
+                _, shear = resolved_stress(planes, axes[0], axes[2], self.ratio.value())
+                rows = [(str(f.plane), str(f.striation), "reverse" if f.sense > 0 else "normal",
+                         f"{t:.2f}")
+                        for f, t in zip((self.result[i] for i in range(len(planes))), shear)]
+                message = f"σ1 {axes[0]}, σ2 {axes[1]}, σ3 {axes[2]}"
+        except ValueError as error:
+            message = str(error)
+        self.message.setText(message)
+        self.table.setRowCount(len(rows))
+        for i, row in enumerate(rows):
+            for j, text in enumerate(row):
+                self.table.setItem(i, j, QtWidgets.QTableWidgetItem(text))
+        self.add.setEnabled(self.result is not None)
+
+
+class MohrTool(Tool):
+    """Normal and shear stress on a plane, in two dimensions."""
+
+    def __init__(self, window):
+        super().__init__(window, "Stress on a plane")
+        self.resize(560, 520)
+        self.fields = [QtWidgets.QLineEdit(placeholderText=text) for text in ("100", "20", "30")]
+        form = QtWidgets.QFormLayout()
+        for name, field in zip((
+                tr("Largest stress σ1"), tr("Smallest stress σ2"),
+                tr("Angle from σ1 to the normal of the plane (°)")), self.fields):
+            form.addRow(name, field)
+            field.textChanged.connect(lambda _: self.calculate())
+        self.figure = Figure(layout="constrained")
+        self.canvas = FigureCanvasQTAgg(self.figure)
+        buttons = QtWidgets.QHBoxLayout()
+        buttons.addStretch(1)
+        buttons.addWidget(self.close_button)
+        layout = QtWidgets.QVBoxLayout(self)
+        layout.addLayout(form)
+        layout.addWidget(self.canvas, 1)
+        layout.addWidget(self.message)
+        layout.addLayout(buttons)
+        self._choose_default()
+
+    def calculate(self):
+        self.figure.clear()
+        self.message.clear()
+        texts = [field.text().strip() for field in self.fields]
+        if all(texts):
+            try:
+                sigma1, sigma2, angle = map(parse_number, texts)
+                mohr = MohrDiagram(sigma1, sigma2, ax=self.figure.add_subplot())
+                normal, shear = mohr.angle(angle)
+                self.message.setText(tr("Normal stress: {:.1f}    Shear stress: {:.1f}").format(
+                    normal, shear))
+            except ValueError as error:
+                self.figure.clear()
+                self.message.setText(str(error))
+        self.canvas.draw_idle()

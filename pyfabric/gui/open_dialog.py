@@ -27,13 +27,21 @@ FORMS = {
         ("Azimuth", ("azimuth",)),
         ("Azimuth and length", ("azimuth", "length")),
     ],
+    "faults": [
+        ("Plane as dip direction and dip; striation",
+         ("dip_direction", "dip", "trend", "plunge", "sense")),
+        ("Plane as strike, dip and side; striation",
+         ("strike", "dip", "side", "trend", "plunge", "sense")),
+    ],
 }
 _NAMES = {
     "dip_direction": "Dip direction", "dip": "Dip", "strike": "Strike", "side": "Side of the dip",
     "orientation": "Orientation", "trend": "Trend", "plunge": "Plunge", "azimuth": "Azimuth",
-    "length": "Length",
+    "length": "Length", "sense": "Movement (normal or reverse)",
 }
-_KEYS = {"planes": (Plane,), "lines": (Line,), "directions": ("azimuth", "length")}
+_OPTIONAL = ("side", "sense")
+_KEYS = {"planes": (Plane,), "lines": (Line,), "directions": ("azimuth", "length"),
+         "faults": (Plane, "striation")}
 
 
 def _known_columns(names, kind):
@@ -48,10 +56,11 @@ def _known_columns(names, kind):
 
 def guess(names):
     """Kind, form and columns that fit the names of the columns."""
-    for kind, forms in FORMS.items():
+    for kind in ("faults", *FORMS):  # faults first: their files also have planes and lines
+        forms = FORMS[kind]
         found = _known_columns(names, kind)
         for index, (_, keys) in reversed(list(enumerate(forms))):
-            if all(key in found for key in keys if key != "side"):
+            if all(key in found for key in keys if key not in _OPTIONAL):
                 return kind, index
     return "planes", 0
 
@@ -149,7 +158,7 @@ class OpenDialog(QtWidgets.QDialog):
         for key, box in self.columns.items():
             box.blockSignals(True)
             box.clear()
-            box.addItem(tr("(none)") if key == "side" else tr("(choose)"), None)
+            box.addItem(tr("(none)") if key in _OPTIONAL else tr("(choose)"), None)
             for i, title in enumerate(titles):
                 box.addItem(title, i)
             box.blockSignals(False)
@@ -177,7 +186,7 @@ class OpenDialog(QtWidgets.QDialog):
 
     def _show_right_hand(self):
         self.form.setRowVisible(
-            self.right_hand, self.kind.currentData() == "planes"
+            self.right_hand, self.kind.currentData() in ("planes", "faults")
             and "strike" in (self.written.currentData() or ())
             and self.columns["side"].currentData() is None)
 
@@ -198,7 +207,7 @@ class OpenDialog(QtWidgets.QDialog):
             index = self.columns[key].currentData()
             if index is not None:
                 columns[key] = self._column(index)
-            elif key != "side":
+            elif key not in _OPTIONAL:
                 raise ValueError(f"choose the column for {_NAMES[key].lower()}")
         options = {"columns": columns, "unit": self.unit.currentData(), **self._source(),
                    "on_error": "skip" if self.skip.isChecked() else "raise"}
@@ -208,6 +217,10 @@ class OpenDialog(QtWidgets.QDialog):
             warnings.simplefilter("always")
             result = read_data(self.path, self.kind.currentData(), **options)
         self.notes = [str(warning.message) for warning in caught]
+        if result.kind == "faults" and "sense" not in columns and (result.values[:, 4] > 0).all():
+            self.notes.append(tr(
+                "No column for the movement was chosen, and no plunge is negative: all the "
+                "faults were read as reverse. In Fabric8, a negative plunge is a normal fault."))
         return result
 
     def accept(self):

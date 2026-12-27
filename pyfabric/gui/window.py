@@ -9,23 +9,23 @@ from matplotlib.figure import Figure
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from ..clusters import find_clusters
-from ..notation import parse_number
 from ..orientation import Plane
 from ..projection import project, unproject
 from ..stereonet import _COLOURS
 from .calculate import group_sets, rotated_set
 from .data import DataSet
+from .fault_plots import draw_faults, fault_at, solve_stress
 from .open_dialog import OpenDialog
-from .plots import (
-    FabricOptions, RoseOptions, StereonetOptions, draw_fabric, draw_rose, draw_stereonet,
-)
+from .panels import FabricPanel, FaultPanel, RosePanel, StereonetPanel
+from .plots import ELSEWHERE, draw_fabric, draw_rose, draw_stereonet
 from .texts import tr
-from .tools import Calculator, Rotation
+from .tools import Calculator, MohrTool, Rotation, StriationTool
 
 Qt = QtCore.Qt
 DATA_FILES = "CSV, Excel (*.csv *.txt *.tsv *.xlsx *.xlsm)"
 MARKERS = [("Circle", "o"), ("Triangle", "^"), ("Square", "s"), ("Diamond", "D")]
-_EXAMPLES = {"planes": "120/30 or N30E/30SE", "lines": "210/25 or S30W/25", "directions": "45"}
+_EXAMPLES = {"planes": "120/30 or N30E/30SE", "lines": "210/25 or S30W/25", "directions": "45",
+             "faults": "120/60 110/58 normal"}
 
 
 class Table(QtCore.QAbstractTableModel):
@@ -36,38 +36,86 @@ class Table(QtCore.QAbstractTableModel):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.set = None
+        self.set, self.stress = None, None
 
     def show(self, item):
         self.beginResetModel()
-        self.set = item
+        self.set, self.stress = item, None
         self.endResetModel()
+
+    def show_stress(self, stress):
+        """Show the deviation of each fault in the last column."""
+        self.stress = stress
+        if self.rowCount():
+            last = self.columnCount() - 1
+            self.dataChanged.emit(self.index(0, last), self.index(self.rowCount() - 1, last))
+
+    @property
+    def _faults(self):
+        return self.set is not None and self.set.kind == "faults"
+
+    def _deviation(self, row):
+        """Text and explanation of the last column."""
+        stress = self.stress
+        if stress is None or stress.deviations is None or row >= len(stress.deviations):
+            return "", ""
+        opposite = not stress.sense_agrees[row]
+        return (f"{stress.deviations[row]:.0f}°" + (tr(" opposite") if opposite else ""),
+                tr("Angle between the measured and the theoretical striation")
+                + (tr(".\nThe hanging wall moved against the expected sense") if opposite else ""))
 
     def rowCount(self, parent=QtCore.QModelIndex()):
         return 0 if self.set is None or parent.isValid() else len(self.set)
 
     def columnCount(self, parent=QtCore.QModelIndex()):
-        return 0 if self.set is None or parent.isValid() else len(self.set.columns)
+        return 0 if self.set is None or parent.isValid() else len(self.set.columns) + self._faults
 
     def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
         if role != Qt.ItemDataRole.DisplayRole:
             return None
         if orientation == Qt.Orientation.Vertical:
             return section + 1
+        if section == len(self.set.columns):
+            return tr("Deviation")
         return tr(self.set.columns[section].capitalize())
 
     def data(self, index, role=Qt.ItemDataRole.DisplayRole):
-        value = self.set.values[index.row(), index.column()]
+        row, column = index.row(), index.column()
+        if self._faults:
+            used = bool(self.set.used[row])
+            if role == Qt.ItemDataRole.CheckStateRole and column == 0:
+                return Qt.CheckState.Checked if used else Qt.CheckState.Unchecked
+            if role == Qt.ItemDataRole.ForegroundRole and not used:
+                return QtGui.QBrush(QtGui.QColor("#999999"))
+            if column == len(self.set.columns):
+                text, explanation = self._deviation(row)
+                return {Qt.ItemDataRole.DisplayRole: text,
+                        Qt.ItemDataRole.ToolTipRole: explanation}.get(role)
+            if self.set.columns[column] == "sense" and role in (
+                    Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.EditRole):
+                return self.set.text(row, column)
+        value = self.set.values[row, column]
         if role == Qt.ItemDataRole.DisplayRole:
             return f"{round(value, 2):g}" if value < 1e5 else f"{value:.0f}"
         if role == Qt.ItemDataRole.EditRole:
-            return f"{value:.10g}"
+            return self.set.text(row, column)
         return None
 
     def flags(self, index):
-        return super().flags(index) | Qt.ItemFlag.ItemIsEditable
+        flags = super().flags(index)
+        if self._faults and index.column() == 0:
+            flags |= Qt.ItemFlag.ItemIsUserCheckable
+        if index.column() < len(self.set.columns):
+            flags |= Qt.ItemFlag.ItemIsEditable
+        return flags
 
     def setData(self, index, value, role=Qt.ItemDataRole.EditRole):
+        if role == Qt.ItemDataRole.CheckStateRole:
+            self.set.set_used(index.row(), Qt.CheckState(value) == Qt.CheckState.Checked)
+            self.dataChanged.emit(self.index(index.row(), 0),
+                                  self.index(index.row(), self.columnCount() - 1))
+            self.changed.emit()
+            return True
         try:
             self.set.set_value(index.row(), index.column(), str(value))
         except ValueError as error:
@@ -96,154 +144,6 @@ class Plot(QtWidgets.QWidget):
         layout.addWidget(self.canvas, 1)
 
 
-class Options(QtWidgets.QWidget):
-    """Controls connected to the fields of an options object."""
-
-    changed = QtCore.Signal()
-
-    def __init__(self, options):
-        super().__init__()
-        self.options, self.controls = options, {}
-        self.form = QtWidgets.QFormLayout(self)
-
-    def _set(self, field, value):
-        setattr(self.options, field, value)
-        self.changed.emit()
-
-    def check(self, field, text):
-        box = QtWidgets.QCheckBox(tr(text))
-        box.setChecked(getattr(self.options, field))
-        box.toggled.connect(lambda value: self._set(field, value))
-        self.form.addRow(box)
-        self.controls[field] = box
-
-    def choice(self, field, text, choices):
-        box = QtWidgets.QComboBox()
-        for name, value in choices:
-            box.addItem(tr(name), value)
-        box.setCurrentIndex([value for _, value in choices].index(getattr(self.options, field)))
-        box.currentIndexChanged.connect(lambda _: self._set(field, box.currentData()))
-        self.form.addRow(tr(text), box)
-        self.controls[field] = box
-
-    def number(self, field, text, low, high):
-        box = QtWidgets.QDoubleSpinBox(minimum=low, maximum=high, decimals=1)
-        box.setValue(getattr(self.options, field))
-        box.setKeyboardTracking(False)  # waits for the end of the typing
-        box.valueChanged.connect(lambda value: self._set(field, value))
-        self.form.addRow(tr(text), box)
-        self.controls[field] = box
-
-    def title(self, text):
-        self.form.addRow(QtWidgets.QLabel(f"<b>{tr(text)}</b>"))
-
-
-class StereonetPanel(Options):
-    groups_wanted = QtCore.Signal()
-
-    def __init__(self):
-        super().__init__(StereonetOptions())
-        self.title("All checked data")
-        self.check("poles", "Poles of planes")
-        self.check("great_circles", "Great circles")
-        self.check("legend", "Legend")
-        self.title("Selected data")
-        self.check("statistics", "Mean, axes and cones")
-        self.choice("confidence", "Confidence", [("90%", 90), ("95%", 95), ("99%", 99)])
-        self.check("contours", "Density contours")
-        self.choice("method", "Method", [("Counting", "count"),
-                                         ("Scalar product", "scalar_product")])
-        self.choice("cell", "Counting cell", [("Automatic", None), *(
-            (f"{cell}%", cell) for cell in (1, 2, 3, 5, 10))])
-        self.choice("smoothing", "Smoothing", [(str(i), i) for i in range(1, 11)])
-        self.choice("style", "Style", [("Lines", "lines"), ("Steps", "steps"),
-                                       ("Floating", "floating")])
-        self.levels = QtWidgets.QLineEdit(placeholderText=tr("automatic, or such as 2 4 8"))
-        self.levels.editingFinished.connect(self._read_levels)
-        self.form.addRow(tr("Levels"), self.levels)
-        self.check("clusters", "Separate clusters")
-        self.number("cluster_density", "Cluster density (×)", 1, 50)
-        self.groups = QtWidgets.QPushButton(tr("Groups as new data sets"))
-        self.groups.clicked.connect(lambda _=False: self.groups_wanted.emit())
-        self.form.addRow(self.groups)
-        self.title("Net")
-        self.choice("projection", "Projection", [
-            ("Equal area (Schmidt)", "equal_area"), ("Equal angle (Wulff)", "equal_angle"),
-            ("Orthographic", "orthographic"), ("Kavraiskii", "kavraiskii")])
-        self.choice("hemisphere", "Hemisphere", [("Lower", "lower"), ("Upper", "upper")])
-        self.choice("grid", "Grid", [("None", None), *(
-            (f"{step}°", step) for step in (2, 5, 10, 15, 30))])
-        self.choice("degrees", "Degrees around it", [
-            ("None", None), ("Clockwise", "clockwise"), ("Counterclockwise", "counterclockwise")])
-        self.changed.connect(self._enable)
-        self._enable()
-
-    def _read_levels(self):
-        try:
-            levels = [parse_number(t) for t in self.levels.text().replace(";", " ").split()]
-        except ValueError as error:
-            self.levels.setToolTip(str(error))
-            self.levels.setStyleSheet("border: 1px solid #D55E00")
-            return
-        self.levels.setToolTip("")
-        self.levels.setStyleSheet("")
-        if (levels or None) != self.options.levels:
-            self._set("levels", levels or None)
-
-    def _enable(self):
-        options, controls = self.options, self.controls
-        possible = options.can_contour
-        controls["contours"].setEnabled(possible)
-        controls["contours"].setToolTip("" if possible else tr(
-            "Only for the equal-area projection and the lower hemisphere"))
-        controls["cluster_density"].setEnabled(options.clusters)
-        self.groups.setEnabled(options.clusters)
-        active = possible and options.contours
-        for field in ("method", "style"):
-            controls[field].setEnabled(active)
-        self.levels.setEnabled(active)
-        controls["cell"].setEnabled(active and options.method == "count")
-        controls["smoothing"].setEnabled(active and options.method == "scalar_product")
-
-
-class RosePanel(Options):
-    def __init__(self):
-        super().__init__(RoseOptions())
-        self.title("All checked data")
-        self.choice("style", "Style", [("Blocks", "block"), ("Star", "star"),
-                                       ("Floating", "floating")])
-        self.choice("interval", "Interval", [
-            (f"{i}°", i) for i in (5, 10, 15, 20, 30, 45, 60, 90)])
-        self.choice("increment", "Step of the floating rose", [(f"{i}°", i) for i in (1, 2, 4, 5)])
-        self.check("polar", "Directions with a sense (polar)")
-        self.check("use_lengths", "Add lengths instead of counting")
-        self.check("fill", "Fill")
-        self.check("degrees", "Degrees around it")
-        self.changed.connect(self._enable)
-        self.show_sets([])
-
-    def show_sets(self, sets):
-        self._kinds = {item.kind for item in sets}
-        self._has_lengths = any(item.lengths is not None for item in sets)
-        self._enable()
-
-    def _enable(self):
-        self.controls["increment"].setEnabled(self.options.style == "floating")
-        self.controls["polar"].setEnabled(bool(self._kinds & {"lines", "directions"}))
-        self.controls["polar"].setToolTip(
-            tr("Strikes of planes have no sense") if "planes" in self._kinds else "")
-        self.controls["use_lengths"].setEnabled(self._has_lengths)
-
-
-class FabricPanel(Options):
-    def __init__(self):
-        super().__init__(FabricOptions())
-        self.title("All checked data")
-        self.choice("diagram", "Diagram", [
-            ("Woodcock", "woodcock"), ("Vollmer", "vollmer"),
-            ("R%-G%", "orientation_cylindricity"), ("Significance", "significance")])
-
-
 class Window(QtWidgets.QMainWindow):
     def __init__(self):
         super().__init__()
@@ -251,27 +151,34 @@ class Window(QtWidgets.QMainWindow):
         self.resize(1280, 800)
         self.sets, self.net, self.clicked = [], None, None
         self._clicked_artists = []
-        split = QtWidgets.QSplitter()
+        self.split = split = QtWidgets.QSplitter()
         self.setCentralWidget(split)
         split.addWidget(self._data_panel())
         self.tabs = QtWidgets.QTabWidget()
-        self.stereonet, self.rose, self.fabric = Plot(), Plot(), Plot()
+        self.fault_net = None
+        self.stereonet, self.rose, self.fabric, self.faults = Plot(), Plot(), Plot(), Plot()
         self.tabs.addTab(self.stereonet, tr("Stereonet"))
         self.tabs.addTab(self.rose, tr("Rose diagram"))
         self.tabs.addTab(self.fabric, tr("Fabric shape"))
+        self.tabs.addTab(self.faults, tr("Faults"))
         split.addWidget(self.tabs)
         split.addWidget(self._right_panel())
         split.setSizes([270, 680, 330])
         split.setStretchFactor(1, 1)
         self.calculator, self.rotation = Calculator(self), Rotation(self)
+        self.striation, self.mohr = StriationTool(self), MohrTool(self)
         self.rotation.wanted.connect(self.rotate)
-        self.calculator.wanted.connect(self.add_result)
+        for tool in (self.calculator, self.striation):
+            tool.wanted.connect(self.add_result)
         self._menus()
         self.tabs.currentChanged.connect(self._change_tab)
         canvas = self.stereonet.canvas
         canvas.mpl_connect("motion_notify_event", self._mouse_moved)
         canvas.mpl_connect("button_press_event", self._mouse_clicked)
-        canvas.mpl_connect("axes_leave_event", lambda _: self.position.clear())
+        self.faults.canvas.mpl_connect("motion_notify_event", self._mouse_moved)
+        self.faults.canvas.mpl_connect("button_press_event", self._faults_clicked)
+        for plot in (self.stereonet, self.faults):
+            plot.canvas.mpl_connect("axes_leave_event", lambda _: self.position.clear())
         self.position = QtWidgets.QLabel()
         self.statusBar().addPermanentWidget(self.position)
         self._select()
@@ -311,10 +218,11 @@ class Window(QtWidgets.QMainWindow):
 
     def _right_panel(self):
         self.stereonet_panel, self.rose_panel = StereonetPanel(), RosePanel()
-        self.fabric_panel = FabricPanel()
+        self.fabric_panel, self.faults_panel = FabricPanel(), FaultPanel()
         self.stereonet_panel.groups_wanted.connect(self.separate_groups)
         self.panels = QtWidgets.QStackedWidget()
-        for panel in (self.stereonet_panel, self.rose_panel, self.fabric_panel):
+        for panel in (self.stereonet_panel, self.rose_panel, self.fabric_panel,
+                      self.faults_panel):
             panel.changed.connect(self.redraw)
             area = QtWidgets.QScrollArea(widgetResizable=True)
             area.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
@@ -344,10 +252,14 @@ class Window(QtWidgets.QMainWindow):
         file = self.menuBar().addMenu(tr("File"))
         action(file, "Open...", self.choose_files, keys.Open)
         new = file.addMenu(tr("New"))
-        for kind in ("planes", "lines", "directions"):
+        for kind in ("planes", "lines", "directions", "faults"):
             action(new, kind.capitalize(), lambda kind=kind: self.new_set(kind))
         file.addSeparator()
         self.save_action = action(file, "Save data as...", self.choose_data_file, keys.SaveAs)
+        self.part_actions = [
+            action(file, text, lambda used=used: self.choose_data_file(used))
+            for text, used in (("Save checked faults as...", True),
+                               ("Save unchecked faults as...", False))]
         action(file, "Save figure...", self.choose_figure_file, "Ctrl+E")
         self.close_action = action(file, "Close data", self.close_set, "Ctrl+W")
         file.addSeparator()
@@ -363,6 +275,9 @@ class Window(QtWidgets.QMainWindow):
         calculate = self.menuBar().addMenu(tr("Calculate"))
         action(calculate, "Angles and intersections...", self.calculator.open_beside, "Ctrl+I")
         action(calculate, "Rotate data...", self.rotation.open_beside, "Ctrl+R")
+        calculate.addSeparator()
+        action(calculate, "Theoretical striation...", self.striation.open_beside)
+        action(calculate, "Stress on a plane...", self.mohr.open_beside)
 
     # Data sets
 
@@ -387,10 +302,12 @@ class Window(QtWidgets.QMainWindow):
         self._describe(len(self.sets) - 1)
         if item.kind == "directions":
             self.tabs.setCurrentWidget(self.rose)
+        if item.kind == "faults":
+            self.tabs.setCurrentWidget(self.faults)
         self.list.setCurrentRow(len(self.sets) - 1)
 
     def add_result(self, item):
-        """Add calculated planes or lines, and show them on the stereonet."""
+        """Add calculated data, and show them."""
         self.tabs.setCurrentWidget(self.stereonet)
         self.add_set(item)
         self.show_message(tr("Added: {}").format(item.name))
@@ -404,7 +321,7 @@ class Window(QtWidgets.QMainWindow):
     def separate_groups(self):
         """Make a data set of each cluster of the selected data, which is then unchecked."""
         item, options = self.selected, self.stereonet_panel.options
-        if item is None or item.kind == "directions":
+        if item is None or item.kind in ELSEWHERE:
             self.show_message(tr("Select planes or lines"))
             return
         try:
@@ -453,7 +370,8 @@ class Window(QtWidgets.QMainWindow):
         item, entry = self.sets[row], self.list.item(row)
         self.list.blockSignals(True)
         mark = " *" if item.changed else ""
-        entry.setText(f"{item.name} ({tr(item.kind)}, {len(item)}){mark}")
+        count = len(item) if item.used.all() else f"{item.used.sum()}/{len(item)}"
+        entry.setText(f"{item.name} ({tr(item.kind)}, {count}){mark}")
         state = Qt.CheckState
         entry.setCheckState(state.Checked if item.visible else state.Unchecked)
         square = QtGui.QPixmap(12, 12)
@@ -469,6 +387,7 @@ class Window(QtWidgets.QMainWindow):
         """Show the selected data set in the table and in the plots."""
         item = self.selected
         self.table.show(item)
+        self._fit_table(item is not None and item.kind == "faults")
         self.view.setEnabled(item is not None)
         for widget in (self.entry, self.color, self.marker):
             widget.setEnabled(item is not None)
@@ -489,6 +408,22 @@ class Window(QtWidgets.QMainWindow):
         self.undo_action.setEnabled(item is not None and item.can_undo)
         for action in (self.save_action, self.close_action, self.remove_action):
             action.setEnabled(item is not None)
+        for action in self.part_actions:
+            action.setEnabled(item is not None and item.kind == "faults")
+
+    def _fit_table(self, faults):
+        """Faults have six columns: narrower, and with more space if the window has it."""
+        header = self.view.horizontalHeader()
+        if not faults:
+            for column in range(header.count()):
+                header.resizeSection(column, header.defaultSectionSize())
+            return
+        for column in range(header.count()):
+            header.resizeSection(column, {0: 88, 5: 66}.get(column, 54))
+        left, middle, right = self.split.sizes()
+        extra = min(430 - left, middle - 480)
+        if extra > 0:
+            self.split.setSizes([left + extra, middle - extra, right])
 
     def _data_changed(self):
         self._describe(self.list.currentRow())
@@ -538,11 +473,13 @@ class Window(QtWidgets.QMainWindow):
         for path in paths:
             self.open(path)
 
-    def choose_data_file(self):
+    def choose_data_file(self, used=None):
+        """Ask where to save all the data, or only the checked or unchecked faults."""
         item = self.selected
+        ending = {None: "", True: ", checked", False: ", unchecked"}[used]
         comma = tr("CSV with decimal comma") + " (*.csv)"
         path, chosen = QtWidgets.QFileDialog.getSaveFileName(
-            self, tr("Save data as"), f"{item.name}.csv",
+            self, tr("Save data as"), f"{item.name}{ending}.csv",
             f"CSV (*.csv);;{comma};;Excel (*.xlsx)")
         if path:
             if not Path(path).suffix:
@@ -550,10 +487,13 @@ class Window(QtWidgets.QMainWindow):
                 if Path(path).exists() and not self._confirm(
                         tr("Replace {}?").format(Path(path).name)):
                     return
-            self.save_data(path, "," if chosen == comma else ".")
+            self.save_data(path, "," if chosen == comma else ".", used)
 
-    def save_data(self, path, decimal="."):
-        """Save the selected data set. Asks first if its original file would be replaced."""
+    def save_data(self, path, decimal=".", used=None):
+        """Save the selected data set, or only its checked or unchecked faults.
+
+        Asks first if its original file would be replaced.
+        """
         item = self.selected
         original = item.path is not None and Path(path).exists() and item.path.exists() \
             and Path(path).samefile(item.path)
@@ -562,7 +502,7 @@ class Window(QtWidgets.QMainWindow):
                 "its other columns and sheets will be lost. Replace it?")):
             return
         try:
-            item.save(path, decimal)
+            (item if used is None else item.part(used)).save(path, decimal)
         except (ValueError, OSError) as error:
             self.show_error(str(error))
             return
@@ -596,6 +536,11 @@ class Window(QtWidgets.QMainWindow):
         self.rose_panel.show_sets([item for item in self.sets if item.visible])
         plot = self.tabs.currentWidget()
         plot.toolbar.update()  # forgets the zoom of the previous drawing
+        stress = None
+        if self.selected is not None and self.selected.kind == "faults":
+            stress = solve_stress(self.selected, self.faults_panel.options)
+            self.faults_panel.show_stress(stress)
+            self.table.show_stress(stress)
         if plot is self.stereonet:
             self.net, report = draw_stereonet(
                 plot.figure, self.sets, self.selected, self.stereonet_panel.options)
@@ -603,20 +548,28 @@ class Window(QtWidgets.QMainWindow):
             self._draw_click()
         elif plot is self.rose:
             _, report = draw_rose(plot.figure, self.sets, self.rose_panel.options)
+        elif plot is self.faults:
+            self.fault_net, report = draw_faults(
+                plot.figure, self.selected, self.faults_panel.options, stress)
         else:
             _, report = draw_fabric(plot.figure, self.sets, self.fabric_panel.options)
         self.results.setPlainText(report)
-        for tool in (self.calculator, self.rotation):
+        for tool in (self.calculator, self.rotation, self.striation):
             tool.show_sets(self.sets, self.selected)
         plot.canvas.draw_idle()
 
-    def _line_at(self, event):
+    def _line_at(self, event, margin=0):
         """Line under the mouse, or None outside the net."""
-        if self.net is None or event.inaxes is not self.net.ax:
+        net = self.net if event.canvas is self.stereonet.canvas else self.fault_net
+        if net is None or event.inaxes is not net.ax:
             return None
-        if np.hypot(event.xdata, event.ydata) > 1:
+        x, y = event.xdata, event.ydata
+        distance = np.hypot(x, y)
+        if distance > 1 + margin:
             return None
-        return unproject(event.xdata, event.ydata, self.net.projection, self.net.hemisphere)
+        if distance > 1:  # moved to the edge, where the horizontal lines are
+            x, y = x / distance, y / distance
+        return unproject(x, y, net.projection, net.hemisphere)
 
     @staticmethod
     def _describe_line(line):
@@ -635,6 +588,26 @@ class Window(QtWidgets.QMainWindow):
             self.clicked = line
             self._draw_click()
             self.stereonet.canvas.draw_idle()
+
+    def _faults_clicked(self, event):
+        """Place σ1 or σ3, or check and uncheck the fault with its pole there."""
+        if event.button != 1 or self.faults.toolbar.mode:
+            return
+        line, panel = self._line_at(event, margin=0.03), self.faults_panel
+        if line is None:
+            return
+        if panel.place is not None:
+            panel.set_axis(panel.place, line)
+        elif panel.options.diagram == "hoeppener":
+            row = fault_at(self.selected, line) if self.selected.visible else None
+            if row is not None:
+                index = self.table.index(row, 0)
+                used = self.selected.used[row]
+                state = Qt.CheckState.Unchecked if used else Qt.CheckState.Checked
+                self.table.setData(index, state, Qt.ItemDataRole.CheckStateRole)
+                self.view.selectRow(row)
+                self.show_message(tr("Row {} unchecked" if used else "Row {} checked").format(
+                    row + 1))
 
     def _draw_click(self):
         """Clicked point, its values and its great circle, without redrawing the rest."""

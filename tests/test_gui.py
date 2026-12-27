@@ -12,10 +12,14 @@ from matplotlib.figure import Figure
 from pyfabric import (
     Line, Plane, VollmerDiagram, WoodcockDiagram, angle_between, circular_statistics,
     fabric_indices, find_clusters, intersection, line_from_pitch, mean_orientation, pitch,
-    plane_from_lines, project, read_lines, read_planes, rotate, significance, symmetry_plane,
+    plane_from_lines, project, read_faults, read_lines, read_planes, right_dihedra, rotate,
+    significance, stress_on_plane, stress_ratio, symmetry_plane, theoretical_striations,
 )
 from pyfabric.gui.calculate import OPERATIONS, calculate, group_sets, rotated_set
 from pyfabric.gui.data import DataSet, read_data
+from pyfabric.gui.fault_plots import (
+    DIAGRAMS, ON_NET, FaultOptions, draw_faults, solve_stress,
+)
 from pyfabric.gui.plots import (
     FABRIC_DIAGRAMS, FabricOptions, RoseOptions, StereonetOptions, draw_fabric, draw_rose,
     draw_stereonet,
@@ -271,7 +275,9 @@ def mouse(window, name, x, y, button=None):
     (["strike", "dip", "side"], ("planes", 1)), (["Atitude"], ("planes", 2)),
     (["trend", "plunge"], ("lines", 0)), (["strike"], ("directions", 0)),
     (["azimuth", "length"], ("directions", 1)), (["a", "b"], ("planes", 0)),
-    (["dip", "dip", "dip_direction"], ("planes", 0)), ([], ("planes", 0))])
+    (["dip", "dip", "dip_direction"], ("planes", 0)),
+    (["dip_direction", "dip", "trend", "plunge"], ("faults", 0)),
+    (["strike", "dip", "trend", "plunge", "sense"], ("faults", 1)), ([], ("planes", 0))])
 def test_guess(names, expected):
     assert guess(names) == expected
 
@@ -615,3 +621,269 @@ def test_message_without_pyside(tmp_path):
 def test_core_does_not_need_the_window():
     code = "import sys, pyfabric, pyfabric.gui.plots; assert 'PySide6' not in sys.modules"
     subprocess.run([sys.executable, "-c", code], check=True, cwd=os.path.join(DATA, ".."))
+
+
+# Faults
+
+
+def faults_set():
+    return read_data(file("faults.csv"), "faults")
+
+
+def fault_mouse(window, line, button=1):
+    canvas, net = window.faults.canvas, window.fault_net
+    canvas.draw()
+    x, y = project(line, net.projection, net.hemisphere)
+    px, py = net.ax.transData.transform((float(x), float(y)))
+    canvas.callbacks.process("button_press_event", MouseEvent(
+        "button_press_event", canvas, px, py, button=button))
+
+
+def pole(item, row):
+    return Line.from_vector(item.data.plane.vector[row])
+
+
+def test_faults_table_values():
+    item = DataSet("a", "faults")
+    item.add("120/60 110/58 normal")
+    item.add("120/60 110/-58")  # as in Fabric8
+    item.add("120/60 110/58 reverse")
+    np.testing.assert_array_equal(item.values[:, 4], [-1, -1, 1])
+    item.set_value(2, 4, "Normal")
+    assert item.text(2, 4) == "normal" and item.text(0, 1) == "60"
+    for text in ("120/60", "120/60 110/58", "120/60 110/58 up", "120/60 030/-0 x y"):
+        with pytest.raises(ValueError):
+            item.add(text)
+    with pytest.raises(ValueError, match="normal"):
+        item.set_value(0, 4, "sideways")
+    assert len(item) == 3
+
+
+def test_unchecked_faults_are_kept_and_can_be_undone():
+    item = faults_set()
+    original = item.values.copy()
+    item.set_used(3, False)
+    assert len(item.used_data) == 39 and not item.changed
+    np.testing.assert_array_equal(item.values, original)
+    item.remove([0])
+    assert not item.used[2] and item.used.sum() == 38  # the mark follows its fault
+    item.add("120/60 110/58 normal")
+    assert item.used[-1] and len(item.used) == len(item)
+    for _ in range(3):
+        item.undo()
+    assert item.used.all() and not item.can_undo
+    np.testing.assert_array_equal(item.values, original)
+
+
+@pytest.mark.parametrize("method", ["iteration", "eigenvalues", "direct"])
+def test_stress_of_the_window_is_that_of_the_library(method):
+    item, faults = faults_set(), read_faults(file("faults.csv"))
+    keep = np.arange(40) != 3
+    item.set_used(3, False)
+    stress = solve_stress(item, FaultOptions(method=method))
+    dihedra = right_dihedra(faults[keep])
+    expected = stress_ratio(faults[keep], dihedra.sigma1, dihedra.sigma3, method)
+    assert angle_between(stress.axes[0], dihedra.sigma1) < 0.01
+    assert stress.ratio == pytest.approx(expected.ratio, abs=1e-9)
+    np.testing.assert_allclose(stress.deviations[keep], expected.deviations, atol=1e-6)
+    assert len(stress.deviations) == 40
+    typed = solve_stress(item, FaultOptions(method="typed", ratio=expected.ratio))
+    np.testing.assert_allclose(typed.deviations, stress.deviations, atol=1e-6)
+    assert f"fluctuation {expected.fluctuation:.1f}°" in typed.report
+
+
+def test_given_axes():
+    item = faults_set()
+    options = FaultOptions(given=True, sigma1=Line(30, 0), sigma3=Line(120, 0))
+    stress = solve_stress(item, options)
+    assert stress.ratio == pytest.approx(0.4, abs=0.05)  # the data were made with 0.4
+    assert "moved" not in stress.report
+    options.sigma3 = Line(130, 0)
+    assert "σ3 was moved by 10°" in solve_stress(item, options).report
+    options.sigma3 = Line(40, 0)
+    stress = solve_stress(item, options)
+    assert "must be perpendicular" in stress.report and stress.deviations is None
+    options.sigma3 = None
+    assert "give σ1 and σ3" in solve_stress(item, options).report
+
+
+def test_faults_against_the_expected_sense():
+    item = faults_set()
+    item.values[5, 4] *= -1
+    stress = solve_stress(item, FaultOptions(
+        given=True, sigma1=Line(30, 0), sigma3=Line(120, 0), method="typed", ratio=0.4))
+    assert np.flatnonzero(~stress.sense_agrees).tolist() == [5]
+    assert "1 of 40 faults moved against" in stress.report
+
+
+@pytest.mark.parametrize("diagram", DIAGRAMS)
+def test_fault_diagrams(diagram):
+    item, figure = faults_set(), Figure()
+    options = FaultOptions(diagram, second=True)
+    net, report = draw_faults(figure, item, options)
+    assert (net is not None) == (diagram in ON_NET) and len(figure.axes) >= 1
+    assert "n = 40" in report
+    for row in range(40):
+        item.set_used(row, False)
+    _, report = draw_faults(figure, item, options)
+    assert "No fault is checked" in report
+    assert draw_faults(figure, None, options) == (None, "")
+    assert "select a data set of faults" in draw_faults(figure, random_set("planes", 5), options)[1]
+
+
+def test_large_correction_is_reported():
+    item = DataSet("a", "faults", [[120, 60, 300, 40, 1], [120, 60, 120, 60, 1]])
+    assert "1 striation(s) more than 20°" in draw_faults(Figure(), item, FaultOptions())[1]
+
+
+def test_faults_in_the_other_diagrams():
+    item = faults_set()
+    assert "tab Faults" in draw_stereonet(Figure(), [item], item, StereonetOptions())[1]
+    item.set_used(0, False)
+    assert "strikes of faults, n = 39" in draw_rose(Figure(), [item], RoseOptions())[1]
+
+
+def test_open_faults(app, tmp_path):
+    dialog = OpenDialog(file("faults.csv"))
+    dialog.accept()
+    assert dialog.result_set.kind == "faults" and not dialog.notes
+    np.testing.assert_allclose(dialog.result_set.data.slip, read_faults(file("faults.csv")).slip)
+    path = tmp_path / "a.csv"
+    path.write_text("strike,dip,trend,plunge\n30,60,110,58\n")
+    dialog = OpenDialog(path)
+    assert dialog.kind.currentData() == "faults"
+    dialog.accept()
+    assert dialog.result_set is None  # the side of the dip is missing
+    dialog.right_hand.setChecked(True)
+    dialog.accept()
+    assert dialog.result_set.values[0, 0] == 120
+    assert "read as reverse" in dialog.notes[0]
+
+
+def test_uncheck_faults_in_the_window(window):
+    window.add_set(faults_set())
+    item, model, panel = window.selected, window.table, window.faults_panel
+    assert window.tabs.currentWidget() is window.faults
+    assert model.columnCount() == 6 and model.index(0, 5).data().endswith("°")
+    fault_mouse(window, pole(item, 0))
+    assert item.used.all()  # only in the Hoeppener diagram
+    choose(panel.controls["diagram"], "hoeppener")
+    fault_mouse(window, pole(item, 0))
+    row = int(np.flatnonzero(~item.used)[0])
+    assert angle_between(pole(item, row), pole(item, 0)) < 0.5
+    assert "39/40" in window.list.currentItem().text() and "1 unchecked" in \
+        window.results.toPlainText()
+    fault_mouse(window, pole(item, 0))
+    assert item.used.all()
+    role = QtCore.Qt.ItemDataRole.CheckStateRole
+    model.setData(model.index(7, 0), QtCore.Qt.CheckState.Unchecked.value, role)
+    assert not item.used[7]
+    window.undo_action.trigger()
+    assert item.used[7]
+
+
+def test_place_the_axes_with_the_mouse(window):
+    window.add_set(faults_set())
+    panel = window.faults_panel
+    assert panel.axes["sigma1"].text() and not panel.options.given
+    for field, line in (("sigma1", Line(30, 5)), ("sigma3", Line(120, 0))):
+        panel.place_buttons[field].click()
+        assert panel.place == field
+        fault_mouse(window, line)
+        assert panel.place is None and panel.options.given
+        assert angle_between(getattr(panel.options, field), line) < 0.01
+    assert panel.axes["sigma1"].text() == "30.0/5.0" and "Axes given" in \
+        window.results.toPlainText()
+    panel.axes["sigma1"].setText("40/10")
+    panel.axes["sigma1"].editingFinished.emit()
+    assert str(panel.options.sigma1) == "040/10"
+    panel.axes["sigma1"].setText("40/100")
+    panel.axes["sigma1"].editingFinished.emit()
+    assert str(panel.options.sigma1) == "040/10" and panel.axes["sigma1"].toolTip()
+    panel.place_buttons["sigma3"].click()
+    axes = window.fault_net.ax
+    for distance, placed in ((1.2, False), (1.02, True)):  # a little outside is the edge
+        x, y = distance * np.sin(np.radians(130)), distance * np.cos(np.radians(130))
+        canvas = window.faults.canvas
+        canvas.draw()
+        canvas.callbacks.process("button_press_event", MouseEvent(
+            "button_press_event", canvas, *axes.transData.transform((x, y)), button=1))
+        assert (panel.place is None) == placed
+    assert angle_between(panel.options.sigma3, Line(130, 0)) < 0.01
+    choose_index = panel.controls["given"].findData(False)
+    panel.controls["given"].setCurrentIndex(choose_index)
+    assert panel.axes["sigma1"].text().startswith("209.7")
+
+
+def test_typed_ratio(window):
+    window.add_set(faults_set())
+    panel = window.faults_panel
+    box = panel.controls["ratio"]
+    assert not box.isEnabled() and box.value() == pytest.approx(0.39)
+    choose(panel.controls["method"], "typed")
+    assert box.isEnabled()
+    box.setValue(0.8)
+    assert "R = 0.80 (typed)" in window.results.toPlainText()
+
+
+def test_save_checked_and_unchecked_faults(window, tmp_path):
+    assert not window.part_actions[0].isEnabled()
+    window.add_set(faults_set())
+    assert window.part_actions[0].isEnabled()
+    item = window.selected
+    item.set_used(3, False)
+    for used, n in ((True, 39), (False, 1)):
+        path = tmp_path / f"{used}.csv"
+        window.save_data(path, used=used)
+        again = read_data(path, "faults")
+        assert len(again) == n
+        np.testing.assert_allclose(again.data.slip, item.data[item.used == used].slip, atol=1e-6)
+    assert len(item) == 40
+
+
+def test_theoretical_striation_window(window):
+    tool = window.striation
+    tool.open_beside()
+    for source, text in ((tool.sigma1, "30/0"), (tool.sigma3, "120/0"), (tool.planes, "75/60")):
+        source.text.setText(text)
+    tool.ratio.setValue(0.4)
+    expected = theoretical_striations(Plane(75, 60), Line(30, 0), Line(120, 0), 0.4)
+    assert tool.table.item(0, 1).text() == str(expected.striation)
+    tool.add.click()
+    assert window.selected.kind == "faults" and window.tabs.currentWidget() is window.faults
+    np.testing.assert_allclose(window.selected.data.slip[0], expected.slip, atol=1e-6)
+    tool.planes.text.setText("30/90")  # perpendicular to σ1: no shear stress
+    assert "no shear stress" in tool.message.text() and not tool.add.isEnabled()
+
+
+def test_stress_on_a_plane_window(window):
+    tool = window.mohr
+    tool.open_beside()
+    for field, text in zip(tool.fields, ("100", "20", "30")):
+        field.setText(text)
+    normal, shear = stress_on_plane(100, 20, 30)
+    assert f"{normal:.1f}" in tool.message.text() and f"{shear:.1f}" in tool.message.text()
+    tool.fields[1].setText("200")
+    assert "decreasing order" in tool.message.text() and not tool.figure.axes
+
+
+def test_decimal_point_in_any_system(app):
+    from PySide6.QtTest import QTest
+    system = QtCore.QLocale()
+    QtCore.QLocale.setDefault(QtCore.QLocale("pt_BR"))
+    try:
+        window = Window()
+        boxes = window.findChildren(QtWidgets.QDoubleSpinBox)
+        assert len(boxes) >= 4
+        for box in boxes:
+            assert "," not in box.text() and "." in box.text()
+        box = window.striation.ratio
+        for text in ("0.35", "0,45"):
+            box.selectAll()
+            QTest.keyClicks(box, text)
+            QTest.keyClick(box, QtCore.Qt.Key.Key_Return)
+            assert box.value() == float(text.replace(",", "."))
+            assert box.text() == text.replace(",", ".")
+        window.deleteLater()
+    finally:
+        QtCore.QLocale.setDefault(system)

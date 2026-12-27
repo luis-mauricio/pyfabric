@@ -99,3 +99,6 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Reconstruction: points outside the circle | Ignored | Up to 2% outside, moved to the edge; farther, an error message | Horizontal lines are easily clicked a little outside | – |
 | Rose diagram from a picture | The tip of the arrow first, then its start; length divided by 5 and rounded | The start first, then the tip; length in pixels | The usual order | 86 |
 | Clicks on a map | The type and the angles are typed after each click | The measurements and the points are given separately | They can come from a table | 81, 82, 83 |
+| Window: faults that do not fit | Erased from the data with a click in the Hoeppener diagram | Unchecked with a click or in the table; they leave the calculations, turn grey and can be checked again | No measurement is lost, and the choice can be reviewed | – |
+| Window: σ2 in the Mohr diagram | Dragged with the mouse | The value of R is typed, and the circles follow it | The same value can be repeated | – |
+| Window: deviation of each fault | Only the mean (fluctuation) | Also a column with the angle of each fault | Shows which faults do not fit | – |
