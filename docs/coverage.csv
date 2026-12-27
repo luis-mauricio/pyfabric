@@ -300,9 +300,9 @@ Unit102.pas,,(other routines),no,no calculation,7B,,"Wellman: diagram: menus, fi
 Unit103.pas,,(other routines),no,no calculation,7B,,"Wellman: files: menus, files, colours"
 Unit11.pas,,(other routines),no,no calculation,,,"plot: files: menus, files, colours"
 Unit12.pas,931,ButtonStartClick,yes,migrated,2,stereonet,plot: diagram
-Unit12.pas,2963,GkreisClick,yes,later,10,projection.great_circle,great circle of the clicked point
-Unit12.pas,2994,Image1MouseDown,yes,later,10,projection.unproject,click on the net
-Unit12.pas,3078,Image1MouseMove,yes,later,10,projection.unproject,click on the net
+Unit12.pas,2963,GkreisClick,yes,migrated,10A,projection.great_circle,great circle of the clicked point
+Unit12.pas,2994,Image1MouseDown,yes,migrated,10A,projection.unproject,click on the net
+Unit12.pas,3078,Image1MouseMove,yes,migrated,10A,projection.unproject,click on the net
 Unit12.pas,,(other routines),no,no calculation,,,"plot: diagram: menus, files, colours"
 Unit13.pas,,(other routines),no,no calculation,,,"small circles: options: menus, files, colours"
 Unit14.pas,376,MaskEditWinkelKeyPress,yes,migrated,2,stereonet,small circles: typed data
@@ -321,9 +321,9 @@ Unit19.pas,,(other routines),no,no calculation,,,"rose diagram: menus, files, co
 Unit2.pas,,(other routines),no,no calculation,,,"menu: menus, files, colours"
 Unit20.pas,,(other routines),no,no calculation,,,"statistics: options: menus, files, colours"
 Unit21.pas,967,ButtonStartClick,yes,migrated,3,statistics; rose; density,statistics: diagram
-Unit21.pas,1807,GKreisClick,yes,later,10,projection.great_circle,great circle of the clicked point
-Unit21.pas,3209,Image1MouseDown,yes,later,10,projection.unproject,click on the net
-Unit21.pas,3288,Image1MouseMove,yes,later,10,projection.unproject,click on the net
+Unit21.pas,1807,GKreisClick,yes,migrated,10A,projection.great_circle,great circle of the clicked point
+Unit21.pas,3209,Image1MouseDown,yes,migrated,10A,projection.unproject,click on the net
+Unit21.pas,3288,Image1MouseMove,yes,migrated,10A,projection.unproject,click on the net
 Unit21.pas,,(other routines),no,no calculation,,,"statistics: diagram: menus, files, colours"
 Unit22.pas,,(other routines),no,no calculation,,,"contours: options: menus, files, colours"
 Unit23.pas,1042,ButtonStartClick,yes,migrated,3,statistics; rose; density,contours: diagram
@@ -331,15 +331,15 @@ Unit23.pas,1463,CheckBoxOKClick,yes,migrated,3,statistics; rose; density,contour
 Unit23.pas,2512,MellisStufenClick,yes,migrated,3,statistics; rose; density,contours: diagram
 Unit23.pas,3513,inStufen1Click,yes,migrated,3,statistics; rose; density,contours: diagram
 Unit23.pas,3767,ButtonPlottenClick,yes,migrated,3,statistics; rose; density,contours: diagram
-Unit23.pas,3850,Image1MouseDown,yes,later,10,projection.unproject,click on the net
-Unit23.pas,3930,Image1MouseMove,yes,later,10,projection.unproject,click on the net
-Unit23.pas,4022,GKreisClick,yes,later,10,projection.great_circle,great circle of the clicked point
+Unit23.pas,3850,Image1MouseDown,yes,migrated,10A,projection.unproject,click on the net
+Unit23.pas,3930,Image1MouseMove,yes,migrated,10A,projection.unproject,click on the net
+Unit23.pas,4022,GKreisClick,yes,migrated,10A,projection.great_circle,great circle of the clicked point
 Unit23.pas,,(other routines),no,no calculation,,,"contours: diagram: menus, files, colours"
 Unit24.pas,,(other routines),no,no calculation,,,"Clodat: options: menus, files, colours"
 Unit25.pas,880,ButtonStartClick,yes,migrated,4,clusters; fabric_shape,Clodat: diagram
-Unit25.pas,3040,GKreisClick,yes,later,10,projection.great_circle,great circle of the clicked point
-Unit25.pas,3078,Image1MouseDown,yes,later,10,projection.unproject,click on the net
-Unit25.pas,3158,Image1MouseMove,no,later,10,projection.unproject,click on the net
+Unit25.pas,3040,GKreisClick,yes,migrated,10A,projection.great_circle,great circle of the clicked point
+Unit25.pas,3078,Image1MouseDown,yes,migrated,10A,projection.unproject,click on the net
+Unit25.pas,3158,Image1MouseMove,yes,migrated,10A,projection.unproject,click on the net
 Unit25.pas,,(other routines),no,no calculation,,,"Clodat: diagram: menus, files, colours"
 Unit26.pas,,(other routines),no,no calculation,,,"faults: options: menus, files, colours"
 Unit27.pas,431,MaskEditBFallenKeyPress,yes,migrated,5,faults; mohr,faults: typed data
@@ -496,8 +496,8 @@ Unit83.pas,,(other routines),no,no calculation,8B,,"map: clicks on the picture o
 Unit84.pas,413,CheckBoxOKClick,yes,migrated,8A,tables.read_stations,map: Excel
 Unit84.pas,,(other routines),no,no calculation,8B,,"map: Excel: menus, files, colours"
 Unit85.pas,848,ButtonStartClick,yes,migrated,2,stereonet,great circles: diagram
-Unit85.pas,2856,Image1MouseDown,partly,later,10,projection.unproject,click on the net
-Unit85.pas,2933,Image1MouseMove,partly,later,10,projection.unproject,click on the net
+Unit85.pas,2856,Image1MouseDown,yes,migrated,10A,projection.unproject,click on the net
+Unit85.pas,2933,Image1MouseMove,yes,migrated,10A,projection.unproject,click on the net
 Unit85.pas,,(other routines),no,no calculation,,,"great circles: diagram: menus, files, colours"
 Unit86.pas,,(other routines),no,no calculation,7A,,"Rf/phi: options: menus, files, colours"
 Unit87.pas,686,ImageFotoMouseDown,yes,migrated,8B,pictures.ellipse_axes,Rf/phi: image: clicks on the picture

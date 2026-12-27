@@ -165,6 +165,17 @@ print(stereonet_points(points, west=(40, 260), east=(460, 260)))
 
 For step-by-step guides, run `jupyter lab` and open the notebooks in `examples/` that end in `en-US`.
 
+## Window
+
+To work with the mouse instead of writing code, install one more library and open the window:
+
+```bash
+pip install -r requirements-gui.txt
+python -m pyfabric.gui
+```
+
+Use *File > Open* to read a CSV or Excel file, such as those in `data/`. You can correct the values in the table, and click on the stereonet to see an orientation and its great circle. For now, the window has stereonets, statistics, density contours and rose diagrams. The other methods are available in the code and in the notebooks.
+
 ## Folders
 
 | Folder | Content |

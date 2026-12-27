@@ -128,7 +128,7 @@ A pasta `Kopie` também tem uma cópia mais antiga do código-fonte. Os erros 19
 
 ### 5. Clique na borda da rede
 - **Erro:** na projeção igual-área, um clique na borda mostra caimento 90° em vez de 0°.
-- **Solução:** `unproject` devolve 0° na borda. O clique no gráfico será feito na Sprint 10.
+- **Solução:** `unproject` devolve 0° na borda, e a janela usa essa função.
 
 ### 43. Comprimentos em gon
 - **Erro:** ao ler do Excel direções com comprimento, em gon, o comprimento também é multiplicado por 0,9 e arredondado, como se fosse um ângulo. Digitando os dados, o resultado é certo.

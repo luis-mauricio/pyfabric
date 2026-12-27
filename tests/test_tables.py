@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -8,6 +9,7 @@ from pyfabric import (
     Line,
     Plane,
     angle_between,
+    read_directions,
     read_lines,
     read_pairs,
     read_planes,
@@ -329,3 +331,9 @@ def test_strain_tables(tmp_path):
     path.write_text("grain,x,y\n7,0,0\n7,1,0\n2,5,5\n7,1,1\n2,6,5\n", encoding="utf-8")
     first, second = read_outlines(path)
     assert first.tolist() == [[0, 0], [1, 0], [1, 1]] and len(second) == 2
+
+
+def test_one_column_with_decimal_comma(tmp_path):
+    path = tmp_path / "azimuths.csv"
+    write_data(path, decimal=",", azimuth=[12.5, 100])
+    np.testing.assert_allclose(read_directions(path), [12.5, 100])

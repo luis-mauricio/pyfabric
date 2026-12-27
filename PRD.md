@@ -67,7 +67,10 @@ Depois da Sprint 5, o código das Sprints 1 a 5 foi relido para completar esses 
 | **8A** | Mapa estrutural, com símbolos, estereogramas e imagem de fundo | Concluída |
 | **8B** | Imagens: reconstrução de dados, roseta, cliques em mapas e fotos e imagem no fundo do estereograma | Concluída |
 | **9** | Validação final, documentação e exemplos | Concluída |
-| **10** | Interface gráfica, com clique no estereograma para ver a medida e traçar o círculo máximo | Planejada |
+| **10A** | Interface gráfica: dados, estereograma com clique, estatística, contornos e roseta | Concluída |
+| **10B** | Interface gráfica: ângulos, interseções, rotações, agrupamentos e diagramas de autovalores | Planejada |
+| **10C** | Interface gráfica: falhas e dobras | Planejada |
+| **10D** | Interface gráfica: strain, mapa e imagens | Planejada |
 
 Cada sprint inclui os testes dos seus próprios métodos. A Sprint 9 é uma revisão geral, não o primeiro momento de validação.
 
@@ -422,6 +425,35 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - Conferir em Lisle (1985), Talbot (1970) e Wallbrecher (1986), ainda não lidos.
 - Testar com dados reais já interpretados.
 
+### Sprint 10: Interface gráfica
+
+**Como é no Fabric8:** um menu com 32 opções em 7 grupos. Cada opção abre as suas próprias telas: tipo de dado, arquivo ou digitação e, por fim, o gráfico.
+
+**Decisões**
+
+- **Uma só janela:** dados à esquerda, gráfico no centro, opções e resultados à direita.
+- **Ferramenta:** PySide6 (licença LGPL), em um arquivo separado, `requirements-gui.txt`. Quem usa só o código ou os notebooks não precisa instalar.
+- **Cálculos:** a janela só chama as funções já testadas. Os desenhos e os dados ficam em arquivos que não dependem dela.
+- **Idioma:** inglês. Todos os textos passam por `gui/texts.py`, para uma tradução futura.
+- **Dados:** toda correção pode ser desfeita. O arquivo original não é substituído sem aviso.
+- **Falhas retiradas com o mouse (10C):** ficam desmarcadas, sem ser apagadas.
+- **De fora:** escrever textos no gráfico. A figura pode ser salva em SVG e editada em outro programa.
+- **Avaliação:** ao fim de cada etapa, o usuário testa a janela antes da próxima.
+
+**Tarefas**
+
+- [x] **10A.0** Ler as telas do Fabric8 e apresentar a proposta
+- [x] **10A.1** Abrir CSV e Excel, com escolha das colunas
+- [x] **10A.2** Tabela com correção, inclusão, remoção e desfazer
+- [x] **10A.3** Estereograma com clique, contornos e estatística
+- [x] **10A.4** Roseta e estatística circular
+- [x] **10A.5** Salvar dados e figuras
+- [ ] **10B** Ângulos, interseções, rotações, agrupamentos e diagramas de autovalores
+- [ ] **10C** Falhas, com σ1 e σ3 por clique e retirada de falhas, e dobras
+- [ ] **10D** Strain, com elipses arrastáveis, mapa e imagens
+
+**Pendente:** testar a janela em Windows e Linux com o mouse de verdade.
+
 ## 4. Comparação com o Fabric8: Sprints 0 a 2
 
 Revisão feita após a Sprint 2, pela regra 4.
@@ -483,7 +515,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 | Gravação de dados e resultados | Incluído na Sprint 2C |
 | Escolha de colunas e linhas, pares e vários arquivos | Incluído na Sprint 2C |
 | Vários círculos mínimos com preenchimento, graus em volta da rede e equador | Incluído na Sprint 2C |
-| Clique no estereograma | Sprint 10 |
+| Clique no estereograma | Incluído na Sprint 10A |
 | Imagem no fundo do estereograma | Incluído na Sprint 8B |
 | Relatório em RTF, impressão e calibração de plotter | Fora, aprovado |
 | Exportação em DXF e HPGL | Fora, aprovado |

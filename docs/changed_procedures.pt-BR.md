@@ -10,6 +10,9 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Ângulo entre planos ou entre linhas | Arredonda a metade do ângulo e multiplica por 2; o resultado é sempre par | Não arredonda | Um ângulo de 5° aparecia como 4° | – |
 | Leitura e conversão de dados | Altera alguns valores (0, 90 e acima de 87) e usa fórmulas diferentes ao digitar e ao converter arquivos | Mantém os valores, usa uma só conversão e mostra as linhas com valores impossíveis | O mesmo dado mudava conforme a forma de entrada | 1, 2, 3, 4, 88 |
 | Clique na borda da rede | Mostra caimento 90° | `unproject` devolve 0° | A borda da rede é horizontal | 5 |
+| Valores de um clique na rede | Mostra uma linha ou um plano, conforme o tipo de dado, em graus inteiros | Mostra os dois, a linha e o plano com esse polo, com uma casa decimal | Um clique tem os dois significados | – |
+| Janelas | Um conjunto de telas para cada método; o gráfico vem depois de todas as escolhas | Uma só janela; o gráfico muda a cada escolha | Os mesmos dados podem ser vistos de várias formas sem abrir de novo | – |
+| Salvar dados | Substitui o arquivo | Pergunta antes, se for o arquivo de onde os dados vieram | As outras colunas dele, como a estação, se perderiam | – |
 | Rotação de linhas quase verticais | Acima de 87,4°, o caimento vira 90° | Calcula o caimento em todos os casos | Erro de até 2,6° | 41 |
 | Casos sem resposta única: interseção de planos paralelos, simetria de planos perpendiculares | Mostra um resultado assim mesmo | Mostra uma mensagem | Não há uma resposta única | – |
 | Média de planos, linhas e direções | Compara cada medida com a soma das anteriores, uma só vez, com o limite 1,14148 | Parte de uma direção que não depende da ordem, usa o limite √2 e repete até nenhuma medida mudar de lado | A média mudava com a ordem dos dados, e o limite estava errado | 6, 21 |

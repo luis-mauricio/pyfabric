@@ -128,7 +128,7 @@ The `Kopie` folder also has an older copy of the source code. Errors 19, 51, 60,
 
 ### 5. Click on the edge of the net
 - **Error:** in the equal-area projection, a click on the edge shows a plunge of 90° instead of 0°.
-- **Solution:** `unproject` returns 0° at the edge. Clicking on the plot is planned for Sprint 10.
+- **Solution:** `unproject` returns 0° at the edge. The window uses this function.
 
 ### 43. Lengths in gon
 - **Error:** when directions with length are read from Excel in gon, the length is also multiplied by 0.9 and rounded, as if it were an angle. Typed data are right.

@@ -165,6 +165,17 @@ print(stereonet_points(points, west=(40, 260), east=(460, 260)))
 
 Para guias passo a passo, execute `jupyter lab` e abra os notebooks de `examples/` que terminam em `pt-BR`.
 
+## Janela
+
+Para trabalhar com o mouse em vez de escrever código, instale mais uma biblioteca e abra a janela:
+
+```bash
+pip install -r requirements-gui.txt
+python -m pyfabric.gui
+```
+
+Use *File > Open* para ler um arquivo CSV ou Excel, como os de `data/`. É possível corrigir os valores na tabela e clicar no estereograma para ver uma orientação e o seu círculo máximo. Por enquanto, a janela tem estereogramas, estatística, contornos de densidade e rosetas, com os textos em inglês. Os outros métodos estão disponíveis no código e nos notebooks.
+
 ## Pastas
 
 | Pasta | Conteúdo |

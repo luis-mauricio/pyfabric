@@ -88,7 +88,8 @@ def _read_csv(path, header):
     if not lines:
         raise ValueError(f"{path.name} is empty")
     names = lines[header - 1] if header <= len(lines) else ""
-    separator = next((s for s in (";", "\t") if s in names), ",")
+    # With a single column, a comma can only be a decimal comma.
+    separator = next((s for s in (";", "\t", ",") if s in names), ";")
     return list(csv.reader(io.StringIO(text, newline=""), delimiter=separator)), separator
 
 

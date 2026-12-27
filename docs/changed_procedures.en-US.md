@@ -10,6 +10,9 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Angle between planes or between lines | Rounds half of the angle and multiplies it by 2; the result is always even | Does not round | An angle of 5° was shown as 4° | – |
 | Reading and converting data | Changes some values (0, 90 and above 87), and uses different formulas for typed data and for files | Keeps the values, uses a single conversion and shows the rows with impossible values | The same measurement changed with the way of entering it | 1, 2, 3, 4, 88 |
 | Click on the edge of the net | Shows a plunge of 90° | `unproject` gives 0° | The edge of the net is horizontal | 5 |
+| Values of a click on the net | Shows a line or a plane, by the kind of data, in whole degrees | Shows both, the line and the plane with that pole, with one decimal place | A click has the two meanings | – |
+| Windows | One set of screens for each method; the plot comes after all the choices | A single window; the plot changes with each choice | The same data can be seen in several ways without opening them again | – |
+| Saving data | Replaces the file | Asks first if it is the file that the data came from | Its other columns, such as the station, would be lost | – |
 | Rotation of nearly vertical lines | Above 87.4°, the plunge becomes 90° | Calculates the plunge in every case | Error of up to 2.6° | 41 |
 | Cases without a single answer: intersection of parallel planes, symmetry of perpendicular planes | Shows a result anyway | Shows a message | There is no single answer | – |
 | Mean of planes, lines and directions | Compares each measurement with the sum of the previous ones, once, with the limit 1.14148 | Starts from a direction that does not depend on the order, uses the limit √2 and repeats until no measurement changes side | The mean changed with the order of the data, and the limit was wrong | 6, 21 |
