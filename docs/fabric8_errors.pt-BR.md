@@ -2,7 +2,7 @@
 
 # Erros encontrados no Fabric8 e soluções no pyfabric
 
-Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 7C, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
+Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 8A, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
 
 **Como cada erro foi verificado**
 
@@ -10,7 +10,9 @@ Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, at
 - **Lido:** o erro foi identificado na leitura do código, sem executar a rotina.
 - **Manual:** o resultado errado também aparece em uma imagem do programa original, no manual dele.
 
-As imagens de todos os manuais `.doc` foram examinadas, em inglês e em alemão. Elas confirmam 14 erros. Para a maioria dos outros, nenhuma imagem tem os dados necessários para conferir. Algumas imagens são do Fabric7, a versão anterior. O programa original (`Fabric8.exe`) não foi executado; isso está previsto para o final do projeto. Antes de citar um destes erros em uma publicação, convém confirmá-lo no programa.
+As imagens de todos os manuais `.doc` foram examinadas, em inglês e em alemão, inclusive as da pasta `Kopie`, de uma versão mais antiga. Elas confirmam 15 erros. Para a maioria dos outros, nenhuma imagem tem os dados necessários para conferir. Algumas imagens são do Fabric7, a versão anterior. O programa original (`Fabric8.exe`) não foi executado; isso está previsto para o final do projeto. Antes de citar um destes erros em uma publicação, convém confirmá-lo no programa.
+
+A pasta `Kopie` também tem uma cópia mais antiga do código-fonte. Os erros 19, 51, 60, 67, 68 e 70 não estão nela, portanto vieram de mudanças posteriores. Nem todos os outros erros foram comparados: alguns arquivos não existem nessa cópia.
 
 ## Resumo
 
@@ -90,6 +92,19 @@ As imagens de todos os manuais `.doc` foram examinadas, em inglês e em alemão.
 | 72 | Talbot: o azimute 0 é sempre encurtamento | `Unit61.pas:306`, `410` | Lido |
 | 73 | Talbot: azimutes digitados não são convertidos | `Unit61.pas:291`, `409` | Lido |
 | 74 | Mohr de deformação: ângulo 0 causa erro | `Unit91.pas:968` | Lido |
+| 75 | Estrias teóricas: a lista perde o sinal negativo | `Unit57.pas:1161` | Executado, manual |
+| 76 | Mapa: longitudes desenhadas do tamanho das latitudes | `Unit81.Pas:825`, `990` | Executado |
+| 77 | Mapa: áreas pequenas e estações isoladas ficam de fora | `Karte.pas:192-221`, `Unit81.Pas:699` | Executado |
+| 78 | Mapa: planos e linhas trocados ao recortar o mapa | `Unit81.Pas:1397`, `1627`, `1847`, `1939` | Lido |
+| 79 | Mapa: imagens PNG e coladas não se ajustam às margens | `Unit81.Pas:873`, `971` | Lido |
+| 80 | Mapa: margens em metros nunca vão para dentro | `Unit81.Pas:778-781` | Lido |
+| 81 | Cliques em um mapa: escala errada se a imagem vier de um arquivo | `Unit83.pas:620`, `981` | Executado |
+| 82 | Cliques em um mapa: imagens coladas ficam fora do lugar | `Unit83.pas:576` | Lido |
+| 83 | Cliques no verso de um mapa: espelhamento errado | `Unit83.pas:1358` | Lido |
+| 84 | Excel: segundos errados nas coordenadas | `Unit84.pas:517`, `532` | Executado |
+| 85 | Mapa a partir do Excel: gon e Brunton são ignorados | `Unit84.pas:566` | Lido |
+| 86 | Roseta a partir de imagem: norte para baixo | `Unit78.pas:1138` | Lido |
+| 87 | Cliques em fotos: divisão por zero | `Unit67.pas:1091`, `Unit68.pas:716`, `Unit69.pas:1283`, `Unit74.pas:1140` | Lido |
 
 ## Leitura e conversão de dados
 
@@ -261,7 +276,7 @@ As imagens de todos os manuais `.doc` foram examinadas, em inglês e em alemão.
 | 500 | 5,1° | 5,7° |
 | 5000 | 1,6° | 2,6° |
 
-- **No manual:** `Clodat-E.doc` mostra 79 medidas em agrupamentos para o múltiplo 10. Os mesmos dados dão 79 com arredondamento e 76 sem ele. Os dados são os 100 planos de `Plot_data.doc` sem o 186/20, o que reproduz os números da tela.
+- **No manual:** `Clodat-E.doc` mostra 79 medidas em agrupamentos para o múltiplo 10. Os mesmos dados dão 79 com arredondamento e 77 sem ele. Os dados são os 99 planos de `DEMO.PLA`, listados em `Daten_plotten.doc`, da pasta `Kopie`.
 - **Solução:** os ângulos são comparados sem arredondar.
 
 ## Diagramas de autovalores
@@ -502,6 +517,72 @@ As imagens de todos os manuais `.doc` foram examinadas, em inglês e em alemão.
 - **Efeito:** mensagem de erro com 0°.
 - **Solução:** a escala não depende do ângulo.
 
+### 75. Estrias teóricas: a lista perde o sinal negativo
+- **Erro:** o caimento é cortado nos dois últimos caracteres, e −44 vira 44. Caimentos de um dígito, como −5, mantêm o sinal.
+- **Efeito:** no Fabric8 o sinal negativo indica falha normal; por isso, falhas normais parecem inversas na lista. O arquivo gravado mantém o sinal.
+- **No manual:** `Reconstruction.doc` e `Rekonstruktion.doc` mostram 16 valores positivos em 18, como 238/44, e só −2 e −5 negativos. O código calcula −44.
+- **Solução:** o sentido é escrito ao lado de cada estria.
+
+### 76. Mapa: longitudes desenhadas do tamanho das latitudes
+- **Erro:** 1 minuto de longitude tem o mesmo comprimento que 1 minuto de latitude. No terreno ele é menor, pelo cosseno da latitude.
+- **Efeito:** o mapa fica esticado de leste a oeste: 1,09 vez a 23° e 1,47 vez a 47°. Os símbolos mantêm seus ângulos e não combinam com o mapa: a 47°, dois lugares alinhados em 045 aparecem em 056. Gauss-Krüger e UTM não são afetados.
+- **Solução:** o mapa tem a proporção certa na sua latitude média.
+
+### 77. Mapa: áreas pequenas e estações isoladas ficam de fora
+- **Erro:** as margens são arredondadas para minutos inteiros (ou metros), e a folga de 20% também.
+- **Efeito:** com uma só estação, ou com estações a menos de cerca de 1 minuto uma da outra (1,8 km), o mapa pode ficar sem largura, e os símbolos ficam de fora. Um mapa de 1 grau sai certo.
+- **Solução:** as margens não são arredondadas, e há um tamanho mínimo.
+
+### 78. Mapa: planos e linhas trocados ao recortar o mapa
+- **Erro:** quando algumas estações são retiradas, as coordenadas e os ângulos sobem na lista, mas o tipo (plano ou linha) não. Os nomes dos diagramas também não.
+- **Efeito:** em arquivos com planos e linhas, alguns planos podem ser desenhados como linhas, e o contrário. Arquivos com um só tipo não são afetados.
+- **Solução:** as margens só escondem as estações; os dados não mudam.
+
+### 79. Mapa: imagens PNG e coladas não se ajustam às margens
+- **Erro:** uma imagem PNG é esticada para um quadrado de 660 × 660, e não para o tamanho do mapa. Uma imagem colada não é ajustada. Os outros formatos estão certos. A cópia mais antiga do código não abre PNG.
+- **Efeito:** se o mapa não for quadrado, os símbolos ficam fora do lugar na imagem.
+- **Solução:** imagens de todos os formatos se ajustam às margens informadas.
+
+### 80. Mapa: margens em metros nunca vão para dentro
+- **Erro:** a escolha entre para dentro e para fora só é usada com latitude e longitude.
+- **Efeito:** em Gauss-Krüger e UTM, mover uma margem para dentro aumenta o mapa.
+- **Solução:** as margens são informadas diretamente.
+
+### 81. Cliques em um mapa: escala errada se a imagem vier de um arquivo
+- **Erro:** a imagem é desenhada em um espaço de 760 × 526, mas as coordenadas são calculadas para 660 × 660. A cópia mais antiga do código não tem os números 760 e 526 nesse lugar.
+- **Efeito:** no canto inferior direito de uma imagem de 4 × 3 minutos, as distâncias até o canto superior esquerdo saem 15% maiores. Com uma imagem quadrada, saem 20% menores.
+- **Solução:** os cliques estão previstos para a Sprint 8B e usarão o tamanho real da imagem.
+
+### 82. Cliques em um mapa: imagens coladas ficam fora do lugar
+- **Erro:** uma imagem colada é centralizada, mas o cálculo supõe que ela começa no canto superior esquerdo.
+- **Efeito:** coordenadas erradas, a menos que a imagem seja quadrada. Se a imagem for recortada na tela, ela vai para o canto, e o erro não ocorre.
+- **Solução:** a mesma do erro 81.
+
+### 83. Cliques no verso de um mapa: espelhamento errado
+- **Erro:** o clique é espelhado com a largura em minutos ou metros, e não em pixels. A cópia mais antiga do código faz o mesmo.
+- **Efeito:** longitudes erradas na opção "verso".
+- **Solução:** a decidir na Sprint 8B; a imagem também pode ser espelhada antes do uso.
+
+### 84. Excel: segundos errados nas coordenadas
+- **Erro:** as casas decimais são tiradas do lugar errado: o dígito depois do ponto é trocado pelo que está antes dele.
+- **Efeito:** 12,5" é lido como 12,2", um erro de até 0,9" (28 m). Segundos sem casas decimais, ou com duas, causam mensagem de erro.
+- **Solução:** os segundos são lidos como foram escritos.
+
+### 85. Mapa a partir do Excel: gon e Brunton são ignorados
+- **Erro:** a tela permite escolher gon e a bússola Brunton, mas os ângulos do Excel nunca são convertidos.
+- **Efeito:** direções e mergulhos errados, sem aviso.
+- **Solução:** as mesmas conversões são usadas em todas as formas de entrada.
+
+### 86. Roseta a partir de imagem: norte para baixo
+- **Erro:** a imagem é girada com o arco tangente de duas diferenças, que não informa qual ponta é o norte.
+- **Efeito:** se o norte da imagem aponta para baixo, ela continua invertida, e as direções com sentido saem erradas em 180°. Se o norte é horizontal, há divisão por zero.
+- **Solução:** prevista para a Sprint 8B, com o ângulo calculado no quadrante certo.
+
+### 87. Cliques em fotos: divisão por zero
+- **Erro:** o ângulo entre dois cliques é calculado com uma divisão, sem teste para zero.
+- **Efeito:** mensagem de erro se o eixo longo no diagrama de Fry ou a linha entre os pontos de inflexão for vertical, ou se a linha entre as charneiras for horizontal.
+- **Solução:** prevista para a Sprint 8B, com uma função que aceita todos os ângulos.
+
 ## Procedimentos alterados
 
 O que o pyfabric faz de forma diferente, e por quê, está [nesta lista](changed_procedures.pt-BR.md). Os testes previstos para o programa original estão [em outra](windows_checks.pt-BR.md).
@@ -517,4 +598,4 @@ O código está certo nestes casos:
 
 ## Testes
 
-Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_ellipsoid_shear.py`](../tests/test_ellipsoid_shear.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py), [`tests/test_talbot.py`](../tests/test_talbot.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 36, conferido à parte.
+Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_ellipsoid_shear.py`](../tests/test_ellipsoid_shear.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py), [`tests/test_maps.py`](../tests/test_maps.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py), [`tests/test_talbot.py`](../tests/test_talbot.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 36, conferido à parte.

@@ -1067,3 +1067,82 @@ def strain_axis_label(e1, e2, angle):
     l1, l2 = 1 / (1 + e1) ** 2, 1 / (1 + e2) ** 2
     parts = 5 if (l2 - l1) / 2 < 0.25 else 10
     return round(parts * (l2 - l1) * sin(2 * angle * BO) / 2 * 10) / (parts * 10)
+
+
+def strike_symbol(azimuth, length):
+    """Karte.Streichen, not rounded, y to the north: ends of the strike line, centre, dip tick."""
+    strike = math.radians(azimuth + 90)
+    points = []
+    for turn, size in ((pi, 2), (2 * pi, 2), (None, 1), (pi / 2, 5)):
+        if turn is None:
+            points.append((0.0, 0.0))
+        else:
+            angle = turn - strike
+            points.append((-sin(angle) * length / size, cos(angle) * length / size))
+    # The strike line, drawn through the centre, and then the tick.
+    return points
+
+
+def arrow_symbol(azimuth, length):
+    """Karte.Pfeil, not rounded, y to the north: tail and the two corners of the head."""
+    angle = pi - math.radians(azimuth)
+    corners = [(angle, 1), (angle + math.radians(15), 5), (angle - math.radians(15), 5)]
+    return [(-sin(a) * length / size, cos(a) * length / size) for a, size in corners]
+
+
+def map_positions(latitudes, longitudes):
+    """Karte.Grenzen and Unit81.ButtonStartClick, north and east, in minutes.
+
+    Size of the map and position of each station, in pixels from the upper left corner.
+    """
+    top, bottom = round(max(latitudes)), int(min(latitudes))
+    right, left = round(max(longitudes)), int(min(longitudes))
+    top = round(top + abs(top - bottom) / 5)
+    bottom = round(bottom - abs(top - bottom) / 5)
+    right = round(right + abs(right - left) / 5)
+    left = round(left - abs(right - left) / 5)
+    width, height = abs(right - left) or 0.001, abs(top - bottom) or 0.001
+    columns = rows = 660
+    if width >= height:
+        rows = round(660 / (width / height))
+    if height >= width:
+        columns = round(660 * (width / height))
+    return (columns, rows), [
+        (round((x - left) * columns / width), round((top - y) * rows / height))
+        for y, x in zip(latitudes, longitudes)]
+
+
+def map_direction(latitude, azimuth):
+    """Direction in which the map of Unit81 shows a direction of the ground."""
+    a = math.radians(azimuth)
+    return math.degrees(math.atan2(sin(a) / cos(math.radians(latitude)), cos(a)))
+
+
+def map_click(x, y, width, height, columns, rows):
+    """Unit83 with a picture opened from a file (OeffnenBMP): distances for a click.
+
+    x, y: place of the click, as fractions of the picture. width, height: margins, in minutes.
+    columns, rows: size of the picture, in pixels.
+    """
+    if columns > rows:
+        shown = 760, round(760 * rows / columns)
+    else:
+        shown = round(526 / (rows / columns)), 526
+    across = down = 660
+    if width >= height:
+        down = round(660 / (width / height))
+    if height >= width:
+        across = round(660 * (width / height))
+    return x * shown[0] * width / across, y * shown[1] * height / down
+
+
+def excel_seconds(text):
+    """Unit84.CheckBoxOKClick: the seconds of a coordinate such as 50°35'12.5''."""
+    text = text.removesuffix("'").removesuffix("'")
+    text = text[:-2]
+    return float(f"{text}.{text[-1:]}")
+
+
+def listed_plunge(plunge):
+    """Unit57.ButtonPunkteClick: the plunge of a theoretical striation in the list."""
+    return ("00" + str(plunge))[-2:]

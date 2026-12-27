@@ -2,7 +2,7 @@
 
 # Errors found in Fabric8 and solutions in pyfabric
 
-Errors found in the Fabric8 source code during the migration, up to Sprint 7C, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
+Errors found in the Fabric8 source code during the migration, up to Sprint 8A, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
 
 **How each error was checked**
 
@@ -10,7 +10,9 @@ Errors found in the Fabric8 source code during the migration, up to Sprint 7C, a
 - **Read:** the error was identified by reading the code, without running the routine.
 - **Manual:** the wrong result also appears in a picture of the original program, in its manual.
 
-The pictures of all the `.doc` manuals were searched, in English and German. They confirm 14 errors. For most of the others, no picture has the data needed to check them. Some pictures are of Fabric7, the previous version. The original program (`Fabric8.exe`) was not run; this is planned for the end of the project. Before citing one of these errors in a publication, confirm it in the program.
+The pictures of all the `.doc` manuals were examined, in English and in German, including those of an older version in the `Kopie` folder. They confirm 15 errors. For most of the others, no picture has the data needed to check them. Some pictures are of Fabric7, the previous version. The original program (`Fabric8.exe`) was not run; this is planned for the end of the project. Before citing one of these errors in a publication, confirm it in the program.
+
+The `Kopie` folder also has an older copy of the source code. Errors 19, 51, 60, 67, 68 and 70 are not in it, so they came with later changes. The other errors were not all compared: some files do not exist in that copy.
 
 ## Summary
 
@@ -90,6 +92,19 @@ The pictures of all the `.doc` manuals were searched, in English and German. The
 | 72 | Talbot: azimuth 0 is always shortening | `Unit61.pas:306`, `410` | Read |
 | 73 | Talbot: typed azimuths are not converted | `Unit61.pas:291`, `409` | Read |
 | 74 | Mohr diagram for strain: angle of 0 causes an error | `Unit91.pas:968` | Read |
+| 75 | Theoretical striations: the list loses the minus sign | `Unit57.pas:1161` | Run, manual |
+| 76 | Map: longitudes drawn as long as latitudes | `Unit81.Pas:825`, `990` | Run |
+| 77 | Map: small areas and single stations fall outside | `Karte.pas:192-221`, `Unit81.Pas:699` | Run |
+| 78 | Map: planes and lines exchanged after cutting the map | `Unit81.Pas:1397`, `1627`, `1847`, `1939` | Read |
+| 79 | Map: PNG and pasted pictures do not fit the margins | `Unit81.Pas:873`, `971` | Read |
+| 80 | Map: margins in metres never move inwards | `Unit81.Pas:778-781` | Read |
+| 81 | Clicks on a map: wrong scale if the picture comes from a file | `Unit83.pas:620`, `981` | Run |
+| 82 | Clicks on a map: pasted pictures are out of place | `Unit83.pas:576` | Read |
+| 83 | Clicks on the back side of a map: wrong mirror | `Unit83.pas:1358` | Read |
+| 84 | Excel: wrong seconds in coordinates | `Unit84.pas:517`, `532` | Run |
+| 85 | Map from Excel: gon and Brunton are ignored | `Unit84.pas:566` | Read |
+| 86 | Rose diagram from a picture: north that points down | `Unit78.pas:1138` | Read |
+| 87 | Clicks on photos: division by zero | `Unit67.pas:1091`, `Unit68.pas:716`, `Unit69.pas:1283`, `Unit74.pas:1140` | Read |
 
 ## Reading and converting data
 
@@ -261,7 +276,7 @@ The pictures of all the `.doc` manuals were searched, in English and German. The
 | 500 | 5.1° | 5.7° |
 | 5000 | 1.6° | 2.6° |
 
-- **In the manual:** `Clodat-E.doc` shows 79 data in clusters for the multiple 10. The same data give 79 with rounding and 76 without it. The data are the 100 planes of `Plot_data.doc` without 186/20, which reproduces the numbers on the screen.
+- **In the manual:** `Clodat-E.doc` shows 79 data in clusters for the multiple 10. The same data give 79 with rounding and 77 without it. The data are the 99 planes of `DEMO.PLA`, listed in `Daten_plotten.doc` of the `Kopie` folder.
 - **Solution:** the angles are compared without rounding.
 
 ## Eigenvalue diagrams
@@ -502,6 +517,72 @@ The pictures of all the `.doc` manuals were searched, in English and German. The
 - **Effect:** error message with 0°.
 - **Solution:** the scale does not depend on the angle.
 
+### 75. Theoretical striations: the list loses the minus sign
+- **Error:** the plunge is cut to its last two characters, so −44 becomes 44. Plunges with one digit, such as −5, keep the sign.
+- **Effect:** in Fabric8 the minus sign means a normal fault, so normal faults look like reverse ones in the list. The saved file keeps the sign.
+- **In the manual:** `Reconstruction.doc` and `Rekonstruktion.doc` show 16 positive values in 18, such as 238/44, and only −2 and −5 as negative. The code calculates −44.
+- **Solution:** the sense is written next to each striation.
+
+### 76. Map: longitudes drawn as long as latitudes
+- **Error:** 1 minute of longitude has the same length as 1 minute of latitude. On the ground it is shorter, by the cosine of the latitude.
+- **Effect:** the map is stretched from east to west: 1.09 times at 23° and 1.47 times at 47°. The symbols keep their angles, so they do not agree with the map: at 47°, two places aligned at 045 appear at 056. Gauss-Krüger and UTM are not affected.
+- **Solution:** the map has the right proportion at its middle latitude.
+
+### 77. Map: small areas and single stations fall outside
+- **Error:** the margins are rounded to whole minutes (or metres), and the extra space of 20% is rounded too.
+- **Effect:** with one station, or with stations less than about 1 minute apart (1.8 km), the map can have no width, and the symbols fall outside. A map of 1 degree is right.
+- **Solution:** the margins are not rounded, and there is a minimum size.
+
+### 78. Map: planes and lines exchanged after cutting the map
+- **Error:** when stations are left out, coordinates and angles move up in the list, but the type (plane or line) does not. The names of diagrams do not move either.
+- **Effect:** in files with planes and lines, some planes can be drawn as lines, and the opposite. Files with only one type are not affected.
+- **Solution:** the margins only hide the stations; the data do not change.
+
+### 79. Map: PNG and pasted pictures do not fit the margins
+- **Error:** a PNG picture is stretched to a square of 660 × 660, and not to the size of the map. A pasted picture is not stretched at all. The other formats are right. The older copy of the code does not open PNG files.
+- **Effect:** unless the map is square, the symbols are out of place on the picture.
+- **Solution:** pictures of all formats fit the margins given.
+
+### 80. Map: margins in metres never move inwards
+- **Error:** the choice between inwards and outwards is used only with latitude and longitude.
+- **Effect:** in Gauss-Krüger and UTM, moving a margin inwards makes the map larger.
+- **Solution:** the margins are given directly.
+
+### 81. Clicks on a map: wrong scale if the picture comes from a file
+- **Error:** the picture is drawn in a space of 760 × 526, but the coordinates are calculated for 660 × 660. The older copy of the code does not have the numbers 760 and 526 in this place.
+- **Effect:** at the lower right corner of a picture of 4 × 3 minutes, the distances from the upper left corner are 15% too long. With a square picture, they are 20% too short.
+- **Solution:** clicks are planned for Sprint 8B, and will use the real size of the picture.
+
+### 82. Clicks on a map: pasted pictures are out of place
+- **Error:** a pasted picture is centred, but the calculation assumes that it starts in the upper left corner.
+- **Effect:** wrong coordinates unless the picture is square. If the picture is cut on the screen, it moves to the corner and this error does not happen.
+- **Solution:** the same as for error 81.
+
+### 83. Clicks on the back side of a map: wrong mirror
+- **Error:** the click is mirrored with the width in minutes or metres, and not in pixels. The older copy of the code does the same.
+- **Effect:** wrong longitudes in the option "back side".
+- **Solution:** to be decided in Sprint 8B; a picture can also be mirrored before it is used.
+
+### 84. Excel: wrong seconds in coordinates
+- **Error:** the decimals are taken from the wrong place: the digit after the point is replaced by the digit before it.
+- **Effect:** 12.5" is read as 12.2", an error of up to 0.9" (28 m). Seconds without decimals, or with two of them, cause an error message.
+- **Solution:** the seconds are read as they were written.
+
+### 85. Map from Excel: gon and Brunton are ignored
+- **Error:** the screen lets the user choose gon and the Brunton compass, but the angles from Excel are never converted.
+- **Effect:** wrong directions and dips, without a warning.
+- **Solution:** the same conversions are used for every kind of input.
+
+### 86. Rose diagram from a picture: north that points down
+- **Error:** the picture is turned with the arctangent of two differences, which does not tell which end is the north.
+- **Effect:** if the north of the picture points down, it stays upside down, and the directions with a sense are off by 180°. If the north is horizontal, there is a division by zero.
+- **Solution:** planned for Sprint 8B, with the angle calculated in the right quadrant.
+
+### 87. Clicks on photos: division by zero
+- **Error:** the angle between two clicks is calculated with a division, without a test for zero.
+- **Effect:** error message if the long axis in the Fry diagram or the line between the inflection points is vertical, or if the line between the hinges is horizontal.
+- **Solution:** planned for Sprint 8B, with a function that accepts every angle.
+
 ## Changed procedures
 
 What pyfabric does differently, and why, is in [this list](changed_procedures.en-US.md). The checks planned for the original program are in [another one](windows_checks.en-US.md).
@@ -517,4 +598,4 @@ The code is right in these cases:
 
 ## Tests
 
-The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_ellipsoid_shear.py`](../tests/test_ellipsoid_shear.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py), [`tests/test_talbot.py`](../tests/test_talbot.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except number 36, which was checked separately.
+The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_ellipsoid_shear.py`](../tests/test_ellipsoid_shear.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py), [`tests/test_maps.py`](../tests/test_maps.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py), [`tests/test_talbot.py`](../tests/test_talbot.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except number 36, which was checked separately.

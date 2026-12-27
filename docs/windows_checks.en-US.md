@@ -4,7 +4,7 @@
 
 List of what is worth testing in `Fabric8.exe`, on Windows, at the end of the project. Nothing here has been run in the original program yet. The "expected" values come from routines transcribed to Python, or from reading the code.
 
-Errors 13, 17, 19, 22, 27, 35, 42, 45, 57, 59, 60, 67, 70 and 71 already appear in pictures of the original program, in its manuals. If time is short, leave them for last. Error 51 depends on the version: an older one did not have it.
+Errors 13, 17, 19, 22, 27, 35, 42, 45, 57, 59, 60, 67, 70, 71 and 75 already appear in pictures of the original program, in its manuals. If time is short, leave them for last. Errors 19, 51, 60, 67, 68 and 70 depend on the version: an older one did not have them.
 
 **Before starting**
 
@@ -61,6 +61,11 @@ Errors 13, 17, 19, 22, 27, 35, 42, 45, 57, 59, 60, 67, 70 and 71 already appear 
 | Medium | Hsü: grid | Axes 140/120/80 | Point at 0.54 between the lines of ν | 0.45 | 61 |
 | Medium | Talbot: names of the axes | Stretched veins 000/00, 040/00, 320/00, 000/10 and 180/10. Choose "Extension" | Y at 000/90 and Z at 090/00 | Y at 090/00 and Z at 000/90 | 70 |
 | Medium | Mohr for strain: vertical scale | e1 0.2, e2 −0.3, angle −23 | −0.48 at the edge of the circle, as in the manual | −0.67 | 71 |
+| Medium | Map: proportion | Geographic coordinates, sector NE. Planes 000/10 at 47°00.000' 007°00.000', and 000/20 at 47°30.000' 007°44.196' | The line between the two symbols is at about 056 | 045, the direction on the ground | 76 |
+| Medium | Map: single station | Geographic coordinates, sector NE, plane 120/30 at 50°35.234' 007°40.534' | The symbol is not on the map | The symbol in the middle | 77 |
+| Medium | Map: cut an area | Type a plane, a line and a plane, from west to east, and cut the map without the first one | The line is drawn as a plane, and the plane as a line | No change of type | 78 |
+| Medium | Clicks on a map | Open a square picture from a file, with margins of 4 × 4 minutes, and click on its lower right corner | About 3.2 minutes from the upper left corner | 4 minutes | 81 |
+| Medium | Map from Excel: seconds | Coordinates as dd°mm'ss.s'', with 12.5 seconds | 12.2 seconds (0.203 minutes) | 12.5 (0.208 minutes) | 84 |
 | Low | File of pairs | Open a file of faults where a plane has a dip of 88 | 85 | 88 | 2 |
 | Low | Plane dipping east | Convert the file with 090/30 to strike and back | 270/30 | 090/30 | 4 |
 | Low | Click on the edge | Click on the outer circle, in Lambert | Plunge 90 | 0 | 5 |
@@ -83,6 +88,14 @@ Errors 13, 17, 19, 22, 27, 35, 42, 45, 57, 59, 60, 67, 70 and 71 already appear 
 | Low | Talbot: azimuth 0 | Type a stretched vein 000/20 | Plotted as shortening | Extension | 72 |
 | Low | Talbot: gon and Brunton | In gon, type the stretched vein 100/50 | Plotted at 100/45 | 090/45 | 73 |
 | Low | Mohr for strain: angle 0 | e1 0.2, e2 −0.3, angle 0 | Error message | Elongation of 20%, no shear | 74 |
+| Low | Theoretical striations: sign | σ1 080/35, σ3 180/10, R 0.5, and click on the plane 159/78 | 238/44 in the list, −44 in the saved file | Normal fault | 75 |
+| Low | Map: PNG and pasted pictures | A map that is not square, with a PNG picture and then with a pasted one | The picture does not fit the map | It fits | 79 |
+| Low | Map: margins in UTM | Move one margin inwards | The map becomes larger | Smaller | 80 |
+| Low | Clicks on a pasted map | Paste a picture wider than high, do not cut it, and click on its corners | The latitudes are not those of the margins | The margins | 82 |
+| Low | Clicks on the back side | Choose "back side" and click on two points with known longitudes | Wrong longitudes | The known ones | 83 |
+| Low | Map from Excel: gon | Choose gon, with a plane 100/50 in the sheet | 100/50 | 090/45 | 85 |
+| Low | Rose from a picture: north | A picture turned by 180°, with clicks on the south and north ends | It stays upside down | It is turned | 86 |
+| Low | Fry: vertical ellipse | Click on the two ends of the long axis with the same x | Error message | Accepted | 87 |
 | Do not test | Point skipped in the count | The effect is rare and negligible in the plot | – | – | 20 |
 
 ## What should be the same

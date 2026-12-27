@@ -76,3 +76,13 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Talbot: cone on the net | Ellipse on the plane of the plot, turned to its place | The calculated cone | It shows exactly the limit used for the ratios | – |
 | Talbot: input | Negative azimuths for shortening | A column with the type of strain; the same conversions as for other lines | Some azimuths were read with the wrong type or unit | 72, 73 |
 | Mohr diagram for strain | Scale from the shear of the chosen line; λ rounded to two decimal places | Scale from the circle; no rounding | The scale was wrong, and 0° caused an error | 71, 74 |
+| Theoretical striations: sense | Sign of the plunge, lost in the list | Written as normal or reverse | Normal faults looked reverse | 75 |
+| Map: proportion | Minutes of latitude and longitude with the same length | Right proportion at the middle latitude | The directions on the map did not agree with the symbols | 76 |
+| Map: margins | Rounded to whole minutes or metres; can be moved in steps | Not rounded; can be given as coordinates. The extra space is still 20% on each side | Small areas fell outside the map | 77, 80 |
+| Map: cutting an area | Stations outside are deleted from the data | They are only hidden | The types were exchanged | 78 |
+| Map: background picture | Depends on the format | Always fits the margins given | Some pictures were out of place | 79 |
+| Map: arrow of a line | The tip is at the station | The tail is at the station; `station="tip"` gives the arrow of Fabric8 | A choice: the arrow starts where the line was measured. The rule of the American standard (FGDC) for a line alone could not be read | – |
+| Map: side of the coordinates | One sector (NE, NW, SE or SW) for all the data | Each coordinate can have its own letter or sign; `sector` is for those without one | Areas across the Equator or Greenwich are possible | – |
+| Map: coordinates from tables | Degrees with minutes or seconds; whole metres | Also decimal degrees, and metres with decimals | Common in GPS files | 84, 85 |
+| Map: diagrams | GIF files with a radius in mm | A stereonet or rose diagram drawn directly on the map, with a diameter in mm | No need to save a picture first | – |
+| Clicks on maps and photos | On the screen | Planned for Sprint 8B | There is no interface yet | 81, 82, 83, 86, 87 |

@@ -29,6 +29,7 @@ from .geometry import (
     rotate,
     symmetry_plane,
 )
+from .maps import Stations, StructuralMap
 from .mohr import MohrDiagram, StrainMohrDiagram, strain_along_line, stress_on_plane
 from .notation import parse_line, parse_plane, to_compass
 from .orientation import Line, Plane
@@ -53,6 +54,7 @@ from .tables import (
     read_planes,
     read_profile,
     read_small_circles,
+    read_stations,
     read_veins,
     write_data,
 )
@@ -72,7 +74,9 @@ __all__ = [
     "RoseDiagram",
     "SignificanceDiagram",
     "Stereonet",
+    "Stations",
     "StrainMohrDiagram",
+    "StructuralMap",
     "ThicknessDiagram",
     "VollmerDiagram",
     "WellmanDiagram",
@@ -111,6 +115,7 @@ __all__ = [
     "read_planes",
     "read_profile",
     "read_small_circles",
+    "read_stations",
     "read_veins",
     "resolved_stress",
     "rf_phi",

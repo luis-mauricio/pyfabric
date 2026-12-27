@@ -29,8 +29,12 @@ def axial_angle(a, b):
 @pytest.mark.parametrize("name", ANSWERS)
 def test_files_match_generator(name):
     header, values = generate()[name]
-    table = pd.read_csv(DATA / f"{name}.csv")
+    is_text = values.dtype.kind == "U"
+    table = pd.read_csv(DATA / f"{name}.csv", dtype=str if is_text else None)
     assert ",".join(table.columns) == header
+    if is_text:
+        assert table.to_numpy().tolist() == values.tolist()
+        return
     np.testing.assert_allclose(table.to_numpy(), values, atol=0.0501)
 
 
@@ -149,3 +153,12 @@ def test_veins():
     assert (result.xy, result.yz) == pytest.approx((a["xy"], a["yz"]), abs=0.1)
     assert angle_between(result.axes[0], Line(*a["x"])) < 8
     assert angle_between(result.axes[1], Line(*a["y"])) < 8
+
+
+def test_stations():
+    t, a = pd.read_csv(DATA / "stations.csv"), ANSWERS["stations"]
+    planes, lines = t[t.type == "plane"], t[t.type == "line"]
+    poles = vectors(planes.azimuth + 180, 90 - planes.inclination)
+    assert axial_angle(eigenvectors(poles)[0], to_vector(*a["axis"])) < 5
+    measured = vectors(lines.azimuth, lines.inclination)
+    assert axial_angle(eigenvectors(measured)[-1], to_vector(*a["axis"])) < 5

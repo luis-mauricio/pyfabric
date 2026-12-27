@@ -64,7 +64,8 @@ Depois da Sprint 5, o código das Sprints 1 a 5 foi relido para completar esses 
 | **7A** | Strain a partir de objetos: Rf/φ, Fry e Panozzo | Concluída |
 | **7B** | Strain: Wellman, Flinn/Hsü e cisalhamento simples | Concluída |
 | **7C** | Strain: Talbot e Mohr de deformação | Concluída |
-| **8** | Mapa estrutural, reconstrução de dados a partir de imagem e imagem no fundo do estereograma | Planejada |
+| **8A** | Mapa estrutural, com símbolos, estereogramas e imagem de fundo | Concluída |
+| **8B** | Imagens: reconstrução de dados, roseta, cliques em mapas e fotos e imagem no fundo do estereograma | Planejada |
 | **9** | Validação final, documentação e exemplos | Planejada |
 | **10** | Interface gráfica, com clique no estereograma para ver a medida e traçar o círculo máximo | Planejada |
 
@@ -328,7 +329,7 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 
 **Validação:** os pontos de Wellman ficam na elipse de deformação conhecida. Os alongamentos coincidem com os de uma imagem do manual do Fabric8. Os erros 59 e 60 aparecem em imagens do programa original, nos manuais.
 
-**Imagens dos manuais:** depois da Sprint 7B, as imagens de todos os manuais `.doc` foram examinadas.
+**Imagens dos manuais:** depois da Sprint 7B, foram examinadas as imagens dos manuais `.doc` da pasta principal. As 276 imagens próprias dos manuais da pasta `Kopie`, de uma versão mais antiga, só foram examinadas antes da Sprint 8A.
 
 - **Erros confirmados até a Sprint 7B:** 13, 17, 19, 22, 27, 35, 42, 45 e 57, além do 59 e do 60.
 - **Erro 51:** só existe na versão mais nova do código. A tela do manual e uma cópia antiga do código estão certas.
@@ -354,6 +355,29 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 **Validação:** o método de Talbot recupera deformações conhecidas e coincide com a tela de uma versão mais antiga do Fabric8. A versão atual dá razões erradas (erros 67 e 68). Os erros 67, 70 e 71 aparecem em imagens do programa original.
 
 **Pendente:** conferir as fórmulas em Talbot (1970).
+
+### Sprint 8A: Mapa estrutural
+
+**Decisões**
+
+- **Proporção:** com latitude e longitude, o mapa é corrigido pelo cosseno da latitude média. As coordenadas não mudam.
+- **Seta da lineação:** o início fica na estação. A opção `station="tip"` põe a ponta na estação, como no Fabric8. A regra do padrão americano (FGDC) para uma lineação isolada não pôde ser lida: o site recusou o acesso.
+- **Coordenadas:** graus decimais, graus e minutos, graus, minutos e segundos, ou metros (UTM, Gauss-Krüger e outros). Não há conversão entre sistemas, como no Fabric8. Um número ambíguo, como `345.120` em metros, exige a opção `decimal`.
+- **Letra O:** não é aceita em longitudes, porque significa oeste em português e leste em alemão.
+- **Cliques na imagem de um mapa:** Sprint 8B, com os outros cliques.
+
+**Tarefas**
+
+- [x] **8A.0** Ler as telas, as rotinas e os manuais do Fabric8, comparar com outras fontes e apresentar o resumo
+- [x] **8A.1** Leitura de coordenadas
+- [x] **8A.2** Mapa com planos, linhas, números, estereogramas e imagem de fundo
+- [x] **8A.3** Dados sintéticos e notebook de exemplo
+- [x] **8A.4** Relatar os erros do Fabric8 e as soluções (nº 75 a 87)
+- [x] **8A.5** Comparar o pyfabric com as telas dos manuais da pasta `Kopie`
+
+**Arquivo esquecido:** `Unit81.Pas`, que desenha o mapa, não estava na lista de cobertura, porque a busca ignorou a extensão com maiúscula. Foi lido e incluído. A comparação da lista com a pasta, sem distinguir maiúsculas, mostrou só mais um, `TARGA.PAS`, uma biblioteca para abrir imagens.
+
+**Validação:** os símbolos têm a mesma forma dos do Fabric8, e duas estações alinhadas em 045 no terreno aparecem em 045 no mapa. Os valores das telas da pasta `Kopie` coincidem com os do pyfabric na estatística, na rotação, nas interseções e nas estrias teóricas.
 
 ## 4. Comparação com o Fabric8: Sprints 0 a 2
 
@@ -435,3 +459,4 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 - Distribuições de Watson ou de Bingham para planos e linhas dispersos.
 - Ajuste automático da elipse na área vazia do diagrama de Fry.
 - Ajuste automático da elipse aos pontos do diagrama de Wellman.
+- Símbolos próprios para planos horizontais e verticais no mapa.

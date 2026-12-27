@@ -76,3 +76,13 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Talbot: cone na rede | Elipse no plano do gráfico, girada até o lugar | O próprio cone calculado | Mostra exatamente o limite usado nas razões | – |
 | Talbot: entrada | Azimutes negativos para encurtamento | Uma coluna com o tipo de deformação; as mesmas conversões das outras linhas | Alguns azimutes eram lidos com o tipo ou a unidade errada | 72, 73 |
 | Mohr de deformação | Escala a partir do cisalhamento da linha escolhida; λ arredondado para duas casas | Escala a partir do círculo; sem arredondar | A escala estava errada, e 0° causava erro | 71, 74 |
+| Estrias teóricas: sentido | Sinal do caimento, perdido na lista | Escrito como normal ou inversa | Falhas normais pareciam inversas | 75 |
+| Mapa: proporção | Minutos de latitude e de longitude com o mesmo comprimento | Proporção certa na latitude média | As direções no mapa não combinavam com os símbolos | 76 |
+| Mapa: margens | Arredondadas para minutos ou metros inteiros; podem ser movidas em passos | Sem arredondar; podem ser informadas como coordenadas. A folga continua sendo de 20% de cada lado | Áreas pequenas ficavam fora do mapa | 77, 80 |
+| Mapa: recortar uma área | As estações de fora são apagadas dos dados | São apenas escondidas | Os tipos eram trocados | 78 |
+| Mapa: imagem de fundo | Depende do formato | Sempre se ajusta às margens informadas | Algumas imagens ficavam fora do lugar | 79 |
+| Mapa: seta de uma linha | A ponta fica na estação | O início fica na estação; `station="tip"` dá a seta do Fabric8 | Uma escolha: a seta parte de onde a linha foi medida. Não foi possível ler a regra do padrão americano (FGDC) para uma linha isolada | – |
+| Mapa: lado das coordenadas | Um setor (NE, NW, SE ou SW) para todos os dados | Cada coordenada pode ter sua letra ou sinal; `sector` vale para as que não têm | Permite áreas que cruzam o Equador ou Greenwich | – |
+| Mapa: coordenadas de tabelas | Graus com minutos ou segundos; metros inteiros | Também graus decimais e metros com decimais | Comuns em arquivos de GPS | 84, 85 |
+| Mapa: diagramas | Arquivos GIF, com o raio em mm | Estereograma ou roseta desenhados direto no mapa, com o diâmetro em mm | Não é preciso salvar uma imagem antes | – |
+| Cliques em mapas e fotos | Na tela | Previstos para a Sprint 8B | Ainda não há interface | 81, 82, 83, 86, 87 |

@@ -20,6 +20,7 @@
 | `markers.csv` | Directions of two lines in 12 fossils, perpendicular before the strain (error of 1°) | The same strain |
 | `ellipsoids.csv` | Axes of 15 strained pebbles | X/Y = 1.5 and Y/Z = 2, with a spread of 8% |
 | `veins.csv` | 120 veins in any direction (error of 2°). `strain` is 1 for stretched veins (22) and 0 for shortened ones (98) | X 060/20, Y 150/00, X/Y = 3 and Y/Z = 1.5, constant volume |
+| `stations.csv` | 24 planes and 8 lines, with latitude and longitude, on a fold in an imaginary area (noise of 4°). In planes, `azimuth` is the dip direction | Axis 040/20 |
 
 Because of the scatter, the mean of the measurements is close to this value, but not identical. The mean plane of `foliation.csv`, for example, is 124/29, in Fabric8 as well as in pyfabric.
 

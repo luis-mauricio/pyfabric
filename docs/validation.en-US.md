@@ -29,6 +29,7 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 | Simple shear and flattening | Exact solution for a circle; shift of each pixel in Fabric8, with and without a growing shear | Same as the solution; differences of up to 1% from Fabric8 |
 | Talbot method | Ten ellipsoids with a known shape and constant volume | The ratios are recovered exactly from the right angles of the cone |
 | Mohr diagram for strain | A right angle strained with a matrix | Same |
+| Structural map | Two places at a known direction on the ground; symbols of Fabric8 | Same direction on the map; same shape of the symbols |
 | Spherical aperture | Angular standard deviation, 81°/√*k* | Almost the same for clustered data; it contains about 65% of the data |
 | Circular aperture | Girdles with a known opening | **Smaller than the real opening** (see below) |
 | Counting | mplstereonet 0.6.3, 1% cell | Same at 3,721 points for each data set |
@@ -45,16 +46,17 @@ The manuals of Fabric8 have pictures of the program with data and results. pyfab
 
 | Method | Data in the pictures | Result |
 |---|---|---|
-| Mean orientation, eigenvalues, cylindricity and apertures | 100 planes | Same, in all the values shown |
-| Rotation | 49 lines, around 3 axes | Same, except for rounding |
-| Intersection of planes | 7 pairs | Same, except for rounding |
+| Mean orientation, eigenvalues, cylindricity and apertures | 100 planes, and 99 planes in an older version | Same, in all the values shown |
+| Rotation | 65 lines, 5 cases | Same, except for rounding |
+| Intersection of planes | 13 pairs | Same, except for rounding |
 | Fourier coefficients of folds | 6 folds | Same |
 | Stress on a plane (Mohr) | 2 cases | Same |
 | Strain of a line (Mohr) | 1 case | Same values; the scale differs because of error 71 |
 | Talbot method | 2 cones | Same as the older version (4.8 and 1.6); the current one differs because of error 67 |
 | Rf/φ: means and symmetry | 37 objects, read from the plot | Same |
 | Theoretical striations in the Hoeppener diagram | About 290 lines, measured on the picture | Same: typical difference of 1.2°, the precision of the measurement |
-| Density contours | 100 planes | Same maximum (19%); the position differs because of error 17 |
+| Theoretical striations | 18 planes | Same: differences of up to 1.9°, because the planes in the picture are rounded. The signs differ because of error 75 |
+| Density contours | 100 and 99 planes | Same maximum (19% and 18%); the position differs because of error 17 |
 | Clusters | 99 planes | Same groups with a density of 3; different with 10 because of error 27 |
 
 The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in the manual `Plot_data.doc`.
@@ -125,6 +127,12 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 - If the cone is almost round, the other two axes are not defined.
 - The method assumes a constant volume, and that the veins follow the rock. Veins stronger than the rock may show less strain, so the result is a minimum. A vein that was first shortened and then stretched should be left out.
 - Talbot (1970) was not read in the original. The formulas come from the help of Fabric8, and were derived again and tested.
+
+**Structural map.**
+- pyfabric does not convert coordinates between systems, as Fabric8 does not. All the data on a map must use the same one, with the same zone and datum.
+- With latitude and longitude, the proportion is right only at the middle latitude. This is enough for local and regional maps, not for continents.
+- In UTM and Gauss-Krüger, north on the map is the north of the grid. Measurements with a compass refer to the magnetic north; correct them first.
+- A background picture must have the north at the top and the same coordinates as the map. A map scanned in UTM does not fit margins in latitude and longitude exactly.
 
 ## Sources
 

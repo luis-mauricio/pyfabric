@@ -40,6 +40,9 @@ ANSWERS = {
     "ellipsoids": {"xy": 1.5, "yz": 2, "noise": 0.08, "n": 15},
     # Stretched and shortened veins. X and Y are perpendicular, and the volume is constant.
     "veins": {"x": (60, 20), "y": (150, 0), "xy": 3, "yz": 1.5, "noise": 2, "n": 120},
+    # Fold with a plunging axis, in an imaginary area. Coordinates and size in minutes.
+    "stations": {"axis": (40, 20), "limbs": 50, "noise": 4, "planes": 24, "lines": 8,
+                 "centre": (-1350, -2580), "size": 2},
 }
 
 
@@ -83,6 +86,12 @@ def fisher(rng, centre, kappa, n):
 def poles_to_planes(poles):
     azimuth, inclination = to_angles(poles)
     return (azimuth + 180) % 360, 90 - inclination
+
+
+def minutes(value, letters):
+    """Text such as 22°30.125'S, from minutes that are negative in the south and west."""
+    size = round(abs(value), 3)
+    return f"{int(size // 60):02d}°{size % 60:06.3f}'{letters[int(value < 0)]}"
 
 
 def generate():
@@ -222,11 +231,35 @@ def generate():
     measured = lines + rng.normal(0, np.radians(a["noise"]), lines.shape)
     measured /= np.linalg.norm(measured, axis=1)[:, None]
     data["veins"] = ("trend,plunge,strain", np.column_stack([*to_angles(measured), extended]))
+
+    # The dip direction turns across the area, from one limb of the fold to the other.
+    a = ANSWERS["stations"]
+    axis = to_vector(*a["axis"])
+    side = np.array([-axis[1], axis[0], 0]) / np.hypot(axis[0], axis[1])
+    top = np.cross(axis, side)
+    east, north = rng.uniform(-a["size"], a["size"], (2, a["planes"] + a["lines"]))
+    across = (north * side[0] + east * side[1]) / a["size"]
+    turn = np.radians(a["limbs"]) * across[: a["planes"]]
+    poles = np.cos(turn)[:, None] * top + np.sin(turn)[:, None] * side
+    poles += rng.normal(0, np.radians(a["noise"]), poles.shape)
+    poles /= np.linalg.norm(poles, axis=1)[:, None]
+    poles[poles[:, 2] < 0] *= -1
+    trend, plunge = to_angles(poles)
+    lines = axis + rng.normal(0, np.radians(a["noise"]), (a["lines"], 3))
+    lines /= np.linalg.norm(lines, axis=1)[:, None]
+    azimuth, inclination = (np.concatenate(both) for both in zip(
+        ((trend + 180) % 360, 90 - plunge), to_angles(lines)))
+    types = ["plane"] * a["planes"] + ["line"] * a["lines"]
+    latitude, longitude = a["centre"]
+    data["stations"] = ("latitude,longitude,type,azimuth,inclination", np.array([
+        (minutes(latitude + y, "NS"), minutes(longitude + x, "EW"), kind, f"{az:.0f}", f"{dip:.0f}")
+        for x, y, kind, az, dip in zip(east, north, types, azimuth, inclination)]))
     return data
 
 
 if __name__ == "__main__":
     for name, (header, values) in generate().items():
         path = FOLDER / f"{name}.csv"
-        np.savetxt(path, values, fmt="%.1f", delimiter=",", header=header, comments="")
+        np.savetxt(path, values, fmt="%s" if values.dtype.kind == "U" else "%.1f", delimiter=",",
+                   header=header, comments="", encoding="utf-8")
         print(f"{path.name}: {len(values)} measurements")

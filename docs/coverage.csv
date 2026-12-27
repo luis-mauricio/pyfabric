@@ -161,12 +161,12 @@ Kalkulat.pas,657,Bott,yes,migrated,5,faults.theoretical_striations,
 Kalkulat.pas,741,Korrdaten,yes,migrated,5,faults.Fault,
 Kalkulat.pas,760,GleichRaster,yes,not used,,,
 Kalkulat.pas,810,WinkelausKoord,yes,not used,,projection.unproject,
-Karte.pas,16,Pfeil,yes,later,8,,structural map
-Karte.pas,68,Streichen,yes,later,8,,structural map
-Karte.pas,130,PlotNummern,yes,later,8,,structural map
-Karte.pas,145,GradMin,yes,later,8,,structural map
-Karte.pas,167,Grenzen,no,later,8,,structural map
-Karte.pas,225,Liste,no,later,8,,structural map
+Karte.pas,16,Pfeil,yes,migrated,8A,maps.StructuralMap.lines,structural map: arrow
+Karte.pas,68,Streichen,yes,migrated,8A,maps.StructuralMap.planes,structural map: strike and dip
+Karte.pas,130,PlotNummern,yes,migrated,8A,maps.StructuralMap.numbers,structural map: numbers
+Karte.pas,145,GradMin,yes,other method,8A,notation.format_coordinate,structural map: degrees and minutes
+Karte.pas,167,Grenzen,yes,migrated,8A,maps.StructuralMap,structural map: margins
+Karte.pas,225,Liste,yes,no calculation,8,,structural map: list of steps for the margins
 Kollekt.pas,,(whole file),no,no calculation,,,library or screen without geology
 LibTiffDelphi.pas,,(whole file),no,no calculation,,,library or screen without geology
 Liesconf.pas,,(whole file),no,no calculation,,,settings
@@ -478,13 +478,21 @@ Unit78.pas,,(other routines),no,no calculation,8,,"rose diagram from an image: m
 Unit79.pas,,(other routines),no,no calculation,8,,"map: options: menus, files, colours"
 Unit8.pas,424,CheckBoxRotOKClick,yes,migrated,1,geometry; tables,rotation: files
 Unit8.pas,,(other routines),no,no calculation,,,"rotation: files: menus, files, colours"
-Unit80.pas,769,MaskEditFalKeyPress,no,later,8,,map: typed data
-Unit80.pas,881,MaskEditBFallenKeyPress,partly,later,8,,map: typed data
+Unit80.pas,769,MaskEditFalKeyPress,yes,migrated,8A,tables.read_stations,map: typed data
+Unit80.pas,881,MaskEditBFallenKeyPress,yes,migrated,8A,tables.read_stations,map: typed data
 Unit80.pas,,(other routines),no,no calculation,8,,"map: typed data: menus, files, colours"
+Unit81.Pas,642,ButtonStartClick,yes,migrated,8A,maps.StructuralMap,map: diagram
+Unit81.Pas,1336,ImageKarteMouseUp,yes,other method,8A,maps.StructuralMap,map: cut an area; use margins
+Unit81.Pas,1569,MaskEditVorLaengeRMinKeyPress,yes,migrated,8A,maps.StructuralMap,map: margins in degrees
+Unit81.Pas,1821,MaskEditUH3KeyPress,yes,migrated,8A,maps.StructuralMap,map: margins in Gauss-Krüger
+Unit81.Pas,1914,MaskEditNordenUKeyPress,yes,migrated,8A,maps.StructuralMap,map: margins in UTM
+Unit81.Pas,,(other routines),partly,no calculation,8A,,"map: diagram: menus, files, colours"
 Unit82.pas,,(other routines),no,no calculation,8,,"map: files: menus, files, colours"
-Unit83.pas,1441,MaskEditFalKeyPress,no,later,8,,map: diagram
-Unit83.pas,,(other routines),no,no calculation,8,,"map: diagram: menus, files, colours"
-Unit84.pas,413,CheckBoxOKClick,no,later,8,,map: Excel
+Unit83.pas,612,ListBoxImportClick,yes,later,8,,map: clicks on the picture of a map
+Unit83.pas,1310,ImageKarteMouseDown,yes,later,8,,map: clicks on the picture of a map
+Unit83.pas,1441,MaskEditFalKeyPress,yes,later,8,,map: clicks on the picture of a map
+Unit83.pas,,(other routines),no,no calculation,8,,"map: clicks on the picture of a map: menus, files, colours"
+Unit84.pas,413,CheckBoxOKClick,yes,migrated,8A,tables.read_stations,map: Excel
 Unit84.pas,,(other routines),no,no calculation,8,,"map: Excel: menus, files, colours"
 Unit85.pas,848,ButtonStartClick,partly,migrated,2,stereonet,great circles: diagram
 Unit85.pas,2856,Image1MouseDown,partly,later,10,projection.unproject,click on the net
@@ -529,5 +537,6 @@ hh_funcs.pas,,(whole file),no,no calculation,,,library or screen without geology
 pngimage.pas,,(whole file),no,no calculation,,,library or screen without geology
 pnglang.pas,,(whole file),no,no calculation,,,library or screen without geology
 serial.pas,,(whole file),no,no calculation,,,library or screen without geology
+TARGA.PAS,,(whole file),no,no calculation,,,library or screen without geology
 texte.pas,,(whole file),no,no calculation,,,texts
 zlibpas.pas,,(whole file),no,no calculation,,,library or screen without geology

@@ -23,6 +23,7 @@ from pyfabric import (
     strain_along_line,
     stress_on_plane,
     talbot,
+    theoretical_striations,
 )
 from pyfabric.density import count_maximum
 
@@ -46,6 +47,21 @@ GRANE = pairs("""
 """)
 
 
+# Kopie folder, Daten_plotten.doc: the file DEMO.PLA, by columns.
+DEMO = pairs("""
+186/20 190/15 240/10 240/20 264/22 276/36 280/35 284/40 288/45 288/48
+290/43 290/55 290/50 290/51 292/45 292/56 292/54 293/58 293/50 294/60
+294/48 295/60 296/75 296/55 296/70 297/36 298/55 298/56 298/70 298/69
+298/68 300/85 300/55 300/65 300/70 300/80 300/75 300/65 302/70 305/75
+306/75 310/50 310/51 310/80 310/75 311/59 314/64 314/65 310/52 315/80
+315/75 320/42 320/43 324/39 324/22 326/51 326/62 327/40 324/23 327/42
+327/39 329/61 333/45 336/29 328/39 328/20 338/39 341/75 341/47 341/75
+341/47 342/34 342/25 342/37 344/33 344/30 349/25 349/24 352/24 352/23
+352/27 150/20 150/21 150/30 150/25 160/27 160/30 160/25 165/24 170/20
+173/20 174/20 175/20 175/30 175/25 176/19 180/20 180/28 180/20
+""")
+
+
 def test_statistics():
     """Fabric_statistics.doc."""
     planes = Plane(*zip(*GRANE))
@@ -66,6 +82,54 @@ def test_statistics():
     assert "62% (girdle)" in lines[3] and "87°" in lines[4]
 
 
+def test_statistics_of_the_older_version():
+    """Kopie folder, Fabric_statistics.doc and Isolinien.doc: DEMO.PLA, with 99 planes."""
+    assert len(DEMO) == 99
+    planes = Plane(*zip(*DEMO))
+    mean, axes = mean_orientation(planes), principal_axes(planes)
+    assert str(mean).splitlines()[1:] == [
+        "Preferred orientation: 66.3%",
+        "Concentration parameter: 5.9",
+        "Cone of confidence (99%): 8.0°",
+        "Spherical aperture: 35.5°",
+    ]
+    assert (round(float(mean.mean.dip_direction)), round(float(mean.mean.dip))) == (304, 36)
+    lines = str(axes).splitlines()
+    for line, value in zip(lines, ("0.049", "0.234", "0.717")):
+        assert value in line
+    for line, expected in zip(lines, ((224, 7), (320, 40), (126, 49))):
+        trend, plunge = line.split(": ")[1].split(" ")[0].split("/")
+        assert (round(float(trend)), round(float(plunge))) == expected
+    assert "61% (girdle)" in lines[3] and "86°" in lines[4]
+    poles = [((a + 180) % 360, 90 - d) for a, d in DEMO]
+    count, trend, plunge = fabric8.isol(poles, 1)
+    assert (count, (trend + 180) % 360, 90 - plunge) == (18, 171, 21)
+    assert round(count_maximum(planes, 1)[0]) == 18
+
+
+STRIATIONS = [
+    # Kopie folder, Reconstruction.doc and Rekonstruktion.doc: planes, striations in the list
+    ("159/78 176/72 196/75 212/86 135/76 152/59 175/52 202/53 222/68",
+     "238/44 130/65 120/42 125/34 225/-2 197/49 139/45 137/29 144/29"),
+    ("160/78 176/74 193/74 207/82 139/78 154/64 174/55 196/58 214/67",
+     "236/48 128/67 119/44 123/35 228/-5 206/52 141/50 132/37 138/31"),
+]
+
+
+@pytest.mark.parametrize("planes, shown", STRIATIONS)
+def test_theoretical_striations(planes, shown):
+    """The list loses the minus sign of plunges with two digits. Error 75."""
+    shown = pairs(shown)
+    ours = theoretical_striations(Plane(*zip(*pairs(planes))), Line(80, 35), Line(180, 10), 0.5)
+    lines = Line([trend for trend, _ in shown], [abs(plunge) for _, plunge in shown])
+    assert np.max(angle_between(ours.striation, lines)) < 2  # the planes are rounded
+    assert (ours.sense == -1).all()  # normal faults
+    for plane, (_, plunge) in zip(pairs(planes), shown):
+        theirs = fabric8.bott(plane, (80, 35), (180, 10), 0.5)[1]
+        assert theirs < 0 and abs(abs(theirs) - abs(plunge)) <= 3
+        assert int(fabric8.listed_plunge(theirs)) == (theirs if theirs > -10 else -theirs)
+
+
 def test_position_of_the_maximum():
     """Isolinien.doc: 19.0% at 171/21. Error 17."""
     poles = [((a + 180) % 360, 90 - d) for a, d in GRANE]
@@ -77,8 +141,8 @@ def test_position_of_the_maximum():
 
 
 def test_clusters():
-    """Clodat-E.doc: DEMO.PLA has 99 data. Without 186/20, GRANE gives the same groups."""
-    data = [plane for plane in GRANE if plane != (186, 20)]
+    """Clodat-E.doc: DEMO.PLA has 99 data."""
+    data = DEMO
     assert len(data) == 99
     planes = Plane(*zip(*data))
     result = find_clusters(planes, 3)
@@ -88,8 +152,8 @@ def test_clusters():
     clusters, groups, pools = fabric8.clodat(data, True, 10.0)
     assert sum(map(len, clusters)) == 79 and [g["n"] for g in groups][:2] == [20, 21]
     assert [p["groups"] for p in pools] == [(4, 5)]
-    assert sum(map(len, fabric8.clodat(data, True, 10.0, rounded=False)[0])) == 76
-    assert sum(g.n for g in find_clusters(planes, 10).groups) == 76
+    assert sum(map(len, fabric8.clodat(data, True, 10.0, rounded=False)[0])) == 77
+    assert sum(g.n for g in find_clusters(planes, 10).groups) == 77
 
 
 ROTATIONS = [
@@ -106,6 +170,12 @@ ROTATIONS = [
                     "335/52 15/30 345/75 352/70 343/69 352/2 346/72",
      "224/10 083/65 095/64 085/66 115/63 118/26 113/70 210/49 072/04 350/14 "
      "015/36 044/10 031/56 032/51 027/51 200/16 030/53"),
+    # The same manuals in the Kopie folder
+    ((120, 30), 45, "010/68 070/56 082/43 095/50 102/65 107/60 112/50 120/40 126/85 140/75 "
+                    "177/58 237/72 252/33 265/22 270/25",
+     "038/29 071/25 086/19 088/30 077/43 084/42 097/39 111/37 050/53 066/57 "
+     "095/76 016/63 308/47 308/31 315/31"),
+    ((120, 40), 35, "034/56", "051/30"),
 ]
 
 
@@ -116,10 +186,14 @@ def test_rotations(axis, angle, before, after):
 
 
 def test_intersections():
-    """Calculations.doc and Berechnungen.doc."""
-    first = Plane(*zip(*pairs("023/12 045/45 123/44 025/67 035/55 035/55 045/45")))
-    second = Plane(*zip(*pairs("234/45 056/56 156/77 076/77 123/75 285/75 124/66")))
-    shown = Line(*zip(*pairs("319/05 347/28 074/33 019/67 054/53 357/49 060/44")))
+    """Calculations.doc and Berechnungen.doc, in both folders."""
+    first = Plane(*zip(*pairs(
+        "023/12 045/45 123/44 025/67 035/55 035/55 045/45 23/45 32/55 302/44 213/34 123/45 345/67")))
+    second = Plane(*zip(*pairs(
+        "234/45 056/56 156/77 076/77 123/75 285/75 124/66 "
+        "67/56 70/62 315/56 246/23 234/56 67/76")))
+    shown = Line(*zip(*pairs(
+        "319/05 347/28 074/33 019/67 054/53 357/49 060/44 19/45 29/55 247/29 267/22 171/34 9/65")))
     assert np.max(angle_between(intersection(first, second), shown)) < 0.75  # rounding
 
 

@@ -4,7 +4,7 @@
 
 Open Python code for structural geology data analysis, based on the methods of Fabric8.
 
-> **Work in progress.** Available now: reading and saving data, angles, intersections, rotations, stereonets, statistics, rose diagrams, density contours, fabric shape diagrams, significance test, clusters, fault analysis, fold analysis and strain (Rf/φ, Fry, projection, Wellman and Talbot methods, Flinn, Hsü and Mohr diagrams, shear box). See the [plan](PRD.md) (in Portuguese).
+> **Work in progress.** Available now: reading and saving data, angles, intersections, rotations, stereonets, statistics, rose diagrams, density contours, fabric shape diagrams, significance test, clusters, fault analysis, fold analysis, structural maps and strain (Rf/φ, Fry, projection, Wellman and Talbot methods, Flinn, Hsü and Mohr diagrams, shear box). See the [plan](PRD.md) (in Portuguese).
 
 ## Getting started
 
@@ -139,6 +139,19 @@ net = Stereonet()
 net.veins(veins, extended)
 net.strain_cone(strain)
 net.save("talbot.png")
+```
+
+Structural map, with the measurements at the places where they were taken:
+
+```python
+from pyfabric import StructuralMap, read_stations
+
+planes, lines = read_stations("data/stations.csv", "both")
+area = StructuralMap()
+area.planes(planes, label="Foliation")
+area.lines(lines, label="Lineation")
+area.legend()
+area.save("map.png")
 ```
 
 For step-by-step guides, run `jupyter lab` and open the notebooks in `examples/` that end in `en-US`.

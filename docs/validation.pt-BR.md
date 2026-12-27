@@ -29,6 +29,7 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 | Cisalhamento simples e achatamento | Solução exata para um círculo; deslocamento de cada pixel no Fabric8, com e sem cisalhamento crescente | Iguais à solução; diferenças de até 1% em relação ao Fabric8 |
 | Método de Talbot | Dez elipsoides com forma conhecida e volume constante | As razões são recuperadas exatamente a partir dos ângulos certos do cone |
 | Diagrama de Mohr para deformação | Um ângulo reto deformado com uma matriz | Igual |
+| Mapa estrutural | Dois lugares em uma direção conhecida no terreno; símbolos do Fabric8 | Mesma direção no mapa; mesma forma dos símbolos |
 | Abertura esférica | Desvio-padrão angular, 81°/√*k* | Quase igual em dados concentrados; contém cerca de 65% das medidas |
 | Abertura circular | Guirlandas com abertura conhecida | **Menor que a abertura real** (ver abaixo) |
 | Contagem por calota | mplstereonet 0.6.3, calota de 1% | Coincide em 3.721 pontos por conjunto |
@@ -45,16 +46,17 @@ Os manuais do Fabric8 têm imagens do programa com dados e resultados. O pyfabri
 
 | Método | Dados nas imagens | Resultado |
 |---|---|---|
-| Orientação média, autovalores, cilindricidade e aberturas | 100 planos | Coincide, em todos os valores mostrados |
-| Rotação | 49 linhas, em torno de 3 eixos | Coincide, exceto por arredondamento |
-| Interseção de planos | 7 pares | Coincide, exceto por arredondamento |
+| Orientação média, autovalores, cilindricidade e aberturas | 100 planos, e 99 planos em uma versão mais antiga | Coincide, em todos os valores mostrados |
+| Rotação | 65 linhas, em 5 casos | Coincide, exceto por arredondamento |
+| Interseção de planos | 13 pares | Coincide, exceto por arredondamento |
 | Coeficientes de Fourier de dobras | 6 dobras | Coincide |
 | Tensão em um plano (Mohr) | 2 casos | Coincide |
 | Deformação de uma linha (Mohr) | 1 caso | Mesmos valores; a escala difere por causa do erro 71 |
 | Método de Talbot | 2 cones | Coincide com a versão mais antiga (4,8 e 1,6); a atual difere por causa do erro 67 |
 | Rf/φ: médias e simetria | 37 objetos, lidos no gráfico | Coincide |
 | Estrias teóricas no diagrama de Hoeppener | Cerca de 290 traços, medidos na imagem | Coincide: diferença típica de 1,2°, a precisão da medida |
-| Contornos de densidade | 100 planos | Mesmo máximo (19%); a posição difere por causa do erro 17 |
+| Estrias teóricas | 18 planos | Coincide: diferenças de até 1,9°, porque os planos da imagem estão arredondados. Os sinais diferem por causa do erro 75 |
+| Contornos de densidade | 100 e 99 planos | Mesmo máximo (19% e 18%); a posição difere por causa do erro 17 |
 | Agrupamentos | 99 planos | Mesmos grupos com densidade 3; diferentes com 10, por causa do erro 27 |
 
 Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manual `Plot_data.doc`.
@@ -125,6 +127,12 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 - Se o cone for quase redondo, os outros dois eixos não são definidos.
 - O método supõe volume constante e que os veios acompanham a rocha. Veios mais resistentes que a rocha podem mostrar menos deformação, por isso o resultado é um mínimo. Um veio que primeiro encurtou e depois esticou deve ficar de fora.
 - Talbot (1970) não foi lido no original. As fórmulas vêm da ajuda do Fabric8 e foram deduzidas de novo e testadas.
+
+**Mapa estrutural.**
+- O pyfabric não converte coordenadas entre sistemas, como o Fabric8. Todos os dados de um mapa devem usar o mesmo, com o mesmo fuso e datum.
+- Com latitude e longitude, a proporção só é exata na latitude média. Isso basta para mapas locais e regionais, mas não para continentes.
+- Em UTM e Gauss-Krüger, o norte do mapa é o da quadrícula. As medidas de bússola se referem ao norte magnético; corrija antes.
+- Uma imagem de fundo precisa ter o norte para cima e as mesmas coordenadas do mapa. Um mapa digitalizado em UTM não se ajusta exatamente a margens em latitude e longitude.
 
 ## Fontes
 

@@ -73,6 +73,7 @@ class Stereonet:
     equator_color: colour of the equator of the grid, to highlight it.
     degrees: numbers around the stereonet, every 10 degrees: "clockwise",
         "counterclockwise" or None (the default).
+    caption: False leaves out the name of the projection, for small stereonets.
     ax: existing Matplotlib axes, to combine several plots in one figure.
 
     The drawing methods accept Matplotlib options such as color, marker,
@@ -81,7 +82,7 @@ class Stereonet:
 
     def __init__(
         self, projection="equal_area", hemisphere="lower", grid=None, grid_tilt=0,
-        equator_color=None, degrees=None, ax=None,
+        equator_color=None, degrees=None, caption=True, ax=None,
     ):
         _check_projection(projection)
         _check_hemisphere(hemisphere)
@@ -98,9 +99,9 @@ class Stereonet:
         self.ax = plt.subplots(figsize=(6, 6))[1] if ax is None else ax
         self.figure = self.ax.figure
         self._colours = cycle(_COLOURS)
-        self._draw_frame(grid, grid_tilt, equator_color, degrees)
+        self._draw_frame(grid, grid_tilt, equator_color, degrees, caption)
 
-    def _draw_frame(self, grid, grid_tilt, equator_color, degrees):
+    def _draw_frame(self, grid, grid_tilt, equator_color, degrees, caption):
         ax = self.ax
         ax.set_aspect("equal")
         ax.set_axis_off()
@@ -133,11 +134,12 @@ class Stereonet:
                 number = angle if degrees == "clockwise" else 360 - angle
                 ax.text(1.08 * x, 1.08 * y, number, ha="center", va="center", fontsize=7)
         ax.text(0, 1.05, "N", ha="center", va="bottom", fontsize=12)
-        ax.text(
-            0, -1.07 if degrees is None else -1.13,
-            f"{_NAMES[self.projection]}, {self.hemisphere} hemisphere",
-            ha="center", va="top", fontsize=8, color="0.35",
-        )
+        if caption:
+            ax.text(
+                0, -1.07 if degrees is None else -1.13,
+                f"{_NAMES[self.projection]}, {self.hemisphere} hemisphere",
+                ha="center", va="top", fontsize=8, color="0.35",
+            )
 
     def _curve(self, vectors, **style):
         return self.ax.plot(*project_vectors(vectors, self.projection, self.hemisphere), **style)

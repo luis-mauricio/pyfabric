@@ -4,7 +4,7 @@
 
 Código Python aberto para análise de dados de geologia estrutural, a partir dos métodos do Fabric8.
 
-> **Em desenvolvimento.** Já disponível: leitura e gravação de dados, ângulos, interseções, rotações, estereogramas, estatística, rosetas, contornos de densidade, diagramas de forma da trama, teste de significância, agrupamentos, análise de falhas, análise de dobras e strain (métodos Rf/φ, Fry, de projeção, de Wellman e de Talbot, diagramas de Flinn, Hsü e Mohr, caixa de cisalhamento). Veja o [plano](PRD.md).
+> **Em desenvolvimento.** Já disponível: leitura e gravação de dados, ângulos, interseções, rotações, estereogramas, estatística, rosetas, contornos de densidade, diagramas de forma da trama, teste de significância, agrupamentos, análise de falhas, análise de dobras, mapas estruturais e strain (métodos Rf/φ, Fry, de projeção, de Wellman e de Talbot, diagramas de Flinn, Hsü e Mohr, caixa de cisalhamento). Veja o [plano](PRD.md).
 
 ## Como usar
 
@@ -139,6 +139,19 @@ net = Stereonet()
 net.veins(veins, extended)
 net.strain_cone(strain)
 net.save("talbot.png")
+```
+
+Mapa estrutural, com as medidas nos lugares onde foram feitas:
+
+```python
+from pyfabric import StructuralMap, read_stations
+
+planes, lines = read_stations("data/stations.csv", "both")
+area = StructuralMap()
+area.planes(planes, label="Foliação")
+area.lines(lines, label="Lineação")
+area.legend()
+area.save("map.png")
 ```
 
 Para guias passo a passo, execute `jupyter lab` e abra os notebooks de `examples/` que terminam em `pt-BR`.

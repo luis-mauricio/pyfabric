@@ -1,4 +1,4 @@
-"""Read orientations written as text, such as "120/30" or "N30E/30SE"."""
+"""Read orientations and coordinates written as text, such as "120/30" or "22°57.5'S"."""
 
 import re
 
@@ -18,6 +18,97 @@ def parse_number(text):
     if not re.fullmatch(rf"-?{_NUMBER}", text):
         raise ValueError(f"not a number: {text!r}")
     return float(text.replace(",", "."))
+
+
+_DEGREES = re.compile(
+    rf"([+-])?\s*({_NUMBER})\s*(?:°\s*(?:({_NUMBER})\s*(?:'\s*(?:({_NUMBER})\s*(?:'')?)?)?)?)?"
+)
+_LIMITS = {"latitude": ("NS", 90), "longitude": ("EW", 180)}
+
+
+def parse_coordinate(text, axis, sector=None):
+    """Latitude or longitude in decimal degrees, from text or a number. S and W are negative.
+
+    Accepted: "22°57.125'S", "S 22°57.125'", "22°57'07.5\"S", "-22.95208" and "22,95208 S".
+
+    axis: "latitude" or "longitude".
+    sector: "NE", "NW", "SE" or "SW", for coordinates without a letter or a sign.
+        Without it, they are north and east.
+    """
+    if axis not in _LIMITS:
+        raise ValueError(f'axis must be "latitude" or "longitude", got {axis!r}')
+    if sector not in (None, "NE", "NW", "SE", "SW"):
+        raise ValueError(f'sector must be "NE", "NW", "SE", "SW" or None, got {sector!r}')
+    letters, limit = _LIMITS[axis]
+    clean = str(text).strip().upper()
+    for written, mark in (("º", "°"), ("″", "''"), ("”", "''"), ('"', "''")):
+        clean = clean.replace(written, mark)
+    clean = re.sub("[′´’‘`]", "'", clean).replace("−", "-")
+    letter = None
+    if clean and clean[0].isalpha():
+        letter, clean = clean[0], clean[1:].strip()
+    elif clean and clean[-1].isalpha():
+        letter, clean = clean[-1], clean[:-1].strip()
+    if letter is not None and letter not in letters:
+        raise ValueError(f"a {axis} needs the letter {letters[0]} or {letters[1]}: {text!r}")
+    match = _DEGREES.fullmatch(clean)
+    if not match:
+        raise ValueError(f"{axis} not understood: {text!r}")
+    sign, *parts = match.groups()
+    if sign and letter:
+        raise ValueError(f"use a sign or a letter, not both: {text!r}")
+    degrees, minutes, seconds = (parse_number(part or "0") for part in parts)
+    if minutes >= 60 or seconds >= 60:
+        raise ValueError(f"minutes and seconds must be below 60: {text!r}")
+    for larger, smaller in ((parts[0], parts[1]), (parts[1], parts[2])):
+        if smaller and not larger.isdigit():
+            raise ValueError(f"only the last part can have decimals: {text!r}")
+    value = degrees + minutes / 60 + seconds / 3600
+    if value > limit:
+        raise ValueError(f"{axis} must be at most {limit}, got {text!r}")
+    if letter is None and sign is None and sector is not None:
+        letter = sector[0 if axis == "latitude" else 1]
+    return -value if sign == "-" or letter == letters[1] else value
+
+
+def parse_metres(text, decimal=None):
+    """Easting or northing in metres, from text or a number.
+
+    Thousands separators are accepted: "7.465.200,5" and "7,465,200.5" are the same. If
+    there is a point and a comma, the last one is the decimal separator. Text such as
+    "345.120" can be 345 or 345120, so it needs decimal="." or decimal=",".
+    """
+    if decimal not in (None, ".", ","):
+        raise ValueError(f'decimal must be ".", "," or None, got {decimal!r}')
+    if not isinstance(text, str):
+        return float(text)
+    clean = re.sub(r"\s", "", text).removesuffix("m")
+    if decimal is None:
+        points, commas = clean.count("."), clean.count(",")
+        if points and commas:
+            decimal = max(".,", key=clean.rfind)
+        elif points + commas > 1:
+            decimal = "," if points else "."  # the separator that repeats is for thousands
+        elif re.fullmatch(r"-?[1-9]\d{0,2}[.,]\d{3}", clean):
+            raise ValueError(
+                f'{text!r} can have decimals or thousands: use decimal="." or decimal=","'
+            )
+        else:
+            decimal = "," if commas else "."
+    thousands = re.escape("," if decimal == "." else ".")
+    whole = rf"-?(?:\d+|\d{{1,3}}(?:{thousands}\d{{3}})+)"
+    if not re.fullmatch(rf"{whole}(?:{re.escape(decimal)}\d+)?", clean):
+        raise ValueError(f"coordinate not understood: {text!r}")
+    return float(re.sub(thousands, "", clean).replace(",", "."))
+
+
+def format_coordinate(value, axis, decimals=3):
+    """Write a latitude or longitude in degrees and minutes, such as "22°57.125'S"."""
+    letters, _ = _LIMITS[axis]
+    minutes = round(abs(float(value)) * 60, decimals)
+    width = decimals + 3 if decimals else 2
+    letter = letters[1] if value < 0 and minutes else letters[0]
+    return f"{int(minutes // 60):02d}°{minutes % 60:0{width}.{decimals}f}'{letter}"
 
 
 def to_degrees(value, unit):

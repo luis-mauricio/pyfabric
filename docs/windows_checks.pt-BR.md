@@ -4,7 +4,7 @@
 
 Lista do que vale a pena testar no `Fabric8.exe`, no Windows, no final do projeto. Nada aqui foi executado no programa original ainda. Os valores "esperados" vêm de rotinas transcritas em Python ou da leitura do código.
 
-Os erros 13, 17, 19, 22, 27, 35, 42, 45, 57, 59, 60, 67, 70 e 71 já aparecem em imagens do programa original, nos manuais. Se o tempo for curto, eles podem ficar por último. O erro 51 depende da versão: uma mais antiga não o tinha.
+Os erros 13, 17, 19, 22, 27, 35, 42, 45, 57, 59, 60, 67, 70, 71 e 75 já aparecem em imagens do programa original, nos manuais. Se o tempo for curto, eles podem ficar por último. Os erros 19, 51, 60, 67, 68 e 70 dependem da versão: uma mais antiga não os tinha.
 
 **Antes de começar**
 
@@ -61,6 +61,11 @@ Os erros 13, 17, 19, 22, 27, 35, 42, 45, 57, 59, 60, 67, 70 e 71 já aparecem em
 | Média | Hsü: grade | Eixos 140/120/80 | Ponto em 0,54 entre as linhas de ν | 0,45 | 61 |
 | Média | Talbot: nomes dos eixos | Veios esticados 000/00, 040/00, 320/00, 000/10 e 180/10. Escolher "Extension" | Y em 000/90 e Z em 090/00 | Y em 090/00 e Z em 000/90 | 70 |
 | Média | Mohr de deformação: escala vertical | e1 0,2, e2 −0,3, ângulo −23 | −0,48 na borda do círculo, como no manual | −0,67 | 71 |
+| Média | Mapa: proporção | Coordenadas geográficas, setor NE. Planos 000/10 em 47°00.000' 007°00.000' e 000/20 em 47°30.000' 007°44.196' | A linha entre os dois símbolos fica em cerca de 056 | 045, a direção no terreno | 76 |
+| Média | Mapa: uma só estação | Coordenadas geográficas, setor NE, plano 120/30 em 50°35.234' 007°40.534' | O símbolo não aparece no mapa | O símbolo no meio | 77 |
+| Média | Mapa: recortar uma área | Digitar um plano, uma linha e um plano, de oeste para leste, e recortar o mapa sem o primeiro | A linha é desenhada como plano, e o plano como linha | Os tipos não mudam | 78 |
+| Média | Cliques em um mapa | Abrir uma imagem quadrada de um arquivo, com margens de 4 × 4 minutos, e clicar no canto inferior direito | Cerca de 3,2 minutos a partir do canto superior esquerdo | 4 minutos | 81 |
+| Média | Mapa a partir do Excel: segundos | Coordenadas como dd°mm'ss.s'', com 12.5 segundos | 12,2 segundos (0,203 minuto) | 12,5 (0,208 minuto) | 84 |
 | Baixa | Arquivo de pares | Abrir um arquivo de falhas em que um plano tem mergulho 88 | 85 | 88 | 2 |
 | Baixa | Plano para leste | Converter o arquivo com 090/30 para direção e de volta | 270/30 | 090/30 | 4 |
 | Baixa | Clique na borda | Clicar no círculo externo, em Lambert | Caimento 90 | 0 | 5 |
@@ -83,6 +88,14 @@ Os erros 13, 17, 19, 22, 27, 35, 42, 45, 57, 59, 60, 67, 70 e 71 já aparecem em
 | Baixa | Talbot: azimute 0 | Digitar um veio esticado 000/20 | Aparece como encurtamento | Estiramento | 72 |
 | Baixa | Talbot: gon e Brunton | Em gon, digitar o veio esticado 100/50 | Aparece em 100/45 | 090/45 | 73 |
 | Baixa | Mohr de deformação: ângulo 0 | e1 0,2, e2 −0,3, ângulo 0 | Mensagem de erro | Alongamento de 20%, sem cisalhamento | 74 |
+| Baixa | Estrias teóricas: sinal | σ1 080/35, σ3 180/10, R 0,5, e clicar no plano 159/78 | 238/44 na lista, −44 no arquivo gravado | Falha normal | 75 |
+| Baixa | Mapa: imagens PNG e coladas | Um mapa que não seja quadrado, com uma imagem PNG e depois com uma colada | A imagem não se ajusta ao mapa | Ajusta-se | 79 |
+| Baixa | Mapa: margens em UTM | Mover uma margem para dentro | O mapa aumenta | Diminui | 80 |
+| Baixa | Cliques em um mapa colado | Colar uma imagem mais larga que alta, não recortar e clicar nos cantos | As latitudes não são as das margens | As margens | 82 |
+| Baixa | Cliques no verso | Escolher "verso" e clicar em dois pontos de longitude conhecida | Longitudes erradas | As conhecidas | 83 |
+| Baixa | Mapa a partir do Excel: gon | Escolher gon, com um plano 100/50 na planilha | 100/50 | 090/45 | 85 |
+| Baixa | Roseta de imagem: norte | Uma imagem girada em 180°, com cliques nas pontas sul e norte | Continua invertida | É girada | 86 |
+| Baixa | Fry: elipse vertical | Clicar nas duas pontas do eixo longo com o mesmo x | Mensagem de erro | Aceita | 87 |
 | Não testar | Ponto pulado na contagem | O efeito é raro e desprezível no gráfico | – | – | 20 |
 
 ## O que deve ser igual

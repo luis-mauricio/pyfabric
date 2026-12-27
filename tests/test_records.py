@@ -33,6 +33,7 @@ from pyfabric import (
     theoretical_striations,
     vein_axes,
 )
+from pyfabric.notation import parse_coordinate
 
 DOCS = Path(__file__).parents[1] / "docs"
 
@@ -137,7 +138,7 @@ def test_click_gon_and_fold_values():
 def test_coverage_of_fabric8():
     with open(DOCS / "coverage.csv", encoding="utf-8", newline="") as file:
         table = list(csv.DictReader(file))
-    assert len({row["file"] for row in table}) == 173
+    assert len({row["file"] for row in table}) == 175
     counts = {}
     for row in table:
         counts[row["status"]] = counts.get(row["status"], 0) + 1
@@ -223,3 +224,19 @@ def test_talbot_values():
     assert angle_between(axes[2], Line(0, 90)) < 1e-6
     ours = strain_along_line(0.2, -0.3, 0)  # error 74
     assert (ours.elongation, ours.shear_strain) == pytest.approx((0.2, 0))
+
+
+def test_map_values():
+    size, points = fabric8.map_positions([3035.234], [460.534])  # error 77
+    assert points[0][1] < 0 or points[0][1] > size[1]
+    assert fabric8.map_click(1, 1, 4, 3, 1600, 1200) == pytest.approx((4.6, 3.45), abs=0.01)
+    assert fabric8.map_click(1, 1, 4, 4, 900, 900) == pytest.approx((3.2, 3.2), abs=0.015)
+    assert fabric8.excel_seconds("12.5''") == 12.2  # error 84
+    for seconds in ("30''", "12.55''"):
+        with pytest.raises(ValueError):
+            fabric8.excel_seconds(seconds)
+    ours = parse_coordinate("50°35'12.5''N", "latitude")
+    assert ours == pytest.approx(50 + 35 / 60 + 12.5 / 3600)
+    across = np.radians(44.196 / 60) * np.cos(np.radians(47.25))  # error 76
+    assert np.degrees(np.arctan2(across, np.radians(0.5))) == pytest.approx(45, abs=0.05)
+    assert fabric8.map_direction(47.25, 45) == pytest.approx(56, abs=0.3)

@@ -5,6 +5,7 @@ import io
 import re
 import unicodedata
 import warnings
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -12,7 +13,10 @@ import pandas as pd
 
 from .faults import Fault
 from .folds import fold_shape
-from .notation import parse_line, parse_number, parse_plane, to_degrees
+from .maps import GEOGRAPHIC, Stations
+from .notation import (
+    parse_coordinate, parse_line, parse_metres, parse_number, parse_plane, to_degrees,
+)
 from .orientation import Line, Plane
 
 # Column names are compared without accents, case, spaces or underscores.
@@ -44,7 +48,16 @@ _ALIASES = {
     "e3": {"e3"},
     "strain": {"strain", "change", "deformacao", "variacao"},
     "orientation": {"orientation", "attitude", "atitude", "orientacao"},
+    "latitude": {"latitude", "lat"},
+    "longitude": {"longitude", "long", "lon", "lng"},
+    "easting": {"easting", "east", "e", "utme", "x", "este", "leste"},
+    "northing": {"northing", "north", "n", "utmn", "y", "norte"},
+    "type": {"type", "kind", "tipo"},
+    "bearing": {"bearing", "azimuth", "azimute", "dipdirection", "dipdir", "trend",
+                "sentidodemergulho", "sentidomergulho", "sentidodecaimento", "sentidocaimento"},
+    "inclination": {"inclination", "inclinacao", "dip", "plunge", "mergulho", "caimento"},
 }
+_COORDINATES = ("latitude", "longitude", "easting", "northing")
 _AXES, _ELONGATIONS = ("long", "middle", "short"), ("e1", "e2", "e3")
 _TEXT = {Plane: {"plane", "plano"}, Line: {"line", "linha"}}
 
@@ -136,14 +149,16 @@ def _locate(names, wanted):
 
 def _keys(kind):
     """Columns that a kind of measurement can use."""
-    single = ("azimuth", "length", "x", "y", "vergence", "strain")
+    single = ("azimuth", "length", "x", "y", "vergence", "strain", *_COORDINATES)
     if kind in single:
         return [kind]
     if kind == "striation":
         return ["trend", "plunge", "sense"]
     if kind == "ellipsoid":
         return [*_AXES, *_ELONGATIONS]
-    others = (*single, *_AXES, *_ELONGATIONS, "sense")
+    if kind == "typed":
+        return ["type", "bearing", "inclination", "orientation"]
+    others = (*single, *_AXES, *_ELONGATIONS, "sense", "type", "bearing", "inclination")
     return [key for key in _ALIASES if key not in others]
 
 
@@ -325,6 +340,51 @@ def _ellipsoid_parser(found, unit, right_hand_rule):
     return None, "long, middle and short, or e1, e2 and e3 (in %)"
 
 
+_TYPES = {
+    **dict.fromkeys(("p", "plane", "plano", "s"), Plane),
+    **dict.fromkeys(("l", "line", "linear", "lineation", "linha", "lineacao"), Line),
+}
+
+
+def _typed_parser(found, unit, right_hand_rule):
+    """1 for a line or 0 for a plane, azimuth and inclination."""
+    def kind_of(text):
+        if _simplify(text) not in _TYPES:
+            raise ValueError(f'the type must be "plane" or "line", got {text!r}')
+        return _TYPES[_simplify(text)]
+
+    def result(item):
+        return float(isinstance(item, Line)), float(item._azimuth), float(item._inclination)
+
+    def numbers(kind, azimuth, inclination):
+        values = (to_degrees(parse_number(text), unit) for text in (azimuth, inclination))
+        return result(kind_of(kind)(*values))
+
+    def text(kind, orientation):
+        parse = parse_plane if kind_of(kind) is Plane else parse_line
+        return result(parse(orientation, unit))
+
+    if "type" in found and "bearing" in found and "inclination" in found:
+        return ("type", "bearing", "inclination"), numbers
+    if "type" in found and "orientation" in found:
+        return ("type", "orientation"), text
+    return None, "type, azimuth and inclination, or type and orientation"
+
+
+def _place_parser(key):
+    def choose(found, unit, right_hand_rule):
+        if key not in found:
+            return None, key + (
+                "" if key in ("latitude", "longitude")
+                else ' (or latitude and longitude, without the option system)'
+            )
+        if key in ("latitude", "longitude"):
+            return (key,), lambda text, sector, decimal: parse_coordinate(text, key, sector)
+        return (key,), lambda text, sector, decimal: parse_metres(text, decimal)
+
+    return choose
+
+
 _PARSERS = {
     Plane: _plane_parser,
     Line: _line_parser,
@@ -342,6 +402,8 @@ _PARSERS = {
     "object": _coordinate_parser("object"),
     "ellipsoid": _ellipsoid_parser,
     "strain": _strain_parser,
+    "typed": _typed_parser,
+    **{key: _place_parser(key) for key in _COORDINATES},
 }
 
 
@@ -382,7 +444,9 @@ def _check_options(parts, columns, header, rows, on_error):
                 raise ValueError(f"unknown measurement {key!r} in columns; use one of {valid}")
 
 
-def _load_file(path, parts, columns, sheet, header, rows, right_hand_rule, unit, on_error):
+def _load_file(
+    path, parts, columns, sheet, header, rows, right_hand_rule, unit, on_error, places=None,
+):
     path = Path(path)
     names, body, too_long = _read(path, sheet, header, rows)
     readers = []
@@ -395,6 +459,8 @@ def _load_file(path, parts, columns, sheet, header, rows, right_hand_rule, unit,
                 f"columns not recognised in {path.name}: {names}. Use {expected}; "
                 "or choose them with columns"
             )
+        if kind in _COORDINATES:
+            parse = partial(parse, **places)
         readers.append(([(key, found[key]) for key in keys], parse))
     values, problems, decimals = [], [], {".": [], ",": []}
     for number, row in body.items():
@@ -402,12 +468,13 @@ def _load_file(path, parts, columns, sheet, header, rows, right_hand_rule, unit,
             if number in too_long:
                 raise ValueError(too_long[number])
             items = []
-            for places, parse in readers:
-                if any(row[i] is None for key, i in places if key != "side"):
+            for cells, parse in readers:
+                if any(row[i] is None for key, i in cells if key != "side"):
                     raise ValueError("missing value")
-                items.append(parse(*(row[i] or "" for _, i in places)))
+                items.append(parse(*(row[i] or "" for _, i in cells)))
             values.append(items)
-            text = " ".join(row[i] or "" for places, _ in readers for _, i in places)
+            text = " ".join(row[i] or "" for cells, _ in readers for key, i in cells
+                            if key not in ("easting", "northing"))  # may have thousands
             for separator, numbers in decimals.items():
                 if re.search(rf"\d{re.escape(separator)}\d", text):
                     numbers.append(number)
@@ -697,6 +764,52 @@ def read_ellipsoids(path, *, columns=None, sheet=0, header=1, rows=None, on_erro
         path, [("ellipsoid", "")], columns=columns, sheet=sheet, header=header, rows=rows,
         right_hand_rule=False, unit="deg", on_error=on_error,
     )[0]
+
+
+def read_stations(
+    path, kind, *, system=GEOGRAPHIC, sector=None, decimal=None, columns=None, sheet=0,
+    header=1, rows=None, right_hand_rule=False, unit="deg", on_error="raise",
+):
+    """Read measurements with coordinates, for StructuralMap.
+
+    kind:
+    - "planes" or "lines": orientations as in read_planes or read_lines
+    - "both": a column type with "plane" or "line" (or P and L), and the columns azimuth
+      and inclination, or orientation. The azimuth of a plane is its dip direction.
+      Returns the planes and the lines; one of them is None if there are none.
+
+    Coordinates:
+    - latitude and longitude, in decimal degrees or as text: "22°57.125'S",
+      "22°57'07.5\"S". Without a letter or a sign, sector ("NE", "NW", "SE" or "SW")
+      gives the side; the default is north and east.
+    - easting and northing (or x and y), in metres, with the name of the system and its
+      zone: system="UTM 23K". decimal ("." or ",") is only needed if a value such as
+      345.120 can be read in two ways.
+
+    See read_planes for the other options.
+    """
+    kinds = {"planes": Plane, "lines": Line, "both": "typed"}
+    if kind not in kinds:
+        raise ValueError(f"kind must be one of {tuple(kinds)}, got {kind!r}")
+    if kind == "both" and right_hand_rule:
+        raise ValueError('right_hand_rule cannot be used with kind="both"')
+    names = ("latitude", "longitude") if system == GEOGRAPHIC else ("easting", "northing")
+    first, second, data = _load(
+        path, [(names[0], ""), (names[1], ""), (kinds[kind], "")], columns=columns, sheet=sheet,
+        header=header, rows=rows, right_hand_rule=right_hand_rule, unit=unit,
+        on_error=on_error, places={"sector": sector, "decimal": decimal},
+    )
+
+    def stations(data, chosen=slice(None)):
+        return Stations(data, system=system, **dict(zip(names, (first[chosen], second[chosen]))))
+
+    if kind != "both":
+        return stations(data)
+    is_line = data[:, 0] == 1
+    return tuple(
+        stations(cls(data[chosen, 1], data[chosen, 2]), chosen) if chosen.any() else None
+        for cls, chosen in ((Plane, ~is_line), (Line, is_line))
+    )
 
 
 def write_data(path, *data, decimal=".", overwrite=False, **values):

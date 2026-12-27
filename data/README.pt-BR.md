@@ -20,6 +20,7 @@ Dados **sintéticos**, gerados por `generate_data.py`. Não são medidas de camp
 | `markers.csv` | Direções de duas linhas em 12 fósseis, perpendiculares antes da deformação (erro de 1°) | A mesma deformação |
 | `ellipsoids.csv` | Eixos de 15 seixos deformados | X/Y = 1,5 e Y/Z = 2, com dispersão de 8% |
 | `veins.csv` | 120 veios em qualquer direção (erro de 2°). `strain` é 1 para os esticados (22) e 0 para os encurtados (98) | X 060/20, Y 150/00, X/Y = 3 e Y/Z = 1,5, volume constante |
+| `stations.csv` | 24 planos e 8 linhas, com latitude e longitude, em uma dobra de uma área imaginária (ruído de 4°). Nos planos, `azimuth` é o sentido de mergulho | Eixo 040/20 |
 
 Por causa da dispersão, a média das medidas fica próxima desse valor, mas não é idêntica. O plano médio de `foliation.csv`, por exemplo, é 124/29, tanto no Fabric8 quanto no pyfabric.
 
