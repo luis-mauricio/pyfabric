@@ -9,7 +9,7 @@ Basic.pas,223,Fallen,yes,other method,1,orientation,
 Basic.pas,232,Findedll,no,no calculation,,,"text, dialogs and colours"
 Basic.pas,251,GetSpecialFolder,no,no calculation,,,"text, dialogs and colours"
 Basic.pas,345,Hoch,yes,other method,3,NumPy,
-Basic.pas,353,KubischeGl,yes,later,7C,,Talbot method
+Basic.pas,353,KubischeGl,yes,other method,7C,talbot.talbot,Talbot method: quadratic equation
 Basic.pas,416,LeftS,yes,no calculation,,,"text, dialogs and colours"
 Basic.pas,421,Max,yes,other method,1,NumPy,
 Basic.pas,429,MidS,partly,no calculation,,,"text, dialogs and colours"
@@ -154,7 +154,7 @@ Kalkulat.pas,33,Rotieren,yes,migrated,1,geometry,
 Kalkulat.pas,103,Abc,yes,migrated,1,geometry,
 Kalkulat.pas,135,Eigenwerte,yes,migrated,3,statistics.principal_axes,
 Kalkulat.pas,318,Algorithmus,yes,migrated,3,statistics.mean_orientation,
-Kalkulat.pas,430,AlgorithmusT,yes,later,7C,,Talbot method
+Kalkulat.pas,430,AlgorithmusT,yes,migrated,7C,talbot.vein_axes,Talbot method
 Kalkulat.pas,475,Rechnen,yes,migrated,1,geometry,
 Kalkulat.pas,590,Glvert,yes,migrated,5,faults.theoretical_striations,
 Kalkulat.pas,657,Bott,yes,migrated,5,faults.theoretical_striations,
@@ -225,19 +225,19 @@ Plotten.pas,124,Zahlloeschen,yes,no calculation,,,
 Plotten.pas,155,Koordinaten,yes,migrated,2,stereonet,
 Plotten.pas,174,Grosskreis,yes,migrated,2,stereonet,
 Plotten.pas,193,Rotation,yes,migrated,2,stereonet,
-Plotten.pas,297,RotationT,yes,not used,7C,,"only used by TeilkreisT, for the Talbot method"
+Plotten.pas,297,RotationT,yes,other method,7C,stereonet.strain_cone,"only used by TeilkreisT, for the Talbot method"
 Plotten.pas,401,Kleinkreis,yes,migrated,2,stereonet,
 Plotten.pas,425,PlotAF,yes,migrated,2,stereonet,
 Plotten.pas,450,PlotT,yes,migrated,2,stereonet,
 Plotten.pas,465,PlotTL,yes,not used,,,
 Plotten.pas,477,Teilkreis,yes,migrated,2,stereonet,
-Plotten.pas,524,TeilkreisT,yes,later,7C,,Talbot method
+Plotten.pas,524,TeilkreisT,yes,migrated,7C,stereonet.veins,Talbot method
 Plotten.pas,565,Eigenplot,yes,migrated,3,stereonet.statistics,
-Plotten.pas,613,AchsenPlot,yes,later,7C,,Talbot method
+Plotten.pas,613,AchsenPlot,yes,migrated,7C,stereonet.veins,Talbot method
 Plotten.pas,653,Striemung,yes,migrated,5,stereonet.hoeppener,
 Plotten.pas,727,PlotDreieck,yes,other method,5,faults.StressRatio.plot,triangle of the eigenvalue method
 Plotten.pas,800,TSchirm,yes,migrated,6,folds.ThicknessDiagram,
-Plotten.pas,874,PlotFlinn,yes,later,7C,,Flinn diagram of the Talbot method
+Plotten.pas,874,PlotFlinn,yes,migrated,7C,ellipsoid.FlinnDiagram,Flinn diagram of the Talbot method
 Plotten.pas,1015,PixelCalotte,yes,migrated,3,density,
 Plotten.pas,1153,CosPoWI,yes,migrated,3,density,
 Plotten.pas,1335,AzimutFallen,yes,migrated,3,density,
@@ -249,8 +249,8 @@ Plotten.pas,1439,RotEllipse,yes,migrated,7A,strain.FryDiagram.ellipse,strain ell
 Plotten.pas,1463,RotEllipseT,yes,not used,,,
 Plotten.pas,1502,Pplotten,yes,migrated,5,mohr.MohrDiagram,
 Plotten.pas,1519,Konturen,yes,other method,3,Matplotlib contours,follows the contours pixel by pixel
-Plotten.pas,1992,Symbole,yes,later,7C,,Talbot method
-Plotten.pas,2012,AziFall,yes,later,7C,,"click on the net, Talbot method"
+Plotten.pas,1992,Symbole,yes,other method,7C,Matplotlib,Talbot method
+Plotten.pas,2012,AziFall,yes,other method,7C,projection.unproject,"click on the net, Talbot method"
 Progress.pas,,(whole file),no,no calculation,,,library or screen without geology
 RGprog.pas,17,Schreiben,yes,out of scope,,,files and printing
 RGprog.pas,33,Druck,yes,out of scope,,,files and printing
@@ -429,12 +429,12 @@ Unit59.pas,1068,ListBoxScherwinkelClick,yes,migrated,7B,shear.simple_shear; shea
 Unit59.pas,,(other routines),no,no calculation,7B,,"simple shear: menus, files, colours"
 Unit6.pas,,(other routines),no,no calculation,,,"rotation: options: menus, files, colours"
 Unit60.pas,,(other routines),no,no calculation,7C,,"Talbot: options: menus, files, colours"
-Unit61.pas,262,MaskEditFallenKeyPress,partly,later,7C,,Talbot: typed data
-Unit61.pas,338,MaskEditBFallenKeyPress,partly,later,7C,,Talbot: typed data
+Unit61.pas,262,MaskEditFallenKeyPress,yes,migrated,7C,tables.read_veins,Talbot: typed data
+Unit61.pas,338,MaskEditBFallenKeyPress,yes,migrated,7C,tables.read_veins,Talbot: typed data
 Unit61.pas,,(other routines),no,no calculation,7C,,"Talbot: typed data: menus, files, colours"
 Unit62.pas,,(other routines),no,no calculation,7C,,"Talbot: files: menus, files, colours"
-Unit63.pas,1102,Image1MouseDown,no,later,7C,,Talbot: diagram
-Unit63.pas,1340,CheckBoxOKClick,no,later,7C,,Talbot: diagram
+Unit63.pas,1102,Image1MouseDown,yes,migrated,7C,talbot.talbot,Talbot: diagram
+Unit63.pas,1340,CheckBoxOKClick,yes,migrated,7C,talbot.vein_axes,Talbot: diagram
 Unit63.pas,,(other routines),no,no calculation,7C,,"Talbot: diagram: menus, files, colours"
 Unit64.pas,454,CheckBoxOKClick,yes,migrated,1,geometry; tables,data from Excel
 Unit64.pas,,(other routines),no,no calculation,,,"data from Excel: menus, files, colours"
@@ -499,7 +499,7 @@ Unit9.pas,,(other routines),no,no calculation,,,"plot: options: menus, files, co
 Unit90.pas,,(other routines),no,no calculation,,,"Mohr: options: menus, files, colours"
 Unit91.pas,583,MaskEditThKeyPress,yes,migrated,5,faults; mohr,Mohr: diagram
 Unit91.pas,602,ButtonOKClick,yes,migrated,5,faults; mohr,Mohr: diagram
-Unit91.pas,867,ButtonOkSClick,yes,migrated,5,faults; mohr,Mohr: diagram
+Unit91.pas,867,ButtonOkSClick,yes,migrated,7C,mohr.StrainMohrDiagram,Mohr: strain
 Unit91.pas,,(other routines),no,no calculation,,,"Mohr: diagram: menus, files, colours"
 Unit92.pas,425,CheckBoxOKClick,yes,migrated,3,statistics; rose; density,directions from Excel
 Unit92.pas,,(other routines),no,no calculation,,,"directions from Excel: menus, files, colours"

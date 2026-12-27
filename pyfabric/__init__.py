@@ -29,7 +29,7 @@ from .geometry import (
     rotate,
     symmetry_plane,
 )
-from .mohr import MohrDiagram, stress_on_plane
+from .mohr import MohrDiagram, StrainMohrDiagram, strain_along_line, stress_on_plane
 from .notation import parse_line, parse_plane, to_compass
 from .orientation import Line, Plane
 from .projection import project, unproject
@@ -53,8 +53,10 @@ from .tables import (
     read_planes,
     read_profile,
     read_small_circles,
+    read_veins,
     write_data,
 )
+from .talbot import talbot, vein_axes
 
 __all__ = [
     "DataError",
@@ -70,6 +72,7 @@ __all__ = [
     "RoseDiagram",
     "SignificanceDiagram",
     "Stereonet",
+    "StrainMohrDiagram",
     "ThicknessDiagram",
     "VollmerDiagram",
     "WellmanDiagram",
@@ -108,6 +111,7 @@ __all__ = [
     "read_planes",
     "read_profile",
     "read_small_circles",
+    "read_veins",
     "resolved_stress",
     "rf_phi",
     "right_dihedra",
@@ -116,12 +120,15 @@ __all__ = [
     "significance",
     "simple_shear",
     "simple_shear_image",
+    "strain_along_line",
     "stress_axes",
     "stress_on_plane",
     "stress_ratio",
     "symmetry_plane",
+    "talbot",
     "theoretical_striations",
     "to_compass",
     "unproject",
+    "vein_axes",
     "write_data",
 ]

@@ -2,7 +2,7 @@
 
 # Erros encontrados no Fabric8 e soluções no pyfabric
 
-Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 7B, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
+Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 7C, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
 
 **Como cada erro foi verificado**
 
@@ -10,7 +10,7 @@ Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, at
 - **Lido:** o erro foi identificado na leitura do código, sem executar a rotina.
 - **Manual:** o resultado errado também aparece em uma imagem do programa original, no manual dele.
 
-As imagens de todos os manuais `.doc` foram examinadas, em inglês e em alemão. Elas confirmam 11 erros. Para a maioria dos outros, nenhuma imagem tem os dados necessários para conferir. Algumas imagens são do Fabric7, a versão anterior. O programa original (`Fabric8.exe`) não foi executado; isso está previsto para o final do projeto. Antes de citar um destes erros em uma publicação, convém confirmá-lo no programa.
+As imagens de todos os manuais `.doc` foram examinadas, em inglês e em alemão. Elas confirmam 14 erros. Para a maioria dos outros, nenhuma imagem tem os dados necessários para conferir. Algumas imagens são do Fabric7, a versão anterior. O programa original (`Fabric8.exe`) não foi executado; isso está previsto para o final do projeto. Antes de citar um destes erros em uma publicação, convém confirmá-lo no programa.
 
 ## Resumo
 
@@ -82,6 +82,14 @@ As imagens de todos os manuais `.doc` foram examinadas, em inglês e em alemão.
 | 64 | Wellman: o centro da elipse sai do lugar | `Unit102.pas:1490`, `1491` | Executado |
 | 65 | Wellman: a primeira elipse pode ter R menor que 1 | `Unit102.pas:1488`, `1489` | Executado |
 | 66 | Wellman: elipse horizontal causa erro | `Unit102.pas:1337`, `1342`, `1967`, `2004` | Lido |
+| 67 | Talbot: faltam parênteses na fórmula do estiramento | `Unit63.pas:1250` | Executado, manual |
+| 68 | Talbot: os ângulos do encurtamento são medidos a partir do eixo errado | `Unit63.pas:1255`, `1256` | Executado |
+| 69 | Talbot: veios esticados substituem os encurtados | `Unit63.pas:1373` | Executado |
+| 70 | Talbot: dois eixos com os nomes trocados | `Plotten.pas:638-645` | Executado, manual |
+| 71 | Mohr de deformação: escala vertical errada | `Unit91.pas:971` | Executado, manual |
+| 72 | Talbot: o azimute 0 é sempre encurtamento | `Unit61.pas:306`, `410` | Lido |
+| 73 | Talbot: azimutes digitados não são convertidos | `Unit61.pas:291`, `409` | Lido |
+| 74 | Mohr de deformação: ângulo 0 causa erro | `Unit91.pas:968` | Lido |
 
 ## Leitura e conversão de dados
 
@@ -451,6 +459,49 @@ As imagens de todos os manuais `.doc` foram examinadas, em inglês e em alemão.
 - **Efeito:** mensagem de erro com 0°.
 - **Solução:** a elipse é desenhada a partir da razão e do ângulo.
 
+### 67. Talbot: faltam parênteses na fórmula do estiramento
+- **Erro:** o comprimento de um dos eixos é calculado com `t1*ll/(ll-1)+t1*ll` em vez de `t1*ll/(ll-1+t1*ll)`. A linha de baixo, do outro eixo, está certa.
+- **Efeito:** as duas razões saem erradas. Com X/Y = 3 e Y/Z = 1,5, o resultado é 4,5 e 1,3.
+- **No manual:** `Talbot-Methode.doc` mostra 7,7 e 2,2 para um cone de 24° e 22°. O código dá exatamente isso; os valores certos são 15,6 e 1,1. Uma imagem de uma versão mais antiga (pasta `Kopie`) mostra 4,8 e 1,6 para 42° e 25°, o que está certo; portanto, o erro entrou em uma mudança posterior.
+- **Solução:** a fórmula correta. Ela recupera exatamente as deformações conhecidas.
+
+### 68. Talbot: os ângulos do encurtamento são medidos a partir do eixo errado
+- **Erro:** com os veios encurtados no meio, os ângulos são medidos a partir de Z, mas a fórmula precisa deles a partir de X e de Y, como na ajuda.
+- **Efeito:** as duas razões saem erradas. Com X/Y = 1,5 e Y/Z = 3, o resultado é 1,2 e 1,65.
+- **Solução:** os ângulos a partir de Z são usados com a fórmula que corresponde a eles.
+
+### 69. Talbot: veios esticados substituem os encurtados
+- **Erro:** falta um `begin` depois do teste dos veios encurtados. Cada veio esticado é gravado em cima do último encurtado.
+- **Efeito:** os eixos são calculados com os veios errados se os dois tipos estiverem misturados na lista. Em 300 simulações com 60 veios, Z ficou tipicamente (mediana) a mais de 30° do lugar. Se todos os encurtados vierem no final, não há efeito.
+- **Solução:** só são usados os veios do tipo escolhido.
+
+### 70. Talbot: dois eixos com os nomes trocados
+- **Erro:** o eixo com o menor autovalor é sempre chamado de Y. No estiramento ele é Z, e no encurtamento é X, porque os veios se espalham mais para o lado de Y. As razões não dependem dos nomes.
+- **Efeito:** o gráfico mostra Y no lugar de Z (estiramento) ou de X (encurtamento).
+- **No manual:** em uma imagem da versão mais antiga (pasta `Kopie`), o eixo com o autovalor do meio, 137/03, é Y, o que está certo. Em `Talbot_Method.doc`, Y é o do menor.
+- **Solução:** Y tem o autovalor do meio. Se as pontas do cone forem informadas como linhas, Y fica do lado da ponta mais distante.
+
+### 71. Mohr de deformação: escala vertical errada
+- **Erro:** os números do eixo vertical são calculados com o cisalhamento da linha escolhida, mas são desenhados como frações do raio do círculo.
+- **Efeito:** a escala só está certa para uma linha a 45°. Os valores na lista à direita estão corretos.
+- **No manual:** `Mohr´s_Circle.doc` mostra −0,48 na borda do círculo, onde o valor certo é −0,67.
+- **Solução:** a escala não depende do ângulo.
+
+### 72. Talbot: o azimute 0 é sempre encurtamento
+- **Erro:** ao digitar os dados, um azimute negativo indica encurtamento, e o teste do estiramento é "maior que 0".
+- **Efeito:** um veio esticado com azimute 0 é tratado como encurtado. Com 360, fica certo.
+- **Solução:** o tipo do veio tem a sua própria coluna.
+
+### 73. Talbot: azimutes digitados não são convertidos
+- **Erro:** em gon, o azimute de um veio esticado não é convertido, embora o caimento seja. Com direção e lado (Brunton), a lista mostra o azimute convertido, mas é usado o digitado.
+- **Efeito:** direções erradas. Um veio esticado digitado como 100/50 gon é usado como 100/45, e não 090/45.
+- **Solução:** a mesma conversão é usada em todos os casos.
+
+### 74. Mohr de deformação: ângulo 0 causa erro
+- **Erro:** o mesmo do erro 39: o ângulo é dividido pelo seu próprio valor absoluto para numerar o eixo.
+- **Efeito:** mensagem de erro com 0°.
+- **Solução:** a escala não depende do ângulo.
+
 ## Procedimentos alterados
 
 O que o pyfabric faz de forma diferente, e por quê, está [nesta lista](changed_procedures.pt-BR.md). Os testes previstos para o programa original estão [em outra](windows_checks.pt-BR.md).
@@ -466,4 +517,4 @@ O código está certo nestes casos:
 
 ## Testes
 
-Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_ellipsoid_shear.py`](../tests/test_ellipsoid_shear.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 36, conferido à parte.
+Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_ellipsoid_shear.py`](../tests/test_ellipsoid_shear.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py), [`tests/test_talbot.py`](../tests/test_talbot.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 36, conferido à parte.

@@ -4,7 +4,7 @@
 
 Lista do que vale a pena testar no `Fabric8.exe`, no Windows, no final do projeto. Nada aqui foi executado no programa original ainda. Os valores "esperados" vêm de rotinas transcritas em Python ou da leitura do código.
 
-Os erros 13, 17, 19, 22, 27, 35, 42, 45, 57, 59 e 60 já aparecem em imagens do programa original, nos manuais. Se o tempo for curto, eles podem ficar por último. O erro 51 depende da versão: uma mais antiga não o tinha.
+Os erros 13, 17, 19, 22, 27, 35, 42, 45, 57, 59, 60, 67, 70 e 71 já aparecem em imagens do programa original, nos manuais. Se o tempo for curto, eles podem ficar por último. O erro 51 depende da versão: uma mais antiga não o tinha.
 
 **Antes de começar**
 
@@ -35,6 +35,9 @@ Os erros 13, 17, 19, 22, 27, 35, 42, 45, 57, 59 e 60 já aparecem em imagens do 
 | Alta | Rf/φ: razão de deformação e simetria | Os 40 primeiros objetos de `data/ellipses.csv`, ângulos em graus inteiros, 5% | Rs = 1,7, simetria 0,60 | Rs = 2,2, simetria 0,80 | 51, 52 |
 | Alta | Rf/φ: direção média | Rf 2,0, 2,4, 1,8, 2,2, 3,0 e 2,6, com φ −50, −55, −60, −65, −70 e −58 | Média 60, linha desenhada em −30, simetria 0,00 | Média −60, simetria 0,67 | 49, 50 |
 | Alta | Wellman: centro e primeira elipse | Arquivo de texto `test.wel`: uma primeira linha qualquer e depois 520,279, 504,213, 393,224, 354,245 e 320,271, um ponto por linha. Abrir a opção de girar a elipse e apertar OK sem girá-la | Centro em 420,246 e R = 0,33 | Os pontos estão em uma elipse de centro 400,300, R = 2 e 30° | 64, 65 |
+| Alta | Talbot: razões, estiramento | Qualquer arquivo de veios com os esticados no meio. Escolher "Extension" e clicar nas pontas da elipse. Anotar os pontos clicados | Para um cone de 24° e 22°, 7,7 e 2,2, como no manual | 15,6 e 1,1 | 67 |
+| Alta | Talbot: razões, encurtamento | Veios encurtados no meio; escolher "Shortening" e clicar a cerca de 74° e 69° de Z | 1,2 e 1,65 | 1,5 e 3,0 | 68 |
+| Alta | Talbot: eixos com veios misturados | Veios encurtados 000/80, 090/80, 180/80 e 270/80, cada um seguido do veio esticado 045/05. Escolher "Shortening" | Um eixo em 045/05, o veio esticado | Z em 000/90 | 69 |
 | Média | Correção da estria | Digitar a falha 070/37, estria 165/−2 | 342/−1 | 342/+2, o mesmo movimento | 34 |
 | Média | Legenda dos diedros | As 12 falhas abaixo | A linha "20%" fica onde 1 das 12 falhas concorda | Em 20% das falhas | 35 |
 | Média | Diagrama de Mohr | σ1 100, σ2 20, ângulo 0 | Mensagem de erro ou programa fecha | σn 100, τ 0 | 39 |
@@ -56,6 +59,8 @@ Os erros 13, 17, 19, 22, 27, 35, 42, 45, 57, 59 e 60 já aparecem em imagens do 
 | Média | Hsü: intensidade da deformação | Eixos 120/100/100 e 140/120/80 | O primeiro ponto na borda, em 1,32, e o segundo em 0,61. O primeiro valor está em uma imagem do manual | 0,15 e 0,41 | 59 |
 | Média | Caixa de cisalhamento: achatamento | Retângulo ou imagem, achatar para 70% e depois para 40% | 45% da altura, como no manual; depois invertido, ou nada | 70% e 40% | 60 |
 | Média | Hsü: grade | Eixos 140/120/80 | Ponto em 0,54 entre as linhas de ν | 0,45 | 61 |
+| Média | Talbot: nomes dos eixos | Veios esticados 000/00, 040/00, 320/00, 000/10 e 180/10. Escolher "Extension" | Y em 000/90 e Z em 090/00 | Y em 090/00 e Z em 000/90 | 70 |
+| Média | Mohr de deformação: escala vertical | e1 0,2, e2 −0,3, ângulo −23 | −0,48 na borda do círculo, como no manual | −0,67 | 71 |
 | Baixa | Arquivo de pares | Abrir um arquivo de falhas em que um plano tem mergulho 88 | 85 | 88 | 2 |
 | Baixa | Plano para leste | Converter o arquivo com 090/30 para direção e de volta | 270/30 | 090/30 | 4 |
 | Baixa | Clique na borda | Clicar no círculo externo, em Lambert | Caimento 90 | 0 | 5 |
@@ -75,6 +80,9 @@ Os erros 13, 17, 19, 22, 27, 35, 42, 45, 57, 59 e 60 já aparecem em imagens do 
 | Baixa | Flinn e Hsü: esfera | Eixos 100/100/100 | Mensagem de erro | Ponto na origem | 62 |
 | Baixa | Flinn e Hsü: eixos longos | Eixos 1500/1400/1300 | Mensagem de erro ou alongamentos errados | 0,07, 0,00 e −0,07 | 63 |
 | Baixa | Wellman: elipse horizontal | Girar a elipse até φ = 0 e mover o eixo longo | Mensagem de erro | Aceita | 66 |
+| Baixa | Talbot: azimute 0 | Digitar um veio esticado 000/20 | Aparece como encurtamento | Estiramento | 72 |
+| Baixa | Talbot: gon e Brunton | Em gon, digitar o veio esticado 100/50 | Aparece em 100/45 | 090/45 | 73 |
+| Baixa | Mohr de deformação: ângulo 0 | e1 0,2, e2 −0,3, ângulo 0 | Mensagem de erro | Alongamento de 20%, sem cisalhamento | 74 |
 | Não testar | Ponto pulado na contagem | O efeito é raro e desprezível no gráfico | – | – | 20 |
 
 ## O que deve ser igual

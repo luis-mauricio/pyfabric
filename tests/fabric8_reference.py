@@ -1009,3 +1009,61 @@ def wellman_ellipse(points):
 def shear_shift(y, angle, factor, bottom=403):
     """Unit59.pas:1004, 1140: shift of a pixel in the shear box, before rounding."""
     return math.exp((401 - y) * (factor - 1) / 10000) * math.tan(angle * BO) * (bottom - y)
+
+
+def cubic(a3, a2, a1, a0):
+    """KubischeGl (Basic.pas:353), three real roots, in the order of the original."""
+    p = a1 / (3 * a3) - (a2 / (3 * a3)) ** 2
+    q = (a2 / (3 * a3)) ** 3 - a1 * a2 / (6 * a3 * a3) + a0 / (2 * a3)
+    r = (sqrt(abs(p)) if q > 0 else -sqrt(abs(p))) or 0.00001
+    phi = acos(q / r**3)
+    z = (-2 * r * cos(phi / 3), 2 * r * cos(pi / 3 + phi / 3), 2 * r * cos(pi / 3 - phi / 3))
+    return [value - a2 / (3 * a3) for value in z]
+
+
+def talbot(long, short, inside, brackets=False):
+    """X/Y and Y/Z from the angles of the cone (Unit63.pas:1236-1316).
+
+    brackets: True adds the missing brackets of error 67.
+    """
+    t1, t2 = tan(long * BO) ** 2, tan(short * BO) ** 2
+    if inside == "extension":
+        for root in cubic(t1 * t2, -(1 + t1) * (1 + t2), t1 + t2 + 2, -1):
+            if root > 1.0001:
+                ll = root
+        s2 = t1 * ll / (ll - 1 + t1 * ll) if brackets else t1 * ll / (ll - 1) + t1 * ll
+        s = [sqrt(abs(ll)), sqrt(abs(s2)), sqrt(abs(t2 * ll / (ll - 1 + t2 * ll)))]
+    else:
+        roots = cubic(1, -(t1 + 1) * (t2 + 1), (t1 + 1) * t2 + (t2 + 1) * t1, -t1 * t2)
+        for root in roots:
+            if 0 < root < 0.9999:
+                lk = root
+        s = [sqrt(abs(lk / (lk - t * (1 - lk)))) for t in (t1, t2)] + [sqrt(abs(lk))]
+    s.sort(reverse=True)
+    a, b = s[0] / s[1], s[1] / s[2]
+    ratio = (a - 1) / (b - 1)
+    if (inside == "extension" and ratio < 1) or (inside == "shortening" and ratio > 1):
+        a, b = b, a
+    return a, b
+
+
+def talbot_names(inside):
+    """Names of the axes, from the smallest eigenvalue (Plotten.pas:636-647)."""
+    return "YZX" if inside == "extension" else "YXZ"
+
+
+def talbot_selection(veins, extended):
+    """Shortened veins used for the axes (Unit63.pas:1369-1385), without the begin."""
+    chosen, n = {}, 0
+    for vein, stretched in zip(veins, extended):
+        if not stretched:
+            n += 1
+        chosen[n] = vein
+    return [chosen[i] for i in range(1, n + 1)]
+
+
+def strain_axis_label(e1, e2, angle):
+    """Number at the edge of the circle, on the vertical axis (Unit91.pas:964-972)."""
+    l1, l2 = 1 / (1 + e1) ** 2, 1 / (1 + e2) ** 2
+    parts = 5 if (l2 - l1) / 2 < 0.25 else 10
+    return round(parts * (l2 - l1) * sin(2 * angle * BO) / 2 * 10) / (parts * 10)

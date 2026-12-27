@@ -137,3 +137,15 @@ def test_markers_and_ellipsoids():
     shape = ellipsoid_shape(read_ellipsoids(DATA / "ellipsoids.csv"))
     assert np.exp(np.log(shape.xy).mean()) == pytest.approx(1.5, abs=0.1)
     assert np.exp(np.log(shape.yz).mean()) == pytest.approx(2, abs=0.13)
+
+
+def test_veins():
+    from pyfabric import Line, angle_between, read_veins, talbot
+
+    a = ANSWERS["veins"]
+    veins, extended = read_veins(DATA / "veins.csv")
+    assert (len(veins), extended.sum()) == (120, 22)
+    result = talbot(veins, extended, "extension", 50, 30)
+    assert (result.xy, result.yz) == pytest.approx((a["xy"], a["yz"]), abs=0.1)
+    assert angle_between(result.axes[0], Line(*a["x"])) < 8
+    assert angle_between(result.axes[1], Line(*a["y"])) < 8

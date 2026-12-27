@@ -35,6 +35,8 @@ from .projection import (
     unproject,
 )
 from .statistics import mean_orientation, principal_axes
+from .talbot import _check as _check_veins
+from .talbot import vein_axes
 
 # Okabe-Ito colours, distinguishable by people with colour blindness.
 _COLOURS = ("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#000000")
@@ -486,6 +488,47 @@ class Stereonet:
         if axes:
             self.stress_axes(result.sigma1, result.sigma3)
         return result
+
+    def veins(self, veins, extended, inside=None):
+        """Plot stretched veins (orange circles) and shortened ones (blue diamonds).
+
+        inside: the veins in the middle of the pattern, "extension" or "shortening",
+            to mark the axes X, Y and Z as well. See pyfabric.talbot for the method.
+
+        Returns the axes, or None without inside.
+        """
+        _, extended = _check_veins(veins, extended, inside or "extension")
+        for chosen, name, color, marker in ((extended, "Extension", "#D55E00", "o"),
+                                            (~extended, "Shortening", "#0072B2", "D")):
+            if chosen.any():
+                self.lines(veins[chosen] if veins.trend.ndim else veins, label=name,
+                           color=color, marker=marker, markersize=5 if marker == "o" else 4)
+        if inside is None:
+            return None
+        axes = vein_axes(veins, extended, inside)
+        self._strain_axes(axes)
+        return axes
+
+    def _strain_axes(self, axes):
+        for axis, name in zip(axes, "XYZ"):
+            self._curve(great_circle(Plane.from_vector(axis.vector)), color="0.8",
+                        linewidth=0.8, zorder=2)
+            self._mark(axis.vector, name, "black")
+
+    def strain_cone(self, strain, label="No change in length", **options):
+        """Draw the cone of lines that kept their length, and X, Y and Z.
+
+        strain: result of talbot.
+        """
+        cone = strain.cone
+        up = cone[:, 2] < 0
+        cone = np.where(up[:, None], -cone, cone)
+        cone = cone / np.linalg.norm(cone, axis=1)[:, None]
+        style = {"linewidth": 1.5, "zorder": 3, "color": "black", **options}
+        for part in np.split(cone, np.flatnonzero(np.diff(up)) + 1):
+            self._curve(part, label=label, **style)
+            label = None
+        self._strain_axes(strain.axes)
 
     def counting_net(self, divisions=12, cell=1, color="0.6"):
         """Draw the cells used to count densities, on the knots of a square grid.

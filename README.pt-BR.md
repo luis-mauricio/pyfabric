@@ -4,7 +4,7 @@
 
 Código Python aberto para análise de dados de geologia estrutural, a partir dos métodos do Fabric8.
 
-> **Em desenvolvimento.** Já disponível: leitura e gravação de dados, ângulos, interseções, rotações, estereogramas, estatística, rosetas, contornos de densidade, diagramas de forma da trama, teste de significância, agrupamentos, análise de falhas, análise de dobras e strain (métodos Rf/φ, Fry, de projeção e de Wellman, diagramas de Flinn e Hsü, caixa de cisalhamento). Veja o [plano](PRD.md).
+> **Em desenvolvimento.** Já disponível: leitura e gravação de dados, ângulos, interseções, rotações, estereogramas, estatística, rosetas, contornos de densidade, diagramas de forma da trama, teste de significância, agrupamentos, análise de falhas, análise de dobras e strain (métodos Rf/φ, Fry, de projeção, de Wellman e de Talbot, diagramas de Flinn, Hsü e Mohr, caixa de cisalhamento). Veja o [plano](PRD.md).
 
 ## Como usar
 
@@ -125,6 +125,20 @@ print(ellipsoid_shape(read_ellipsoids("data/ellipsoids.csv")))
 diagram = HsuDiagram()
 diagram.add(read_ellipsoids("data/ellipsoids.csv"))
 diagram.save("hsu.png")
+```
+
+Deformação em três dimensões, a partir de veios esticados e encurtados:
+
+```python
+from pyfabric import read_veins, talbot
+
+veins, extended = read_veins("data/veins.csv")
+strain = talbot(veins, extended, inside="extension", long_end=50, short_end=30)
+print(strain)
+net = Stereonet()
+net.veins(veins, extended)
+net.strain_cone(strain)
+net.save("talbot.png")
 ```
 
 Para guias passo a passo, execute `jupyter lab` e abra os notebooks de `examples/` que terminam em `pt-BR`.

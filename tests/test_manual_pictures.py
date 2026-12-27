@@ -20,7 +20,9 @@ from pyfabric import (
     principal_axes,
     rf_phi,
     rotate,
+    strain_along_line,
     stress_on_plane,
+    talbot,
 )
 from pyfabric.density import count_maximum
 
@@ -184,3 +186,35 @@ def test_kurtosis_has_a_lower_limit():
     for _ in range(300):
         azimuths = generator.uniform(0, 360, generator.integers(3, 12))
         assert circular_statistics(azimuths, polar=True).kurtosis >= -4 - 1e-6
+
+
+def test_talbot():
+    """Talbot-Methode.doc and Talbot_Method.doc: ends of the ellipse read from the plot.
+
+    X is at 277/13, and the ends at 254/21 and 286/33 or 287/33. The angles are rounded to
+    even degrees. Error 67. The older version of the program (picture in the Kopie folder)
+    had the right formula.
+    """
+    x, long, short = (277, 13), (254, 21), (286, 33)
+    angles = [fabric8.rechnen_angle(3, *x, *end) for end in (long, short)]
+    assert angles == [24, 22]
+    assert fabric8.talbot(24, 22, "extension") == pytest.approx((7.7, 2.2), abs=0.051)
+    assert fabric8.talbot(22, 22, "extension") == pytest.approx((7.6, 2.4), abs=0.051)
+    assert fabric8.talbot(24, 22, "extension", True) == pytest.approx((15.6, 1.1), abs=0.051)
+    veins = Line([277, 270, 284, 277], [13, 13, 13, 18])
+    result = talbot(veins, [1, 1, 1, 1], "extension", 24, 22)
+    assert (result.xy, result.yz) == pytest.approx((15.6, 1.1), abs=0.051)
+    old = talbot(veins, [1, 1, 1, 1], "extension", 42, 25)
+    assert (old.xy, old.yz) == pytest.approx((4.8, 1.6), abs=0.051)
+    assert fabric8.talbot(42, 25, "extension") == pytest.approx((7.1, 1.1), abs=0.051)
+
+
+def test_mohr_for_strain():
+    """Mohr´s_Circle.doc: 5%, −0.538 and −28°. The vertical axis ends at −0.48. Error 71."""
+    result = strain_along_line(0.2, -0.3, -23)
+    assert round(100 * result.elongation) == 5
+    assert result.shear_strain == pytest.approx(-0.538, abs=0.0051)
+    assert round(result.shear_angle) == -28
+    assert fabric8.strain_axis_label(0.2, -0.3, -23) == pytest.approx(-0.48, abs=0.005)
+    radius = (1 / 0.7**2 - 1 / 1.2**2) / 2
+    assert radius == pytest.approx(0.67, abs=0.005)

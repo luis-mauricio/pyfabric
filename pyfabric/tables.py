@@ -42,6 +42,7 @@ _ALIASES = {
     "e1": {"e1"},
     "e2": {"e2"},
     "e3": {"e3"},
+    "strain": {"strain", "change", "deformacao", "variacao"},
     "orientation": {"orientation", "attitude", "atitude", "orientacao"},
 }
 _AXES, _ELONGATIONS = ("long", "middle", "short"), ("e1", "e2", "e3")
@@ -135,7 +136,7 @@ def _locate(names, wanted):
 
 def _keys(kind):
     """Columns that a kind of measurement can use."""
-    single = ("azimuth", "length", "x", "y", "vergence")
+    single = ("azimuth", "length", "x", "y", "vergence", "strain")
     if kind in single:
         return [kind]
     if kind == "striation":
@@ -247,6 +248,24 @@ def _striation_parser(found, unit, right_hand_rule):
     return None, "trend and plunge, and sense (optional)"
 
 
+_VEINS = {
+    **dict.fromkeys(("extension", "extended", "stretched", "boudin", "boudinaged", "extensao",
+                     "estiramento", "estirado", "boudinado", "e", "1"), 1),
+    **dict.fromkeys(("shortening", "shortened", "folded", "encurtamento", "encurtado",
+                     "dobrado", "s", "0"), 0),
+}
+
+
+def _strain_parser(found, unit, right_hand_rule):
+    def parse(text):
+        key = _simplify(text.strip().removesuffix(".0"))
+        if key not in _VEINS:
+            raise ValueError(f'the strain must be "extension" or "shortening", got {text!r}')
+        return _VEINS[key]
+
+    return (("strain",), parse) if "strain" in found else (None, "strain")
+
+
 def _coordinate_parser(key, optional=False):
     def choose(found, unit, right_hand_rule):
         if key in found:
@@ -322,6 +341,7 @@ _PARSERS = {
     "radius": _number_parser("radius", np.inf, zero=False, is_angle=False),
     "object": _coordinate_parser("object"),
     "ellipsoid": _ellipsoid_parser,
+    "strain": _strain_parser,
 }
 
 
@@ -591,6 +611,22 @@ def read_folds(path, *, columns=None, sheet=0, header=1, rows=None, on_error="ra
         except ValueError as error:
             raise ValueError(f"fold {i}: {error}") from None
     return shapes
+
+
+def read_veins(
+    path, *, columns=None, sheet=0, header=1, rows=None, unit="deg", on_error="raise"
+):
+    """Read veins that were stretched or shortened, for talbot.
+
+    Each row has the direction of the vein, as in read_lines, and a column strain with
+    "extension" or "shortening" (or 1 and 0). Returns the lines and an array with True
+    for extension. See read_planes for the other options.
+    """
+    veins, extended = _load(
+        path, [(Line, ""), ("strain", "")], columns=columns, sheet=sheet, header=header,
+        rows=rows, right_hand_rule=False, unit=unit, on_error=on_error,
+    )
+    return veins, extended.astype(bool)
 
 
 def read_ellipses(path, *, columns=None, sheet=0, header=1, rows=None, on_error="raise"):

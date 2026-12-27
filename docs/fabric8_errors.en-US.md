@@ -2,7 +2,7 @@
 
 # Errors found in Fabric8 and solutions in pyfabric
 
-Errors found in the Fabric8 source code during the migration, up to Sprint 7B, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
+Errors found in the Fabric8 source code during the migration, up to Sprint 7C, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
 
 **How each error was checked**
 
@@ -10,7 +10,7 @@ Errors found in the Fabric8 source code during the migration, up to Sprint 7B, a
 - **Read:** the error was identified by reading the code, without running the routine.
 - **Manual:** the wrong result also appears in a picture of the original program, in its manual.
 
-The pictures of all the `.doc` manuals were searched, in English and German. They confirm 11 errors. For most of the others, no picture has the data needed to check them. Some pictures are of Fabric7, the previous version. The original program (`Fabric8.exe`) was not run; this is planned for the end of the project. Before citing one of these errors in a publication, confirm it in the program.
+The pictures of all the `.doc` manuals were searched, in English and German. They confirm 14 errors. For most of the others, no picture has the data needed to check them. Some pictures are of Fabric7, the previous version. The original program (`Fabric8.exe`) was not run; this is planned for the end of the project. Before citing one of these errors in a publication, confirm it in the program.
 
 ## Summary
 
@@ -82,6 +82,14 @@ The pictures of all the `.doc` manuals were searched, in English and German. The
 | 64 | Wellman: the centre of the ellipse is out of place | `Unit102.pas:1490`, `1491` | Run |
 | 65 | Wellman: the first ellipse can have R below 1 | `Unit102.pas:1488`, `1489` | Run |
 | 66 | Wellman: horizontal ellipse causes an error | `Unit102.pas:1337`, `1342`, `1967`, `2004` | Read |
+| 67 | Talbot: missing brackets in the formula for extension | `Unit63.pas:1250` | Run, manual |
+| 68 | Talbot: the angles for shortening are measured from the wrong axis | `Unit63.pas:1255`, `1256` | Run |
+| 69 | Talbot: stretched veins replace shortened ones | `Unit63.pas:1373` | Run |
+| 70 | Talbot: two axes with exchanged names | `Plotten.pas:638-645` | Run, manual |
+| 71 | Mohr diagram for strain: wrong vertical scale | `Unit91.pas:971` | Run, manual |
+| 72 | Talbot: azimuth 0 is always shortening | `Unit61.pas:306`, `410` | Read |
+| 73 | Talbot: typed azimuths are not converted | `Unit61.pas:291`, `409` | Read |
+| 74 | Mohr diagram for strain: angle of 0 causes an error | `Unit91.pas:968` | Read |
 
 ## Reading and converting data
 
@@ -451,6 +459,49 @@ The pictures of all the `.doc` manuals were searched, in English and German. The
 - **Effect:** error message with 0°.
 - **Solution:** the ellipse is drawn from its ratio and angle.
 
+### 67. Talbot: missing brackets in the formula for extension
+- **Error:** the length of one axis is calculated with `t1*ll/(ll-1)+t1*ll` instead of `t1*ll/(ll-1+t1*ll)`. The line below it, for the other axis, is right.
+- **Effect:** both ratios are wrong. With X/Y = 3 and Y/Z = 1.5, the result is 4.5 and 1.3.
+- **In the manual:** `Talbot-Methode.doc` shows 7.7 and 2.2 for a cone of 24° and 22°. The code gives exactly this; the right values are 15.6 and 1.1. A picture of an older version (`Kopie` folder) shows 4.8 and 1.6 for 42° and 25°, which is right, so the error came in a later change.
+- **Solution:** the right formula. It recovers known strains exactly.
+
+### 68. Talbot: the angles for shortening are measured from the wrong axis
+- **Error:** with the shortened veins in the middle, the angles are measured from Z, but the formula needs them from X and from Y, as in the help.
+- **Effect:** both ratios are wrong. With X/Y = 1.5 and Y/Z = 3, the result is 1.2 and 1.65.
+- **Solution:** the angles from Z are used with the formula that corresponds to them.
+
+### 69. Talbot: stretched veins replace shortened ones
+- **Error:** a `begin` is missing after the test for shortened veins. Each stretched vein is written over the last shortened one.
+- **Effect:** the axes are calculated from the wrong veins if the two types are mixed in the list. In 300 simulations with 60 veins, Z was typically (median) more than 30° away. If all the shortened veins come last, there is no effect.
+- **Solution:** only the veins of the chosen type are used.
+
+### 70. Talbot: two axes with exchanged names
+- **Error:** the axis with the smallest eigenvalue is always called Y. For extension it is Z, and for shortening it is X, because the veins spread more towards Y. The ratios do not depend on the names.
+- **Effect:** the plot shows Y in the place of Z (extension) or of X (shortening).
+- **In the manual:** in a picture of the older version (`Kopie` folder), the axis with the middle eigenvalue, 137/03, is Y, which is right. In `Talbot_Method.doc`, Y is the one with the smallest.
+- **Solution:** Y has the middle eigenvalue. If the ends of the cone are given as lines, Y is on the side of the long end.
+
+### 71. Mohr diagram for strain: wrong vertical scale
+- **Error:** the numbers of the vertical axis are calculated from the shear of the chosen line, but they are drawn as fractions of the radius of the circle.
+- **Effect:** the scale is only right for a line at 45°. The values in the list on the right are correct.
+- **In the manual:** `Mohr´s_Circle.doc` shows −0.48 at the edge of the circle, where the right value is −0.67.
+- **Solution:** the scale does not depend on the angle.
+
+### 72. Talbot: azimuth 0 is always shortening
+- **Error:** when typing the data, a negative azimuth means shortening, and the test for extension is "greater than 0".
+- **Effect:** a stretched vein with azimuth 0 is taken as shortened. With 360 it is right.
+- **Solution:** the type of the vein has its own column.
+
+### 73. Talbot: typed azimuths are not converted
+- **Error:** in gon, the azimuth of a stretched vein is not converted, although its plunge is. With strike and side (Brunton), the list shows the converted azimuth, but the typed one is used.
+- **Effect:** wrong directions. A stretched vein typed as 100/50 gon is used as 100/45, and not 090/45.
+- **Solution:** the same conversion is used in every case.
+
+### 74. Mohr diagram for strain: angle of 0 causes an error
+- **Error:** the same as error 39: the angle is divided by its own absolute value to number the axis.
+- **Effect:** error message with 0°.
+- **Solution:** the scale does not depend on the angle.
+
 ## Changed procedures
 
 What pyfabric does differently, and why, is in [this list](changed_procedures.en-US.md). The checks planned for the original program are in [another one](windows_checks.en-US.md).
@@ -466,4 +517,4 @@ The code is right in these cases:
 
 ## Tests
 
-The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_ellipsoid_shear.py`](../tests/test_ellipsoid_shear.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except number 36, which was checked separately.
+The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_ellipsoid_shear.py`](../tests/test_ellipsoid_shear.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py), [`tests/test_talbot.py`](../tests/test_talbot.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except number 36, which was checked separately.

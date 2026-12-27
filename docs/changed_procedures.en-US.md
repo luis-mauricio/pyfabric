@@ -68,3 +68,11 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Wellman: crossing of the lines | Clicked on the picture | Calculated from the directions of the two lines. Clicks are planned for Sprint 8 | It can be repeated | – |
 | Wellman: centre | Middle of the extreme points | Middle of the reference line | The ellipse was out of place | 64 |
 | Wellman: ellipse | Starts from the extreme points; its axes are moved with the mouse | Ratio and angle. By default, it passes through the two points of the reference line, as the strain ellipse does | One value less to adjust, and no error with 0° | 65, 66 |
+| Talbot: ends of the cone | Two clicks on the net | Two lines or two angles from the axis of the cone. Clicks are planned for Sprint 8 | It can be repeated | – |
+| Talbot: ratios of the axes | Cubic equation, with a missing bracket or with the angles from another axis; angles rounded to even degrees | Quadratic equation: 1 is always a solution of the cubic one, and means no strain. Angles without rounding | The ratios were wrong | 67, 68 |
+| Talbot: impossible cones | Gives a result anyway | Shows a message if the angles do not fit a constant volume | The ratios would have no meaning | – |
+| Talbot: veins on the wrong side | Not reported | Reports how many veins do not agree with the cone | It helps to choose the ends | – |
+| Talbot: axes | Uses some veins of the other type; two names are exchanged | Uses only the veins inside the cone; Y is the middle axis | The axes were out of place | 69, 70 |
+| Talbot: cone on the net | Ellipse on the plane of the plot, turned to its place | The calculated cone | It shows exactly the limit used for the ratios | – |
+| Talbot: input | Negative azimuths for shortening | A column with the type of strain; the same conversions as for other lines | Some azimuths were read with the wrong type or unit | 72, 73 |
+| Mohr diagram for strain | Scale from the shear of the chosen line; λ rounded to two decimal places | Scale from the circle; no rounding | The scale was wrong, and 0° caused an error | 71, 74 |

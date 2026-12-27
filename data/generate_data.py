@@ -38,6 +38,8 @@ ANSWERS = {
     "markers": {"ratio": 2, "angle": 30, "noise": 1, "n": 12},
     # Pebbles, in whole numbers: ratios of the axes, with a random error of 8%.
     "ellipsoids": {"xy": 1.5, "yz": 2, "noise": 0.08, "n": 15},
+    # Stretched and shortened veins. X and Y are perpendicular, and the volume is constant.
+    "veins": {"x": (60, 20), "y": (150, 0), "xy": 3, "yz": 1.5, "noise": 2, "n": 120},
 }
 
 
@@ -208,6 +210,18 @@ def generate():
     middle = short * a["yz"] * np.exp(rng.normal(0, a["noise"], a["n"]))
     long = middle * a["xy"] * np.exp(rng.normal(0, a["noise"], a["n"]))
     data["ellipsoids"] = ("long,middle,short", np.rint(np.column_stack([long, middle, short])))
+
+    a = ANSWERS["veins"]
+    x, y = to_vector(*a["x"]), to_vector(*a["y"])
+    frame = np.stack([x, y, np.cross(x, y)])
+    middle = (a["yz"] / a["xy"]) ** (1 / 3)
+    lengths = np.array([a["xy"] * middle, middle, middle / a["yz"]])
+    lines = rng.normal(size=(a["n"], 3))
+    lines /= np.linalg.norm(lines, axis=1)[:, None]
+    extended = ((lines @ frame.T / lengths) ** 2).sum(axis=1) < 1
+    measured = lines + rng.normal(0, np.radians(a["noise"]), lines.shape)
+    measured /= np.linalg.norm(measured, axis=1)[:, None]
+    data["veins"] = ("trend,plunge,strain", np.column_stack([*to_angles(measured), extended]))
     return data
 
 

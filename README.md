@@ -4,7 +4,7 @@
 
 Open Python code for structural geology data analysis, based on the methods of Fabric8.
 
-> **Work in progress.** Available now: reading and saving data, angles, intersections, rotations, stereonets, statistics, rose diagrams, density contours, fabric shape diagrams, significance test, clusters, fault analysis, fold analysis and strain (Rf/φ, Fry, projection and Wellman methods, Flinn and Hsü diagrams, shear box). See the [plan](PRD.md) (in Portuguese).
+> **Work in progress.** Available now: reading and saving data, angles, intersections, rotations, stereonets, statistics, rose diagrams, density contours, fabric shape diagrams, significance test, clusters, fault analysis, fold analysis and strain (Rf/φ, Fry, projection, Wellman and Talbot methods, Flinn, Hsü and Mohr diagrams, shear box). See the [plan](PRD.md) (in Portuguese).
 
 ## Getting started
 
@@ -125,6 +125,20 @@ print(ellipsoid_shape(read_ellipsoids("data/ellipsoids.csv")))
 diagram = HsuDiagram()
 diagram.add(read_ellipsoids("data/ellipsoids.csv"))
 diagram.save("hsu.png")
+```
+
+Strain in three dimensions, from stretched and shortened veins:
+
+```python
+from pyfabric import read_veins, talbot
+
+veins, extended = read_veins("data/veins.csv")
+strain = talbot(veins, extended, inside="extension", long_end=50, short_end=30)
+print(strain)
+net = Stereonet()
+net.veins(veins, extended)
+net.strain_cone(strain)
+net.save("talbot.png")
 ```
 
 For step-by-step guides, run `jupyter lab` and open the notebooks in `examples/` that end in `en-US`.

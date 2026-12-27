@@ -27,8 +27,11 @@ from pyfabric import (
     read_lines,
     rf_phi,
     rotate,
+    strain_along_line,
     stress_ratio,
+    talbot,
     theoretical_striations,
+    vein_axes,
 )
 
 DOCS = Path(__file__).parents[1] / "docs"
@@ -141,7 +144,7 @@ def test_coverage_of_fabric8():
         if row["status"] in ("migrated", "other method") and row["line"]:
             assert row["read"] != "no", row
         if row["status"] == "later":
-            assert row["sprint"] in ("7C", "8", "10"), row  # sprints not finished yet
+            assert row["sprint"] in ("8", "10"), row  # sprints not finished yet
     for language in ("en-US", "pt-BR"):
         shown = {r[0].strip("`"): int(r[1]) for r in rows("coverage", language)[2:]}
         assert shown == counts
@@ -201,3 +204,22 @@ def test_ellipsoid_and_wellman_values():
     axes = (1500, 1400, 1300)
     assert np.prod(axes, dtype=np.int64) > 2**31  # error 63
     assert ellipsoid_shape(axes).elongations[0].round(2).tolist() == [0.07, 0, -0.07]
+
+
+def test_talbot_values():
+    veins = Line([277, 270, 284, 277], [13, 13, 13, 18])  # error 67
+    ours = talbot(veins, [1] * 4, "extension", 24, 22)
+    assert (ours.xy, ours.yz) == pytest.approx((15.6, 1.1), abs=0.051)
+    assert fabric8.talbot(74.3, 68.6, "shortening") == pytest.approx((1.2, 1.65), abs=0.03)
+    ours = talbot(Line([0, 90, 180, 270], [80] * 4), [0] * 4, "shortening", 74.3, 68.6)
+    assert (ours.xy, ours.yz) == pytest.approx((1.5, 3.0), abs=0.02)  # error 68
+    mixed = [(0, 80), (45, 5), (90, 80), (45, 5), (180, 80), (45, 5), (270, 80), (45, 5)]
+    extended = [0, 1] * 4  # error 69
+    assert fabric8.talbot_selection(mixed, extended) == [(45, 5)] * 4
+    z = vein_axes(Line(*zip(*mixed)), extended, "shortening")[2]
+    assert angle_between(z, Line(0, 90)) < 1e-6
+    axes = vein_axes(Line([0, 40, 320, 0, 180], [0, 0, 0, 10, 10]), [1] * 5, "extension")
+    assert angle_between(axes[1], Line(90, 0)) < 1e-6  # error 70
+    assert angle_between(axes[2], Line(0, 90)) < 1e-6
+    ours = strain_along_line(0.2, -0.3, 0)  # error 74
+    assert (ours.elongation, ours.shear_strain) == pytest.approx((0.2, 0))

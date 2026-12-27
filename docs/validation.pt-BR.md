@@ -27,6 +27,8 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 | Diagrama de Wellman | Linhas com deformação conhecida | Todos os pontos ficam na elipse de deformação |
 | Diagramas de Flinn e Hsü | Valores calculados à mão; alongamentos de 7 elipsoides em uma imagem do manual do Fabric8; fórmulas do [structr](https://tobiste.github.io/structr/reference/hsu_plot.html) | Iguais |
 | Cisalhamento simples e achatamento | Solução exata para um círculo; deslocamento de cada pixel no Fabric8, com e sem cisalhamento crescente | Iguais à solução; diferenças de até 1% em relação ao Fabric8 |
+| Método de Talbot | Dez elipsoides com forma conhecida e volume constante | As razões são recuperadas exatamente a partir dos ângulos certos do cone |
+| Diagrama de Mohr para deformação | Um ângulo reto deformado com uma matriz | Igual |
 | Abertura esférica | Desvio-padrão angular, 81°/√*k* | Quase igual em dados concentrados; contém cerca de 65% das medidas |
 | Abertura circular | Guirlandas com abertura conhecida | **Menor que a abertura real** (ver abaixo) |
 | Contagem por calota | mplstereonet 0.6.3, calota de 1% | Coincide em 3.721 pontos por conjunto |
@@ -48,6 +50,8 @@ Os manuais do Fabric8 têm imagens do programa com dados e resultados. O pyfabri
 | Interseção de planos | 7 pares | Coincide, exceto por arredondamento |
 | Coeficientes de Fourier de dobras | 6 dobras | Coincide |
 | Tensão em um plano (Mohr) | 2 casos | Coincide |
+| Deformação de uma linha (Mohr) | 1 caso | Mesmos valores; a escala difere por causa do erro 71 |
+| Método de Talbot | 2 cones | Coincide com a versão mais antiga (4,8 e 1,6); a atual difere por causa do erro 67 |
 | Rf/φ: médias e simetria | 37 objetos, lidos no gráfico | Coincide |
 | Estrias teóricas no diagrama de Hoeppener | Cerca de 290 traços, medidos na imagem | Coincide: diferença típica de 1,2°, a precisão da medida |
 | Contornos de densidade | 100 planos | Mesmo máximo (19%); a posição difere por causa do erro 17 |
@@ -114,6 +118,13 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 - A intensidade da deformação e a forma não dependem do volume. Os alongamentos dependem: eles supõem que o volume não mudou. Por isso, podem ser diferentes dos que estão no arquivo.
 - Na caixa de cisalhamento, `factor` só mostra o aspecto de um cisalhamento que cresce para cima. É a fórmula do Fabric8, sem significado físico.
 - Wellman (1962), Flinn (1962), Hossack (1968) e Hsu (1966) não foram lidos no original.
+
+**Método de Talbot.**
+- As razões mudam muito com os dois ângulos. Em simulações com X/Y = 3 e Y/Z = 1,5, um erro de 2° em cada ângulo deu X/Y de 2,6 a 3,4 em 80% dos casos. Perto de um cone de 24° e 22°, como no manual, 2° levam X/Y de 12 a 20.
+- Os eixos precisam de veios em todas as direções. Com 60 veios em todas as direções e erro de 2°, o erro típico foi de 8° para X com os veios esticados no meio, e de 15° para Z com os encurtados. Os outros dois eixos foram menos certos, com 11° a 32°. Se os afloramentos esconderem algumas direções, o erro é maior.
+- Se o cone for quase redondo, os outros dois eixos não são definidos.
+- O método supõe volume constante e que os veios acompanham a rocha. Veios mais resistentes que a rocha podem mostrar menos deformação, por isso o resultado é um mínimo. Um veio que primeiro encurtou e depois esticou deve ficar de fora.
+- Talbot (1970) não foi lido no original. As fórmulas vêm da ajuda do Fabric8 e foram deduzidas de novo e testadas.
 
 ## Fontes
 

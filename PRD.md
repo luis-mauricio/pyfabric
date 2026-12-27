@@ -63,7 +63,7 @@ Depois da Sprint 5, o código das Sprints 1 a 5 foi relido para completar esses 
 | **6** | Dobras: Fourier, T'α/α e isógonas | Concluída |
 | **7A** | Strain a partir de objetos: Rf/φ, Fry e Panozzo | Concluída |
 | **7B** | Strain: Wellman, Flinn/Hsü e cisalhamento simples | Concluída |
-| **7C** | Strain: Talbot e Mohr de deformação | Planejada |
+| **7C** | Strain: Talbot e Mohr de deformação | Concluída |
 | **8** | Mapa estrutural, reconstrução de dados a partir de imagem e imagem no fundo do estereograma | Planejada |
 | **9** | Validação final, documentação e exemplos | Planejada |
 | **10** | Interface gráfica, com clique no estereograma para ver a medida e traçar o círculo máximo | Planejada |
@@ -330,10 +330,30 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 
 **Imagens dos manuais:** depois da Sprint 7B, as imagens de todos os manuais `.doc` foram examinadas.
 
-- **Erros confirmados:** 13, 17, 19, 22, 27, 35, 42, 45 e 57, além do 59 e do 60.
+- **Erros confirmados até a Sprint 7B:** 13, 17, 19, 22, 27, 35, 42, 45 e 57, além do 59 e do 60.
 - **Erro 51:** só existe na versão mais nova do código. A tela do manual e uma cópia antiga do código estão certas.
 - **Regra 5:** os valores do pyfabric coincidem com os das telas na estatística, na rotação, nas interseções, em Fourier, em Mohr e em Rf/φ (`tests/test_manual_pictures.py`).
 - **Próximas sprints:** consultar as imagens dos manuais já na leitura.
+
+### Sprint 7C: Talbot e Mohr de deformação
+
+**Decisões**
+
+- **Talbot:** o usuário informa qual grupo de veios está no meio e as pontas do cone, como linhas ou ângulos. O volume é considerado constante, como no Fabric8.
+- **Avisos que o Fabric8 não tem:** número de veios do lado errado do cone e ângulos impossíveis com volume constante.
+- **Cliques na rede:** Sprint 8.
+
+**Tarefas**
+
+- [x] **7C.0** Ler as telas, as rotinas, a ajuda e os manuais do Fabric8, comparar com outras fontes e apresentar o resumo
+- [x] **7C.1** Talbot: eixos X, Y e Z, cone e razões, com o resultado no diagrama de Flinn
+- [x] **7C.2** Diagrama de Mohr para deformação
+- [x] **7C.3** Leitura de tabelas, dados sintéticos e notebook de exemplo
+- [x] **7C.4** Relatar os erros do Fabric8 e as soluções (nº 67 a 74)
+
+**Validação:** o método de Talbot recupera deformações conhecidas e coincide com a tela de uma versão mais antiga do Fabric8. A versão atual dá razões erradas (erros 67 e 68). Os erros 67, 70 e 71 aparecem em imagens do programa original.
+
+**Pendente:** conferir as fórmulas em Talbot (1970).
 
 ## 4. Comparação com o Fabric8: Sprints 0 a 2
 

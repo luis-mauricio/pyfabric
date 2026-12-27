@@ -68,3 +68,11 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Wellman: cruzamento das linhas | Clicado na imagem | Calculado pelas direções das duas linhas. Os cliques estão previstos para a Sprint 8 | Pode ser repetido | – |
 | Wellman: centro | Meio dos pontos extremos | Meio da linha de referência | A elipse saía do lugar | 64 |
 | Wellman: elipse | Começa pelos pontos extremos; os eixos são movidos com o mouse | Razão e ângulo. Por padrão, passa pelos dois pontos da linha de referência, como a elipse de deformação | Um valor a menos para ajustar, e sem erro com 0° | 65, 66 |
+| Talbot: pontas do cone | Dois cliques na rede | Duas linhas, ou dois ângulos a partir do eixo do cone. Os cliques estão previstos para a Sprint 8 | Pode ser repetido | – |
+| Talbot: razões dos eixos | Equação cúbica, sem parênteses ou com os ângulos a partir de outro eixo; ângulos arredondados para graus pares | Equação de segundo grau: 1 é sempre uma solução da cúbica e significa ausência de deformação. Ângulos sem arredondar | As razões saíam erradas | 67, 68 |
+| Talbot: cones impossíveis | Dá um resultado assim mesmo | Mostra uma mensagem se os ângulos não forem compatíveis com volume constante | As razões não teriam significado | – |
+| Talbot: veios do lado errado | Não informa | Informa quantos veios não concordam com o cone | Ajuda a escolher as pontas | – |
+| Talbot: eixos | Usa alguns veios do outro tipo; dois nomes estão trocados | Usa só os veios de dentro do cone; Y é o eixo do meio | Os eixos ficavam fora do lugar | 69, 70 |
+| Talbot: cone na rede | Elipse no plano do gráfico, girada até o lugar | O próprio cone calculado | Mostra exatamente o limite usado nas razões | – |
+| Talbot: entrada | Azimutes negativos para encurtamento | Uma coluna com o tipo de deformação; as mesmas conversões das outras linhas | Alguns azimutes eram lidos com o tipo ou a unidade errada | 72, 73 |
+| Mohr de deformação | Escala a partir do cisalhamento da linha escolhida; λ arredondado para duas casas | Escala a partir do círculo; sem arredondar | A escala estava errada, e 0° causava erro | 71, 74 |

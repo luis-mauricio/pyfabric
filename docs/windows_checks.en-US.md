@@ -4,7 +4,7 @@
 
 List of what is worth testing in `Fabric8.exe`, on Windows, at the end of the project. Nothing here has been run in the original program yet. The "expected" values come from routines transcribed to Python, or from reading the code.
 
-Errors 13, 17, 19, 22, 27, 35, 42, 45, 57, 59 and 60 already appear in pictures of the original program, in its manuals. If time is short, leave them for last. Error 51 depends on the version: an older one did not have it.
+Errors 13, 17, 19, 22, 27, 35, 42, 45, 57, 59, 60, 67, 70 and 71 already appear in pictures of the original program, in its manuals. If time is short, leave them for last. Error 51 depends on the version: an older one did not have it.
 
 **Before starting**
 
@@ -35,6 +35,9 @@ Errors 13, 17, 19, 22, 27, 35, 42, 45, 57, 59 and 60 already appear in pictures 
 | High | Rf/φ: strain ratio and symmetry | The first 40 objects of `data/ellipses.csv`, angles in whole degrees, 5% | Rs = 1.7, symmetry 0.60 | Rs = 2.2, symmetry 0.80 | 51, 52 |
 | High | Rf/φ: mean direction | Rf 2.0, 2.4, 1.8, 2.2, 3.0 and 2.6, with φ −50, −55, −60, −65, −70 and −58 | Mean 60, line drawn at −30, symmetry 0.00 | Mean −60, symmetry 0.67 | 49, 50 |
 | High | Wellman: centre and first ellipse | Text file `test.wel`: any first line, and then 520,279, 504,213, 393,224, 354,245 and 320,271, one point in each line. Open the option to rotate the ellipse and press OK without turning it | Centre at 420,246 and R = 0.33 | The points are on an ellipse with centre 400,300, R = 2 and 30° | 64, 65 |
+| High | Talbot: ratios, extension | Any file of veins with the stretched ones in the middle. Choose "Extension" and click on the ends of the ellipse. Note the points clicked | For a cone of 24° and 22°, 7.7 and 2.2, as in the manual | 15.6 and 1.1 | 67 |
+| High | Talbot: ratios, shortening | Shortened veins in the middle; choose "Shortening" and click at about 74° and 69° from Z | 1.2 and 1.65 | 1.5 and 3.0 | 68 |
+| High | Talbot: axes with mixed veins | Shortened veins 000/80, 090/80, 180/80 and 270/80, each one followed by the stretched vein 045/05. Choose "Shortening" | One axis at 045/05, the stretched vein | Z at 000/90 | 69 |
 | Medium | Correction of the striation | Type the fault 070/37, striation 165/−2 | 342/−1 | 342/+2, the same movement | 34 |
 | Medium | Legend of the dihedra | The 12 faults below | The "20%" line is where 1 of the 12 faults agrees | At 20% of the faults | 35 |
 | Medium | Mohr diagram | σ1 100, σ2 20, angle 0 | Error message or program closes | σn 100, τ 0 | 39 |
@@ -56,6 +59,8 @@ Errors 13, 17, 19, 22, 27, 35, 42, 45, 57, 59 and 60 already appear in pictures 
 | Medium | Hsü: amount of strain | Axes 120/100/100 and 140/120/80 | The first point at the edge, at 1.32, and the second at 0.61. The first value is in a picture of the manual | 0.15 and 0.41 | 59 |
 | Medium | Shear box: flattening | Rectangle or picture, flattening to 70% and then to 40% | 45% of the height, as in the manual; then upside down or nothing | 70% and 40% | 60 |
 | Medium | Hsü: grid | Axes 140/120/80 | Point at 0.54 between the lines of ν | 0.45 | 61 |
+| Medium | Talbot: names of the axes | Stretched veins 000/00, 040/00, 320/00, 000/10 and 180/10. Choose "Extension" | Y at 000/90 and Z at 090/00 | Y at 090/00 and Z at 000/90 | 70 |
+| Medium | Mohr for strain: vertical scale | e1 0.2, e2 −0.3, angle −23 | −0.48 at the edge of the circle, as in the manual | −0.67 | 71 |
 | Low | File of pairs | Open a file of faults where a plane has a dip of 88 | 85 | 88 | 2 |
 | Low | Plane dipping east | Convert the file with 090/30 to strike and back | 270/30 | 090/30 | 4 |
 | Low | Click on the edge | Click on the outer circle, in Lambert | Plunge 90 | 0 | 5 |
@@ -75,6 +80,9 @@ Errors 13, 17, 19, 22, 27, 35, 42, 45, 57, 59 and 60 already appear in pictures 
 | Low | Flinn and Hsü: sphere | Axes 100/100/100 | Error message | Point at the origin | 62 |
 | Low | Flinn and Hsü: long axes | Axes 1500/1400/1300 | Error message or wrong elongations | 0.07, 0.00 and −0.07 | 63 |
 | Low | Wellman: horizontal ellipse | Rotate the ellipse to φ = 0 and move its long axis | Error message | Accepted | 66 |
+| Low | Talbot: azimuth 0 | Type a stretched vein 000/20 | Plotted as shortening | Extension | 72 |
+| Low | Talbot: gon and Brunton | In gon, type the stretched vein 100/50 | Plotted at 100/45 | 090/45 | 73 |
+| Low | Mohr for strain: angle 0 | e1 0.2, e2 −0.3, angle 0 | Error message | Elongation of 20%, no shear | 74 |
 | Do not test | Point skipped in the count | The effect is rare and negligible in the plot | – | – | 20 |
 
 ## What should be the same

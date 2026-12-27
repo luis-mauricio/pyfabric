@@ -27,6 +27,8 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 | Wellman diagram | Lines with a known strain | All the points are on the strain ellipse |
 | Flinn and Hsü diagrams | Values calculated by hand; elongations of 7 ellipsoids in a picture of the manual of Fabric8; formulas of [structr](https://tobiste.github.io/structr/reference/hsu_plot.html) | Same |
 | Simple shear and flattening | Exact solution for a circle; shift of each pixel in Fabric8, with and without a growing shear | Same as the solution; differences of up to 1% from Fabric8 |
+| Talbot method | Ten ellipsoids with a known shape and constant volume | The ratios are recovered exactly from the right angles of the cone |
+| Mohr diagram for strain | A right angle strained with a matrix | Same |
 | Spherical aperture | Angular standard deviation, 81°/√*k* | Almost the same for clustered data; it contains about 65% of the data |
 | Circular aperture | Girdles with a known opening | **Smaller than the real opening** (see below) |
 | Counting | mplstereonet 0.6.3, 1% cell | Same at 3,721 points for each data set |
@@ -48,6 +50,8 @@ The manuals of Fabric8 have pictures of the program with data and results. pyfab
 | Intersection of planes | 7 pairs | Same, except for rounding |
 | Fourier coefficients of folds | 6 folds | Same |
 | Stress on a plane (Mohr) | 2 cases | Same |
+| Strain of a line (Mohr) | 1 case | Same values; the scale differs because of error 71 |
+| Talbot method | 2 cones | Same as the older version (4.8 and 1.6); the current one differs because of error 67 |
 | Rf/φ: means and symmetry | 37 objects, read from the plot | Same |
 | Theoretical striations in the Hoeppener diagram | About 290 lines, measured on the picture | Same: typical difference of 1.2°, the precision of the measurement |
 | Density contours | 100 planes | Same maximum (19%); the position differs because of error 17 |
@@ -114,6 +118,13 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 - The amount of strain and the shape do not depend on the volume. The elongations do: they assume that the volume did not change. For this reason, they can be different from the ones in the file.
 - In the shear box, `factor` only shows what a shear that grows upwards looks like. It is the formula of Fabric8, without a physical meaning.
 - Wellman (1962), Flinn (1962), Hossack (1968) and Hsu (1966) were not read in the original.
+
+**Talbot method.**
+- The ratios change a lot with the two angles. In simulations with X/Y = 3 and Y/Z = 1.5, an error of 2° in each angle gave X/Y from 2.6 to 3.4 in 80% of the cases. Close to a cone of 24° and 22°, as in the manual, 2° take X/Y from 12 to 20.
+- The axes need veins in every direction. With 60 veins in all directions and an error of 2°, the typical error was 8° for X with the stretched veins in the middle, and 15° for Z with the shortened ones. The other two axes were less certain, with 11° to 32°. If the outcrops hide some directions, the error is larger.
+- If the cone is almost round, the other two axes are not defined.
+- The method assumes a constant volume, and that the veins follow the rock. Veins stronger than the rock may show less strain, so the result is a minimum. A vein that was first shortened and then stretched should be left out.
+- Talbot (1970) was not read in the original. The formulas come from the help of Fabric8, and were derived again and tested.
 
 ## Sources
 
