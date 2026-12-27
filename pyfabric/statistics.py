@@ -158,8 +158,10 @@ def principal_axes(data):
 def _directions(azimuths, lengths):
     """Checked azimuths and lengths, as one-dimensional arrays."""
     azimuths = np.atleast_1d(np.asarray(azimuths, dtype=float))
-    if azimuths.ndim != 1 or not len(azimuths):
-        raise ValueError("azimuths must be a sequence of numbers")
+    if azimuths.ndim != 1:
+        raise ValueError("azimuths must be a list of numbers, without rows and columns")
+    if not len(azimuths):
+        raise ValueError("there are no azimuths")
     if not np.all((azimuths >= 0) & (azimuths <= 360)):
         raise ValueError("azimuths must be between 0 and 360")
     if lengths is None:

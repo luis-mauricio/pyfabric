@@ -66,7 +66,7 @@ Depois da Sprint 5, o código das Sprints 1 a 5 foi relido para completar esses 
 | **7C** | Strain: Talbot e Mohr de deformação | Concluída |
 | **8A** | Mapa estrutural, com símbolos, estereogramas e imagem de fundo | Concluída |
 | **8B** | Imagens: reconstrução de dados, roseta, cliques em mapas e fotos e imagem no fundo do estereograma | Concluída |
-| **9** | Validação final, documentação e exemplos | Planejada |
+| **9** | Validação final, documentação e exemplos | Concluída |
 | **10** | Interface gráfica, com clique no estereograma para ver a medida e traçar o círculo máximo | Planejada |
 
 Cada sprint inclui os testes dos seus próprios métodos. A Sprint 9 é uma revisão geral, não o primeiro momento de validação.
@@ -400,6 +400,27 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 **Validação:** 52 medidas mostradas em 5 telas dos manuais do Fabric8 coincidem com as do pyfabric, com diferenças de até 1,0° (graus inteiros da lista e precisão da medida na imagem).
 
 **Pendente:** testar a janela de cliques em Windows e Linux.
+
+### Sprint 9: Validação final, documentação e exemplos
+
+**Decisões**
+
+- **Máximo de densidade:** quando vários pontos têm o mesmo máximo, a posição é o centro da maior área formada por eles. O Fabric8 informa o último ponto. O valor do máximo não muda.
+- **Versões mínimas das bibliotecas:** NumPy 2.3.5, pandas 2.2.3 e Matplotlib 3.9.2. Com versões mais antigas do NumPy, os diedros mostravam um aviso falso no Mac.
+
+**Tarefas**
+
+- [x] **9.1** Conferir a instalação do zero, os links, a igualdade entre os idiomas e o comportamento com dados problemáticos
+- [x] **9.2** Procurar contas simples nas rotinas do Fabric8 marcadas como "sem cálculo" (erros 88 e 89)
+- [x] **9.3** Corrigir a posição do máximo de densidade
+- [x] **9.4** Testar também com as versões mínimas das bibliotecas, no GitHub
+- [x] **9.5** Completar os notebooks 1, 2, 3 e 5
+
+**Pendente**
+
+- Confirmar os erros no Fabric8 original, no Windows.
+- Conferir em Lisle (1985), Talbot (1970) e Wallbrecher (1986), ainda não lidos.
+- Testar com dados reais já interpretados.
 
 ## 4. Comparação com o Fabric8: Sprints 0 a 2
 

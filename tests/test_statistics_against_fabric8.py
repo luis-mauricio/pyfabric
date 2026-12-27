@@ -25,7 +25,7 @@ from pyfabric import (
     read_lines,
     read_planes,
 )
-from pyfabric.density import contour_levels, count_maximum, density_grid
+from pyfabric.density import contour_levels, count_maximum, density, density_grid
 
 DATA = Path(__file__).parents[1] / "data"
 
@@ -237,8 +237,12 @@ def test_contour_maximum_and_levels():
         count, azimuth, inclination = fabric8.isol(data, cell)
         maximum, position = count_maximum(lines(data))
         assert maximum == pytest.approx(count * 100 / (n * cell))
-        # Fabric8 gives a position 3 degrees too high (error 17 of the report).
-        same += angle_between(position, Line((azimuth - 3) % 360, inclination - 3)) < 1e-4
+        # Fabric8 gives a position 3 degrees too high (error 17 of the report), and
+        # the last point if several have the maximum; pyfabric gives their centre.
+        theirs = Line((azimuth - 3) % 360, inclination - 3)
+        same += density(lines(data), theirs, cell=cell) == pytest.approx(maximum)
+        # Between the points of the count, the density can be slightly higher.
+        assert density(lines(data), position, cell=cell) >= maximum - 1e-9
         expected = [np.exp(np.log(0.8 * maximum) / 4 * i) for i in range(5)]
         np.testing.assert_allclose(contour_levels(maximum), expected)
     # Error 20 of the report: rarely, Fabric8 misses one datum at one of the points.

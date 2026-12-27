@@ -8,11 +8,12 @@ from pyfabric import (
     RoseDiagram,
     Stereonet,
     angle_between,
+    circular_statistics,
     density,
     rose_sectors,
     unproject,
 )
-from pyfabric.density import cell_angle, contour_levels, density_grid
+from pyfabric.density import cell_angle, contour_levels, count_maximum, density_grid
 
 
 @pytest.fixture(autouse=True)
@@ -155,3 +156,31 @@ def test_chosen_levels_are_percentages(planes):
         assert result.maximum == pytest.approx(100 * inside / len(planes))
     scalar = Stereonet().contours(planes, method="scalar_product", levels=[2, 10])
     assert scalar.unit == "sum"
+
+
+@pytest.mark.parametrize("n", [5, 20, 100])
+def test_maximum_of_equal_data_is_at_the_data(n):
+    value, position = count_maximum(Plane([10] * n, [20] * n))
+    assert value == pytest.approx(n)
+    assert angle_between(position, Plane(10, 20)) < 1.5
+
+
+def test_maximum_shared_by_several_points():
+    # Across the edge of the net: the two sides are one area.
+    _, position = count_maximum(Line([90, 270] * 5, [1, 1] * 5))
+    assert angle_between(position, Line(90, 0)) < 1.5
+    # Two equal clusters far apart: one of them, and not a point between them.
+    data = Line([0] * 5 + [90] * 5, [45] * 10)
+    _, position = count_maximum(data, cell=1)
+    assert min(angle_between(position, Line(a, 45)) for a in (0, 90)) < 1.5
+    # A ring: its centre has no data, so the answer is a point of the ring.
+    ring = Line(range(0, 360, 4), [50] * 90)
+    value, position = count_maximum(ring, cell=1)
+    assert density(ring, position, cell=1) == pytest.approx(value)
+
+
+def test_no_directions():
+    with pytest.raises(ValueError, match="there are no azimuths"):
+        RoseDiagram([])
+    with pytest.raises(ValueError, match="list of numbers"):
+        circular_statistics([[10, 20], [30, 40]])

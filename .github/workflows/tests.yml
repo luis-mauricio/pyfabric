@@ -11,11 +11,18 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ["3.12", "3.14"]
+        versions: [newest]
+        include:
+          - python-version: "3.12"
+            versions: oldest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
+      - name: Use the oldest accepted versions
+        if: matrix.versions == 'oldest'
+        run: sed -i 's/>=/==/' requirements.txt
       - run: pip install -r requirements.txt
       - run: python -m pytest

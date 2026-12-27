@@ -2,7 +2,7 @@
 
 # Erros encontrados no Fabric8 e soluções no pyfabric
 
-Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 8B, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
+Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 9, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
 
 **Como cada erro foi verificado**
 
@@ -105,6 +105,8 @@ A pasta `Kopie` também tem uma cópia mais antiga do código-fonte. Os erros 19
 | 85 | Mapa a partir do Excel: gon e Brunton são ignorados | `Unit84.pas:566` | Lido |
 | 86 | Roseta a partir de imagem: norte para baixo | `Unit78.pas:1138` | Lido |
 | 87 | Cliques em fotos: divisão por zero | `Unit67.pas:1091`, `Unit68.pas:716`, `Unit69.pas:1283`, `Unit74.pas:1140`, `Unit102.pas:1271` | Lido |
+| 88 | Leste e oeste alterados em 1° na conversão para direção | `Unit4.pas:1470` | Lido |
+| 89 | Arquivos de Rf/φ: φ de 90 e 180 alterado, e objetos deixados de fora | `Unit88.pas:614` | Lido |
 
 ## Leitura e conversão de dados
 
@@ -582,6 +584,16 @@ A pasta `Kopie` também tem uma cópia mais antiga do código-fonte. Os erros 19
 - **Erro:** o ângulo entre dois cliques é calculado com uma divisão, sem teste para zero.
 - **Efeito:** mensagem de erro se o eixo longo no diagrama de Fry ou a linha entre os pontos de inflexão for vertical, se a linha de referência do método de Wellman for vertical, ou se a linha entre as charneiras for horizontal.
 - **Solução:** uma só função gira os pontos de uma imagem e aceita todos os ângulos.
+
+### 88. Conversão para direção: leste e oeste
+- **Erro:** quando um sentido de mergulho ou de caimento é digitado para ser convertido em direção, 090 vira 089 e 270 vira 269. O valor alterado também é o que fica guardado. A tela só tem N ou S para o lado do mergulho, e nenhum dos dois serve para um plano que mergulha exatamente para leste ou oeste.
+- **Efeito:** 1° de diferença, só nesses dois sentidos.
+- **Solução:** nada é alterado. A notação com direção também aceita E e W: `090/30` é `N-S/30E`.
+
+### 89. Arquivos de Rf/φ: dados alterados e ausentes
+- **Erro:** ao abrir um arquivo, φ = 90 vira 89 e φ = 180 vira 179. Objetos com razão menor que 1 são deixados de fora sem aviso.
+- **Efeito:** 1° de diferença nesses ângulos. Se os eixos foram trocados em algumas linhas, o resultado usa menos objetos e o usuário não fica sabendo.
+- **Solução:** os ângulos são mantidos, e uma razão menor que 1 gera uma mensagem de erro.
 
 ## Procedimentos alterados
 

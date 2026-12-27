@@ -96,6 +96,8 @@ Os erros 13, 17, 19, 22, 27, 35, 42, 45, 57, 59, 60, 67, 70, 71 e 75 já aparece
 | Baixa | Mapa a partir do Excel: gon | Escolher gon, com um plano 100/50 na planilha | 100/50 | 090/45 | 85 |
 | Baixa | Roseta de imagem: norte | Uma imagem girada em 180°, com cliques nas pontas sul e norte | Continua invertida | É girada | 86 |
 | Baixa | Fry: elipse vertical | Clicar nas duas pontas do eixo longo com o mesmo x | Mensagem de erro | Aceita | 87 |
+| Baixa | Conversão para direção: leste | Digitar o plano 090/30 na conversão de sentido de mergulho para direção | 089/30 e 179/30 N | 090/30 e N-S/30E | 88 |
+| Baixa | Rf/φ: abrir um arquivo | Salvar objetos com φ 90 e 180, fechar o programa e abrir o arquivo | φ 89 e −1 na lista | 90 e 0 (o mesmo que 180) | 89 |
 | Não testar | Ponto pulado na contagem | O efeito é raro e desprezível no gráfico | – | – | 20 |
 
 ## O que deve ser igual

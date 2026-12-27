@@ -2,7 +2,7 @@
 
 # Errors found in Fabric8 and solutions in pyfabric
 
-Errors found in the Fabric8 source code during the migration, up to Sprint 8B, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
+Errors found in the Fabric8 source code during the migration, up to Sprint 9, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
 
 **How each error was checked**
 
@@ -105,6 +105,8 @@ The `Kopie` folder also has an older copy of the source code. Errors 19, 51, 60,
 | 85 | Map from Excel: gon and Brunton are ignored | `Unit84.pas:566` | Read |
 | 86 | Rose diagram from a picture: north that points down | `Unit78.pas:1138` | Read |
 | 87 | Clicks on photos: division by zero | `Unit67.pas:1091`, `Unit68.pas:716`, `Unit69.pas:1283`, `Unit74.pas:1140`, `Unit102.pas:1271` | Read |
+| 88 | East and west changed by 1° in the conversion to strike | `Unit4.pas:1470` | Read |
+| 89 | Rf/φ files: φ of 90 and 180 changed, and objects left out | `Unit88.pas:614` | Read |
 
 ## Reading and converting data
 
@@ -582,6 +584,16 @@ The `Kopie` folder also has an older copy of the source code. Errors 19, 51, 60,
 - **Error:** the angle between two clicks is calculated with a division, without a test for zero.
 - **Effect:** error message if the long axis in the Fry diagram or the line between the inflection points is vertical, if the reference line of the Wellman method is vertical, or if the line between the hinges is horizontal.
 - **Solution:** one function turns the points of a picture, and accepts every angle.
+
+### 88. Conversion to strike: east and west
+- **Error:** when a dip direction or a trend is typed to be converted to strike notation, 090 becomes 089 and 270 becomes 269. The changed value is also the one that is kept. The screen only has N or S for the side of the dip, and neither fits a plane that dips exactly east or west.
+- **Effect:** 1° of difference, only for these two directions.
+- **Solution:** nothing is changed. The strike notation also accepts E and W: `090/30` is `N-S/30E`.
+
+### 89. Rf/φ files: changed and missing data
+- **Error:** when a file is opened, φ = 90 becomes 89 and φ = 180 becomes 179. Objects with a ratio below 1 are left out without a warning.
+- **Effect:** 1° of difference in these angles. If the axes were exchanged in some rows, the result uses fewer objects and the user does not know.
+- **Solution:** the angles are kept, and a ratio below 1 gives an error message.
 
 ## Changed procedures
 

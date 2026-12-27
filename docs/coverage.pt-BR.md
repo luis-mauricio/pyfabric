@@ -10,16 +10,16 @@ A [lista completa](coverage.csv), em inglês, tem os 175 arquivos de código do 
 
 | Situação | Linhas | Significado |
 |---|---|---|
-| `migrated` | 176 | O cálculo ou desenho está no pyfabric |
+| `migrated` | 178 | O cálculo ou desenho está no pyfabric |
 | `other method` | 55 | O pyfabric chega ao mesmo resultado de outra forma, como NumPy ou Matplotlib |
 | `later` | 16 | Planejado; a coluna `sprint` mostra quando |
 | `out of scope` | 57 | Impressão, relatórios em RTF, HPGL e DXF, e formatos de arquivo do Fabric8 |
 | `not used` | 66 | O próprio Fabric8 não usa |
 | `no calculation` | 171 | Menus, cores, textos, arquivos e bibliotecas |
 
-**Coluna `read` (lido):** `yes` (sim), `partly` (em parte) ou `no` (não). Foi medida comparando o código-fonte com o que foi mostrado durante a migração, e não de memória. Todas as rotinas migradas foram lidas; onde está `partly`, só faltam linhas de cores, botões e imagens.
+**Coluna `read` (lido):** `yes` (sim), `partly` (em parte) ou `no` (não). Foi medida comparando o código-fonte com o que foi mostrado durante a migração, e não de memória. Todas as rotinas migradas foram lidas por inteiro.
 
 **Limites**
 
-- As rotinas das telas foram separadas por um programa, que procura funções matemáticas e chamadas às rotinas de cálculo. Um cálculo simples, só com somas e multiplicações, pode estar na linha "other routines", que não foi lida por inteiro.
+- As rotinas das telas foram separadas por um programa, que procura funções matemáticas e chamadas às rotinas de cálculo. Um cálculo simples, só com somas e multiplicações, pode estar na linha "other routines", que não foi lida por inteiro. Na Sprint 9, uma segunda busca procurou contas simples nessas linhas, e as encontradas foram lidas. Duas delas alteram dados (erros 88 e 89).
 - Ler uma rotina não garante que todos os seus erros foram encontrados.

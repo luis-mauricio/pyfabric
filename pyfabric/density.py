@@ -110,7 +110,7 @@ class Contours:
     """Result of Stereonet.contours."""
 
     maximum: float  #: highest density
-    position: Plane | Line  #: orientation with the highest density (one of them, if several)
+    position: Plane | Line  #: orientation with the highest density, or the centre of the area
     levels: np.ndarray
     #: "×" for multiples of an even distribution, "%" for percent of the data, "sum" for
     #: the sum of the powers of the cosines
@@ -134,12 +134,35 @@ def count_maximum(data, cell=None):
     """Highest density by counting, on the points used by Fabric8, and its position.
 
     Between these points, the density can be slightly higher. If several points
-    have the same density, the last one is given, as in Fabric8.
+    have the same density, the centre of the largest area that they form is given.
     """
-    nodes = _nodes()
-    values = density(data, nodes, cell=cell)
-    top = np.flatnonzero(values >= values.max() - 1e-9)[-1]
-    return float(values[top]), type(data).from_vector(nodes[top].vector)
+    nodes = _nodes().vector
+    vectors = _vectors(data, 1)
+    values = _density(vectors, nodes, "count", cell, None)
+    best = values.max()
+    top = _largest_area(nodes[values >= best - 1e-9])
+    centre = np.linalg.eigh(top.T @ top)[1][:, -1]
+    centre = centre if centre[2] >= 0 else -centre
+    if _density(vectors, centre[None], "count", cell, None)[0] < best - 1e-9:
+        # The centre of a curved area can be outside it: use the nearest point.
+        centre = top[np.argmax(np.abs(top @ centre))]
+    return float(best), type(data).from_vector(centre)
+
+
+def _largest_area(points):
+    """The largest group of neighbouring points of _nodes (the first one, if equal)."""
+    near = np.abs(points @ points.T) > np.cos(np.radians(4.5))
+    left, largest = np.ones(len(points), dtype=bool), np.array([], dtype=int)
+    while left.any():
+        area = np.zeros(len(points), dtype=bool)
+        new = np.arange(len(points)) == np.argmax(left)
+        while new.any():
+            area |= new
+            new = near[new].any(axis=0) & ~area
+        left &= ~area
+        if area.sum() > len(largest):
+            largest = np.flatnonzero(area)
+    return points[largest]
 
 
 def scalar_product_mean(data, smoothing=4):

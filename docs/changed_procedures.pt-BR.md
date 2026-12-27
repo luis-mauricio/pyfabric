@@ -8,7 +8,7 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 |---|---|---|---|---|
 | Arredondamento | Arredonda azimute e mergulho para graus inteiros a cada etapa | Só arredonda o que é mostrado | Os arredondamentos se acumulam ao longo das etapas | – |
 | Ângulo entre planos ou entre linhas | Arredonda a metade do ângulo e multiplica por 2; o resultado é sempre par | Não arredonda | Um ângulo de 5° aparecia como 4° | – |
-| Leitura e conversão de dados | Altera alguns valores (0, 90 e acima de 87) e usa fórmulas diferentes ao digitar e ao converter arquivos | Mantém os valores, usa uma só conversão e mostra as linhas com valores impossíveis | O mesmo dado mudava conforme a forma de entrada | 1, 2, 3, 4 |
+| Leitura e conversão de dados | Altera alguns valores (0, 90 e acima de 87) e usa fórmulas diferentes ao digitar e ao converter arquivos | Mantém os valores, usa uma só conversão e mostra as linhas com valores impossíveis | O mesmo dado mudava conforme a forma de entrada | 1, 2, 3, 4, 88 |
 | Clique na borda da rede | Mostra caimento 90° | `unproject` devolve 0° | A borda da rede é horizontal | 5 |
 | Rotação de linhas quase verticais | Acima de 87,4°, o caimento vira 90° | Calcula o caimento em todos os casos | Erro de até 2,6° | 41 |
 | Casos sem resposta única: interseção de planos paralelos, simetria de planos perpendiculares | Mostra um resultado assim mesmo | Mostra uma mensagem | Não há uma resposta única | – |
@@ -21,6 +21,7 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Linhas dos contornos de densidade | Interpola pontos a cada 3° | Usa uma malha fina. O máximo e os níveis continuam nos pontos do Fabric8 | Linhas mais fiéis, com os mesmos valores | – |
 | Unidade dos níveis automáticos | Número de medidas na calota | Múltiplos da distribuição uniforme | Com menos de 100 medidas, o nível ficava errado | 16 |
 | Máximo de densidade e contagem | Posição com 3° a mais; às vezes pula um ponto da malha | Posição do próprio ponto; conta em todos os pontos | A posição informada não era a do máximo | 17, 20 |
+| Máximo de densidade em vários pontos | Informa o último ponto da contagem | Informa o centro da maior área formada por esses pontos. O valor do máximo é o mesmo | Com poucas medidas, o último ponto pode estar na borda da área: tipicamente a 12° do centro com 10 polos, e a 1,5° com 20 ou 30 | – |
 | Níveis e cores dos contornos | Arredonda os níveis manuais; as faixas de cor usam limites fixos | Usa os níveis informados nas linhas, nas cores e na legenda | O desenho não correspondia à legenda | 18, 19 |
 | Limites do teste de significância | Curvas de uma imagem | Limites calculados por simulação; no mínimo 5 medidas | A imagem estava na posição errada | 22 |
 | Ligação entre medidas no Clodat | Compara distâncias arredondadas para três casas e ignora parte das medidas | Compara os ângulos sem arredondar, com todas as medidas | Os grupos mudavam por causa do arredondamento e da direção | 23, 27 |
@@ -50,6 +51,7 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Isógonas de mergulho | Desenhadas à mão, com uma linha que segue o mouse | Calculadas a partir de uma curva suave que passa pelos pontos de cada limite | Pode ser repetido e fornece a espessura | 48 |
 | Desenho das calotas de contagem | Deixa de fora os nós das bordas direita e inferior e desenha alguns nós um pouco fora da rede | Desenha todos os nós dentro da rede, até a borda | O desenho não era simétrico; nenhum resultado depende dele | – |
 | Rf/φ: ângulos medidos em imagens | Horários | Anti-horários, a partir da horizontal, como nos outros métodos | Os métodos não podiam ser comparados | 57 |
+| Rf/φ: abertura de arquivos | Altera φ de 90 e 180 em 1° e deixa de fora razões menores que 1 | Mantém os ângulos e mostra uma mensagem para razões menores que 1 | Dados eram alterados ou perdidos sem aviso | 89 |
 | Rf/φ: direção média e sua linha | Errada entre −45° e −90°; a linha fica a 90° do lugar acima de 45° | Calculada no quadrante certo | A direção da deformação saía errada | 49, 50 |
 | Rf/φ: índice de simetria | Conta pixels do gráfico, fora do lugar | Compara os valores originais, pelo ângulo em relação à média | Dados simétricos eram rejeitados | 50, 51 |
 | Rf/φ: limites do teste de simetria | Alguns números de objetos não têm limite | Pertencem à classe de baixo. A tabela é a mesma | O resultado não tinha significado | 56 |

@@ -96,6 +96,8 @@ Errors 13, 17, 19, 22, 27, 35, 42, 45, 57, 59, 60, 67, 70, 71 and 75 already app
 | Low | Map from Excel: gon | Choose gon, with a plane 100/50 in the sheet | 100/50 | 090/45 | 85 |
 | Low | Rose from a picture: north | A picture turned by 180°, with clicks on the south and north ends | It stays upside down | It is turned | 86 |
 | Low | Fry: vertical ellipse | Click on the two ends of the long axis with the same x | Error message | Accepted | 87 |
+| Low | Conversion to strike: east | Type the plane 090/30 in the conversion from dip direction to strike | 089/30 and 179/30 N | 090/30 and N-S/30E | 88 |
+| Low | Rf/φ: opening a file | Save objects with φ 90 and 180, close the program and open the file | φ 89 and −1 in the list | 90 and 0 (the same as 180) | 89 |
 | Do not test | Point skipped in the count | The effect is rare and negligible in the plot | – | – | 20 |
 
 ## What should be the same

@@ -293,13 +293,13 @@ Unit102.pas,1058,ImageFotoMouseDown,yes,migrated,8B,pictures.line_angles; pictur
 Unit102.pas,1321,ImageFotoMouseMove,yes,other method,8B,pictures.line_angles; pictures.ellipse_axes,"Wellman: diagram: clicks on the picture; the axes or lines are clicked, not dragged"
 Unit102.pas,1459,ButtonEinBeendenClick,yes,migrated,7B,strain.WellmanDiagram,Wellman: diagram
 Unit102.pas,1815,ListBoxWinkelClick,yes,other method,8B,pictures.line_angles; pictures.ellipse_axes,Wellman: diagram: clicks on the picture
-Unit102.pas,1889,ButtonOKClick,partly,other method,8B,pictures.line_angles; pictures.ellipse_axes,Wellman: diagram: clicks on the picture
+Unit102.pas,1889,ButtonOKClick,yes,other method,8B,pictures.line_angles; pictures.ellipse_axes,Wellman: diagram: clicks on the picture
 Unit102.pas,1943,LangeAClick,yes,other method,8B,pictures.line_angles; pictures.ellipse_axes,"Wellman: diagram: clicks on the picture; the axes or lines are clicked, not dragged"
 Unit102.pas,1982,KurzeAClick,yes,other method,8B,pictures.line_angles; pictures.ellipse_axes,"Wellman: diagram: clicks on the picture; the axes or lines are clicked, not dragged"
 Unit102.pas,,(other routines),no,no calculation,7B,,"Wellman: diagram: menus, files, colours"
 Unit103.pas,,(other routines),no,no calculation,7B,,"Wellman: files: menus, files, colours"
 Unit11.pas,,(other routines),no,no calculation,,,"plot: files: menus, files, colours"
-Unit12.pas,931,ButtonStartClick,partly,migrated,2,stereonet,plot: diagram
+Unit12.pas,931,ButtonStartClick,yes,migrated,2,stereonet,plot: diagram
 Unit12.pas,2963,GkreisClick,yes,later,10,projection.great_circle,great circle of the clicked point
 Unit12.pas,2994,Image1MouseDown,yes,later,10,projection.unproject,click on the net
 Unit12.pas,3078,Image1MouseMove,yes,later,10,projection.unproject,click on the net
@@ -313,14 +313,14 @@ Unit16.pas,,(other routines),no,no calculation,,,"directions: typed data: menus,
 Unit17.pas,231,ButtonStartClick,yes,migrated,3,statistics; rose; density,directions: statistics
 Unit17.pas,,(other routines),no,no calculation,,,"directions: statistics: menus, files, colours"
 Unit18.pas,,(other routines),no,no calculation,,,"directions: files: menus, files, colours"
-Unit19.pas,645,ButtonStartClick,partly,migrated,3,statistics; rose; density,rose diagram
+Unit19.pas,645,ButtonStartClick,yes,migrated,3,statistics; rose; density,rose diagram
 Unit19.pas,962,ButtonOKClick,yes,migrated,3,statistics; rose; density,rose diagram
 Unit19.pas,1670,PloterstellenClick,yes,out of scope,,,"printing, HPGL and DXF"
 Unit19.pas,2216,BeschriftenJaClick,yes,migrated,3,stereonet; rose,degrees around the net
 Unit19.pas,,(other routines),no,no calculation,,,"rose diagram: menus, files, colours"
 Unit2.pas,,(other routines),no,no calculation,,,"menu: menus, files, colours"
 Unit20.pas,,(other routines),no,no calculation,,,"statistics: options: menus, files, colours"
-Unit21.pas,967,ButtonStartClick,partly,migrated,3,statistics; rose; density,statistics: diagram
+Unit21.pas,967,ButtonStartClick,yes,migrated,3,statistics; rose; density,statistics: diagram
 Unit21.pas,1807,GKreisClick,yes,later,10,projection.great_circle,great circle of the clicked point
 Unit21.pas,3209,Image1MouseDown,yes,later,10,projection.unproject,click on the net
 Unit21.pas,3288,Image1MouseMove,yes,later,10,projection.unproject,click on the net
@@ -375,7 +375,7 @@ Unit34.pas,1554,theoretischePunkte1Click,yes,migrated,5,faults; mohr,R by eigenv
 Unit34.pas,,(other routines),no,no calculation,,,"R by eigenvalues: menus, files, colours"
 Unit35.pas,,(other routines),no,no calculation,,,"R: options: menus, files, colours"
 Unit36.pas,,(other routines),no,no calculation,,,"nets: options: menus, files, colours"
-Unit37.pas,628,ButtonStartClick,partly,migrated,2,stereonet,nets: diagram
+Unit37.pas,628,ButtonStartClick,yes,migrated,2,stereonet,nets: diagram
 Unit37.pas,925,CheckBoxOKClick,yes,migrated,2,stereonet,nets: diagram
 Unit37.pas,2152,MaskEditDrehenKeyPress,yes,later,10,,turns the picture of the net
 Unit37.pas,2233,rechtsClick,yes,migrated,2,stereonet; rose,degrees around the net
@@ -386,6 +386,7 @@ Unit39.pas,,(other routines),no,no calculation,,,"R%-G%: typed data: menus, file
 Unit4.pas,879,MaskEditCFall2KeyPress,yes,migrated,1,geometry; tables,calculations: typed data
 Unit4.pas,1196,MaskEditNS2KeyPress,yes,migrated,1,geometry; tables,calculations: typed data
 Unit4.pas,1361,MaskEditPitchKeyPress,yes,migrated,1,geometry; tables,calculations: typed data
+Unit4.pas,1450,MaskEditFallenKeyPress,yes,migrated,1,notation.to_compass; tables,calculations: typed data
 Unit4.pas,1529,MaskEditDipKeyPress,yes,migrated,1,geometry; tables,calculations: typed data
 Unit4.pas,,(other routines),no,no calculation,,,"calculations: typed data: menus, files, colours"
 Unit40.pas,,(other routines),no,no calculation,,,"R%-G%: files: menus, files, colours"
@@ -442,7 +443,7 @@ Unit65.pas,,(other routines),no,no calculation,7A,,"Panozzo: options: menus, fil
 Unit66.pas,580,ImageFotoMouseDown,yes,migrated,8B,pictures.picture_points,Fry: image: clicks on the picture
 Unit66.pas,,(other routines),no,no calculation,7A,,"Fry: image: menus, files, colours"
 Unit67.pas,654,ButtonStartClick,yes,migrated,7A,strain.FryDiagram,Panozzo or Fry: diagram
-Unit67.pas,1025,ImageAuswertungMouseDown,partly,migrated,8B,pictures.ellipse_axes,Panozzo or Fry: diagram: clicks on the picture
+Unit67.pas,1025,ImageAuswertungMouseDown,yes,migrated,8B,pictures.ellipse_axes,Panozzo or Fry: diagram: clicks on the picture
 Unit67.pas,1177,ImageAuswertungMouseMove,yes,other method,8B,pictures.ellipse_axes,"Panozzo or Fry: diagram: clicks on the picture; the axes or lines are clicked, not dragged"
 Unit67.pas,1310,Kurve,yes,out of scope,7A,,ellipse calculated from all pairs; not included (error 53)
 Unit67.pas,1895,LangeAchseClick,yes,other method,8B,pictures.ellipse_axes,"Panozzo or Fry: diagram: clicks on the picture; the axes or lines are clicked, not dragged"
@@ -494,13 +495,14 @@ Unit83.pas,1441,MaskEditFalKeyPress,yes,other method,8B,pictures.picture_station
 Unit83.pas,,(other routines),no,no calculation,8B,,"map: clicks on the picture of a map: menus, files, colours"
 Unit84.pas,413,CheckBoxOKClick,yes,migrated,8A,tables.read_stations,map: Excel
 Unit84.pas,,(other routines),no,no calculation,8B,,"map: Excel: menus, files, colours"
-Unit85.pas,848,ButtonStartClick,partly,migrated,2,stereonet,great circles: diagram
+Unit85.pas,848,ButtonStartClick,yes,migrated,2,stereonet,great circles: diagram
 Unit85.pas,2856,Image1MouseDown,partly,later,10,projection.unproject,click on the net
 Unit85.pas,2933,Image1MouseMove,partly,later,10,projection.unproject,click on the net
 Unit85.pas,,(other routines),no,no calculation,,,"great circles: diagram: menus, files, colours"
 Unit86.pas,,(other routines),no,no calculation,7A,,"Rf/phi: options: menus, files, colours"
 Unit87.pas,686,ImageFotoMouseDown,yes,migrated,8B,pictures.ellipse_axes,Rf/phi: image: clicks on the picture
 Unit87.pas,,(other routines),no,no calculation,7A,,"Rf/phi: image: menus, files, colours"
+Unit88.pas,558,ButtonStartClick,yes,migrated,7A,tables.read_ellipses; strain.rf_phi,Rf/phi: diagram; opens the file
 Unit88.pas,,(other routines),no,no calculation,7A,,"Rf/phi: diagram: menus, files, colours"
 Unit89.pas,,(other routines),no,no calculation,,,"small circles: files: menus, files, colours"
 Unit9.pas,,(other routines),no,no calculation,,,"plot: options: menus, files, colours"

@@ -8,7 +8,7 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 |---|---|---|---|---|
 | Rounding | Rounds azimuth and dip to whole degrees at each step | Rounds only what is shown | The rounding adds up over several steps | – |
 | Angle between planes or between lines | Rounds half of the angle and multiplies it by 2; the result is always even | Does not round | An angle of 5° was shown as 4° | – |
-| Reading and converting data | Changes some values (0, 90 and above 87), and uses different formulas for typed data and for files | Keeps the values, uses a single conversion and shows the rows with impossible values | The same measurement changed with the way of entering it | 1, 2, 3, 4 |
+| Reading and converting data | Changes some values (0, 90 and above 87), and uses different formulas for typed data and for files | Keeps the values, uses a single conversion and shows the rows with impossible values | The same measurement changed with the way of entering it | 1, 2, 3, 4, 88 |
 | Click on the edge of the net | Shows a plunge of 90° | `unproject` gives 0° | The edge of the net is horizontal | 5 |
 | Rotation of nearly vertical lines | Above 87.4°, the plunge becomes 90° | Calculates the plunge in every case | Error of up to 2.6° | 41 |
 | Cases without a single answer: intersection of parallel planes, symmetry of perpendicular planes | Shows a result anyway | Shows a message | There is no single answer | – |
@@ -21,6 +21,7 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Lines of the density contours | Interpolates points every 3° | Uses a fine grid. The maximum and the levels still use the points of Fabric8 | More faithful lines, with the same values | – |
 | Unit of the default contour levels | Number of data in the cell | Multiples of an even distribution | With fewer than 100 data, the level was wrong | 16 |
 | Density maximum and count | Position 3° too high; sometimes skips a point of the grid | Position of the point itself; counts at every point | The position given was not the one of the maximum | 17, 20 |
+| Density maximum shared by several points | Gives the last point of the count | Gives the centre of the largest area formed by these points. The maximum is the same | With few data, the last point can be at the edge of the area: typically 12° from its centre with 10 poles, and 1.5° with 20 or 30 | – |
 | Levels and colours of the contours | Rounds the levels typed; the colour bands use fixed limits | Uses the levels given in the lines, the colours and the legend | The plot did not match the legend | 18, 19 |
 | Limits of the significance test | Curves of an image | Limits calculated by simulation; at least 5 data | The image was in the wrong position | 22 |
 | Links between data in Clodat | Compares distances rounded to three decimal places, and leaves out some data | Compares the angles without rounding, with all the data | Groups changed because of the rounding and of the direction | 23, 27 |
@@ -50,6 +51,7 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Dip isogons | Drawn by hand, with a line that follows the mouse | Calculated from a smooth curve through the points of each boundary | It can be repeated, and gives the thickness | 48 |
 | Plot of the counting cells | Leaves out the knots on the right and bottom edges, and draws some knots just outside the net | Draws all the knots inside the net, up to the edge | The plot was not symmetrical; no result depends on it | – |
 | Rf/φ: angles from pictures | Clockwise | Counterclockwise, from the horizontal, as in the other methods | The methods could not be compared | 57 |
+| Rf/φ: opening files | Changes φ of 90 and 180 by 1°, and leaves out ratios below 1 | Keeps the angles, and shows a message for ratios below 1 | Data were changed or lost without a warning | 89 |
 | Rf/φ: mean direction and its line | Wrong between −45° and −90°; the line is 90° away above 45° | Calculated in the right quadrant | The direction of the strain was wrong | 49, 50 |
 | Rf/φ: symmetry index | Counts pixels of the plot, out of place | Compares the original values, by the angle to the mean | Symmetrical data were rejected | 50, 51 |
 | Rf/φ: limits of the symmetry test | Some numbers of objects have no limit | They belong to the class below. The table is the same | The result had no meaning | 56 |
