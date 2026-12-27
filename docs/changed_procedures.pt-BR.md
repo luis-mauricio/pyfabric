@@ -46,7 +46,7 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Diagrama de Fourier e gráfico de espessura | Pontos fora dos limites não aparecem; a curva é interrompida acima de 1,5 | Os eixos aumentam para mostrá-los | Dados sumiam sem aviso | – |
 | Linhas do diagrama de Fourier | A versão impressa tem algumas linhas em outras posições | Usa sempre as da tela | As linhas da tela seguem melhor as formas ideais | – |
 | Espessura que falta | Digitada como 0 | `None` ou `nan`; 0 não é aceito | 0 é uma espessura, e não um valor ausente | – |
-| Espessura a partir do perfil | Comprimento da isógona, por cliques em uma imagem | Distância perpendicular à camada, a partir de pontos ao longo dos dois limites. Os cliques na imagem estão previstos para a Sprint 8 | Dobras similares apareciam como paralelas | 45, 46 |
+| Espessura a partir do perfil | Comprimento da isógona, por cliques em uma imagem | Distância perpendicular à camada, a partir de pontos ao longo dos dois limites. Os pontos podem ser clicados em uma imagem | Dobras similares apareciam como paralelas | 45, 46 |
 | Isógonas de mergulho | Desenhadas à mão, com uma linha que segue o mouse | Calculadas a partir de uma curva suave que passa pelos pontos de cada limite | Pode ser repetido e fornece a espessura | 48 |
 | Desenho das calotas de contagem | Deixa de fora os nós das bordas direita e inferior e desenha alguns nós um pouco fora da rede | Desenha todos os nós dentro da rede, até a borda | O desenho não era simétrico; nenhum resultado depende dele | – |
 | Rf/φ: ângulos medidos em imagens | Horários | Anti-horários, a partir da horizontal, como nos outros métodos | Os métodos não podiam ser comparados | 57 |
@@ -55,7 +55,7 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Rf/φ: limites do teste de simetria | Alguns números de objetos não têm limite | Pertencem à classe de baixo. A tabela é a mesma | O resultado não tinha significado | 56 |
 | Rf/φ: χ² | Classes fora do lugar; ângulos arredondados | Classes de mesma largura, sem arredondamento. O número de classes e as razões testadas são os mesmos | A razão de deformação saía baixa | 52 |
 | Fry: elipse calculada | Distância média entre todos os pares | Não incluída; a elipse é informada pelo usuário | Mostrava o formato da imagem | 53, 54 |
-| Fry: elipse desenhada no gráfico | Quatro cliques, e eixos que podem ser movidos | Razão, ângulo e tamanho. Os cliques estão previstos para a Sprint 8 | Ainda não há interface | 58 |
+| Fry: elipse desenhada no gráfico | Quatro cliques, e eixos que podem ser movidos | Razão, ângulo e tamanho, digitados ou obtidos com cliques nas pontas dos dois eixos. Os eixos não podem ser arrastados | Pode ser repetido | 58 |
 | Fry normalizado | Divide pela média dos dois raios | Divide pela soma, como no manual do Fabric8 | Objetos que se tocam ficam à distância 1. A razão e o ângulo não mudam | – |
 | Raio dos contornos | Distância até o vértice mais próximo | Distância até o lado mais próximo | O raio saía grande demais | 55 |
 | Ângulo no método de projeção | De 1° a 180° | De −89° a 90°, que são os mesmos eixos | Os três métodos usam os mesmos ângulos | – |
@@ -65,10 +65,10 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Flinn e Hsü: esfera | Não considerada | Desenhada na origem | Causava erro | 62 |
 | Caixa de cisalhamento: achatamento | Altura errada | A altura é a porcentagem informada | A área mudava | 60 |
 | Caixa de cisalhamento: objetos | Linhas, círculos, retângulos e imagens na tela | Quaisquer pontos e imagens; cisalhamento para os dois lados | Ainda não há interface | – |
-| Wellman: cruzamento das linhas | Clicado na imagem | Calculado pelas direções das duas linhas. Os cliques estão previstos para a Sprint 8 | Pode ser repetido | – |
+| Wellman: cruzamento das linhas | Clicado na imagem | Calculado pelas direções das duas linhas, digitadas ou obtidas com cliques nas pontas | Pode ser repetido | – |
 | Wellman: centro | Meio dos pontos extremos | Meio da linha de referência | A elipse saía do lugar | 64 |
 | Wellman: elipse | Começa pelos pontos extremos; os eixos são movidos com o mouse | Razão e ângulo. Por padrão, passa pelos dois pontos da linha de referência, como a elipse de deformação | Um valor a menos para ajustar, e sem erro com 0° | 65, 66 |
-| Talbot: pontas do cone | Dois cliques na rede | Duas linhas, ou dois ângulos a partir do eixo do cone. Os cliques estão previstos para a Sprint 8 | Pode ser repetido | – |
+| Talbot: pontas do cone | Dois cliques na rede | Duas linhas, ou dois ângulos a partir do eixo do cone. As linhas também podem ser clicadas na rede | Pode ser repetido | – |
 | Talbot: razões dos eixos | Equação cúbica, sem parênteses ou com os ângulos a partir de outro eixo; ângulos arredondados para graus pares | Equação de segundo grau: 1 é sempre uma solução da cúbica e significa ausência de deformação. Ângulos sem arredondar | As razões saíam erradas | 67, 68 |
 | Talbot: cones impossíveis | Dá um resultado assim mesmo | Mostra uma mensagem se os ângulos não forem compatíveis com volume constante | As razões não teriam significado | – |
 | Talbot: veios do lado errado | Não informa | Informa quantos veios não concordam com o cone | Ajuda a escolher as pontas | – |
@@ -85,4 +85,10 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Mapa: lado das coordenadas | Um setor (NE, NW, SE ou SW) para todos os dados | Cada coordenada pode ter sua letra ou sinal; `sector` vale para as que não têm | Permite áreas que cruzam o Equador ou Greenwich | – |
 | Mapa: coordenadas de tabelas | Graus com minutos ou segundos; metros inteiros | Também graus decimais e metros com decimais | Comuns em arquivos de GPS | 84, 85 |
 | Mapa: diagramas | Arquivos GIF, com o raio em mm | Estereograma ou roseta desenhados direto no mapa, com o diâmetro em mm | Não é preciso salvar uma imagem antes | – |
-| Cliques em mapas e fotos | Na tela | Previstos para a Sprint 8B | Ainda não há interface | 81, 82, 83, 86, 87 |
+| Cliques em imagens | Em cada tela | Uma só janela, `click_points`, aberta por um script. Os cálculos são funções separadas, que também aceitam pontos digitados | Os pontos podem ser gravados, e o cálculo, repetido. Um notebook não consegue abrir a janela | – |
+| Foto que não está nivelada | A imagem é girada | Os pontos são girados, e não a imagem | Exato, em qualquer ângulo | 87 |
+| Reconstrução: nível da imagem | O centro fica na altura do segundo clique | Uma imagem inclinada é corrigida com as duas pontas do diâmetro leste-oeste | Uma imagem digitalizada pode não estar nivelada | – |
+| Reconstrução: valores | Graus inteiros. Um ponto na altura do centro é movido em 1 pixel, para evitar divisão por zero | Sem arredondar nem mover | Mais preciso | – |
+| Reconstrução: pontos fora do círculo | Ignorados | Até 2% fora, movidos para a borda; além disso, mensagem de erro | É fácil clicar um pouco fora em linhas horizontais | – |
+| Roseta a partir de imagem | Primeiro a ponta da seta, depois o início; comprimento dividido por 5 e arredondado | Primeiro o início, depois a ponta; comprimento em pixels | A ordem mais comum | 86 |
+| Cliques em um mapa | O tipo e os ângulos são digitados depois de cada clique | As medidas e os pontos são informados separadamente | Podem vir de uma tabela | 81, 82, 83 |

@@ -3,6 +3,7 @@
 import sys
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
@@ -10,7 +11,13 @@ import pytest
 DATA = Path(__file__).parents[1] / "data"
 sys.path.insert(0, str(DATA))
 
-from generate_data import ANSWERS, generate, to_vector  # noqa: E402
+from generate_data import (  # noqa: E402
+    ANSWERS,
+    STEREONET,
+    generate,
+    stereonet_picture,
+    to_vector,
+)
 
 
 def vectors(azimuth, inclination):
@@ -162,3 +169,22 @@ def test_stations():
     assert axial_angle(eigenvectors(poles)[0], to_vector(*a["axis"])) < 5
     measured = vectors(lines.azimuth, lines.inclination)
     assert axial_angle(eigenvectors(measured)[-1], to_vector(*a["axis"])) < 5
+
+
+def test_stereonet_picture():
+    """The points of the picture, found by their colour, are the lines of the answer."""
+    from pyfabric import Line, angle_between, stereonet_points
+
+    picture = np.rint(plt.imread(DATA / "stereonet.png")[..., 0] * 255)
+    assert np.array_equal(picture, stereonet_picture())
+    lines = Line(*zip(*STEREONET["lines"]))
+    west, east = STEREONET["west"], STEREONET["east"]
+    y, x = np.nonzero(picture < 128)
+    centre, radius = (west[0] + east[0]) / 2, (east[0] - west[0]) / 2
+    distance = np.hypot(x - centre, y - west[1])
+    inside = (distance > 10) & (distance < radius - 3)
+    found = stereonet_points(np.column_stack([x, y])[inside], west, east)
+    for line in lines:
+        near = angle_between(found, line) < 1.2
+        assert near.sum() >= 20
+    assert all(angle_between(lines, line).min() < 2.5 for line in found)

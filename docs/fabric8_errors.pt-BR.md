@@ -2,7 +2,7 @@
 
 # Erros encontrados no Fabric8 e soluções no pyfabric
 
-Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 8A, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
+Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 8B, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
 
 **Como cada erro foi verificado**
 
@@ -104,7 +104,7 @@ A pasta `Kopie` também tem uma cópia mais antiga do código-fonte. Os erros 19
 | 84 | Excel: segundos errados nas coordenadas | `Unit84.pas:517`, `532` | Executado |
 | 85 | Mapa a partir do Excel: gon e Brunton são ignorados | `Unit84.pas:566` | Lido |
 | 86 | Roseta a partir de imagem: norte para baixo | `Unit78.pas:1138` | Lido |
-| 87 | Cliques em fotos: divisão por zero | `Unit67.pas:1091`, `Unit68.pas:716`, `Unit69.pas:1283`, `Unit74.pas:1140` | Lido |
+| 87 | Cliques em fotos: divisão por zero | `Unit67.pas:1091`, `Unit68.pas:716`, `Unit69.pas:1283`, `Unit74.pas:1140`, `Unit102.pas:1271` | Lido |
 
 ## Leitura e conversão de dados
 
@@ -551,7 +551,7 @@ A pasta `Kopie` também tem uma cópia mais antiga do código-fonte. Os erros 19
 ### 81. Cliques em um mapa: escala errada se a imagem vier de um arquivo
 - **Erro:** a imagem é desenhada em um espaço de 760 × 526, mas as coordenadas são calculadas para 660 × 660. A cópia mais antiga do código não tem os números 760 e 526 nesse lugar.
 - **Efeito:** no canto inferior direito de uma imagem de 4 × 3 minutos, as distâncias até o canto superior esquerdo saem 15% maiores. Com uma imagem quadrada, saem 20% menores.
-- **Solução:** os cliques estão previstos para a Sprint 8B e usarão o tamanho real da imagem.
+- **Solução:** as coordenadas são calculadas a partir de dois cantos do mapa na própria imagem; o tamanho dela na tela não importa.
 
 ### 82. Cliques em um mapa: imagens coladas ficam fora do lugar
 - **Erro:** uma imagem colada é centralizada, mas o cálculo supõe que ela começa no canto superior esquerdo.
@@ -561,7 +561,7 @@ A pasta `Kopie` também tem uma cópia mais antiga do código-fonte. Os erros 19
 ### 83. Cliques no verso de um mapa: espelhamento errado
 - **Erro:** o clique é espelhado com a largura em minutos ou metros, e não em pixels. A cópia mais antiga do código faz o mesmo.
 - **Efeito:** longitudes erradas na opção "verso".
-- **Solução:** a decidir na Sprint 8B; a imagem também pode ser espelhada antes do uso.
+- **Solução:** em uma imagem espelhada, o canto noroeste é informado à direita, e o cálculo é o mesmo.
 
 ### 84. Excel: segundos errados nas coordenadas
 - **Erro:** as casas decimais são tiradas do lugar errado: o dígito depois do ponto é trocado pelo que está antes dele.
@@ -576,12 +576,12 @@ A pasta `Kopie` também tem uma cópia mais antiga do código-fonte. Os erros 19
 ### 86. Roseta a partir de imagem: norte para baixo
 - **Erro:** a imagem é girada com o arco tangente de duas diferenças, que não informa qual ponta é o norte.
 - **Efeito:** se o norte da imagem aponta para baixo, ela continua invertida, e as direções com sentido saem erradas em 180°. Se o norte é horizontal, há divisão por zero.
-- **Solução:** prevista para a Sprint 8B, com o ângulo calculado no quadrante certo.
+- **Solução:** são informados o início e a ponta da seta de norte, e o ângulo é calculado no quadrante certo.
 
 ### 87. Cliques em fotos: divisão por zero
 - **Erro:** o ângulo entre dois cliques é calculado com uma divisão, sem teste para zero.
-- **Efeito:** mensagem de erro se o eixo longo no diagrama de Fry ou a linha entre os pontos de inflexão for vertical, ou se a linha entre as charneiras for horizontal.
-- **Solução:** prevista para a Sprint 8B, com uma função que aceita todos os ângulos.
+- **Efeito:** mensagem de erro se o eixo longo no diagrama de Fry ou a linha entre os pontos de inflexão for vertical, se a linha de referência do método de Wellman for vertical, ou se a linha entre as charneiras for horizontal.
+- **Solução:** uma só função gira os pontos de uma imagem e aceita todos os ângulos.
 
 ## Procedimentos alterados
 
@@ -598,4 +598,4 @@ O código está certo nestes casos:
 
 ## Testes
 
-Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_ellipsoid_shear.py`](../tests/test_ellipsoid_shear.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py), [`tests/test_maps.py`](../tests/test_maps.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py), [`tests/test_talbot.py`](../tests/test_talbot.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 36, conferido à parte.
+Os erros marcados como "Executado" são verificados em [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_ellipsoid_shear.py`](../tests/test_ellipsoid_shear.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py), [`tests/test_maps.py`](../tests/test_maps.py), [`tests/test_pictures.py`](../tests/test_pictures.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py), [`tests/test_talbot.py`](../tests/test_talbot.py) e [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), exceto o 36, conferido à parte.

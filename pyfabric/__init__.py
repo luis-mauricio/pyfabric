@@ -33,6 +33,15 @@ from .maps import Stations, StructuralMap
 from .mohr import MohrDiagram, StrainMohrDiagram, strain_along_line, stress_on_plane
 from .notation import parse_line, parse_plane, to_compass
 from .orientation import Line, Plane
+from .pictures import (
+    click_points,
+    ellipse_axes,
+    line_angles,
+    line_directions,
+    picture_points,
+    picture_stations,
+    stereonet_points,
+)
 from .projection import project, unproject
 from .rose import RoseDiagram, rose_sectors
 from .shear import flatten, flatten_image, simple_shear, simple_shear_image
@@ -73,8 +82,8 @@ __all__ = [
     "Plane",
     "RoseDiagram",
     "SignificanceDiagram",
-    "Stereonet",
     "Stations",
+    "Stereonet",
     "StrainMohrDiagram",
     "StructuralMap",
     "ThicknessDiagram",
@@ -83,8 +92,10 @@ __all__ = [
     "WoodcockDiagram",
     "angle_between",
     "circular_statistics",
+    "click_points",
     "density",
     "dip_isogons",
+    "ellipse_axes",
     "ellipsoid_shape",
     "fabric_indices",
     "find_clusters",
@@ -92,11 +103,15 @@ __all__ = [
     "flatten_image",
     "fold_shape",
     "intersection",
+    "line_angles",
+    "line_directions",
     "line_from_pitch",
     "mean_orientation",
     "outline_centres",
     "parse_line",
     "parse_plane",
+    "picture_points",
+    "picture_stations",
     "pitch",
     "plane_from_lines",
     "principal_axes",
@@ -125,6 +140,7 @@ __all__ = [
     "significance",
     "simple_shear",
     "simple_shear_image",
+    "stereonet_points",
     "strain_along_line",
     "stress_axes",
     "stress_on_plane",

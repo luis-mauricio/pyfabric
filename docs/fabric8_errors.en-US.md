@@ -2,7 +2,7 @@
 
 # Errors found in Fabric8 and solutions in pyfabric
 
-Errors found in the Fabric8 source code during the migration, up to Sprint 8A, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
+Errors found in the Fabric8 source code during the migration, up to Sprint 8B, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
 
 **How each error was checked**
 
@@ -104,7 +104,7 @@ The `Kopie` folder also has an older copy of the source code. Errors 19, 51, 60,
 | 84 | Excel: wrong seconds in coordinates | `Unit84.pas:517`, `532` | Run |
 | 85 | Map from Excel: gon and Brunton are ignored | `Unit84.pas:566` | Read |
 | 86 | Rose diagram from a picture: north that points down | `Unit78.pas:1138` | Read |
-| 87 | Clicks on photos: division by zero | `Unit67.pas:1091`, `Unit68.pas:716`, `Unit69.pas:1283`, `Unit74.pas:1140` | Read |
+| 87 | Clicks on photos: division by zero | `Unit67.pas:1091`, `Unit68.pas:716`, `Unit69.pas:1283`, `Unit74.pas:1140`, `Unit102.pas:1271` | Read |
 
 ## Reading and converting data
 
@@ -551,7 +551,7 @@ The `Kopie` folder also has an older copy of the source code. Errors 19, 51, 60,
 ### 81. Clicks on a map: wrong scale if the picture comes from a file
 - **Error:** the picture is drawn in a space of 760 × 526, but the coordinates are calculated for 660 × 660. The older copy of the code does not have the numbers 760 and 526 in this place.
 - **Effect:** at the lower right corner of a picture of 4 × 3 minutes, the distances from the upper left corner are 15% too long. With a square picture, they are 20% too short.
-- **Solution:** clicks are planned for Sprint 8B, and will use the real size of the picture.
+- **Solution:** the coordinates are calculated from two corners of the map on the picture itself, so its size on the screen does not matter.
 
 ### 82. Clicks on a map: pasted pictures are out of place
 - **Error:** a pasted picture is centred, but the calculation assumes that it starts in the upper left corner.
@@ -561,7 +561,7 @@ The `Kopie` folder also has an older copy of the source code. Errors 19, 51, 60,
 ### 83. Clicks on the back side of a map: wrong mirror
 - **Error:** the click is mirrored with the width in minutes or metres, and not in pixels. The older copy of the code does the same.
 - **Effect:** wrong longitudes in the option "back side".
-- **Solution:** to be decided in Sprint 8B; a picture can also be mirrored before it is used.
+- **Solution:** on a mirrored picture, the northwest corner is given on the right, and the same calculation is used.
 
 ### 84. Excel: wrong seconds in coordinates
 - **Error:** the decimals are taken from the wrong place: the digit after the point is replaced by the digit before it.
@@ -576,12 +576,12 @@ The `Kopie` folder also has an older copy of the source code. Errors 19, 51, 60,
 ### 86. Rose diagram from a picture: north that points down
 - **Error:** the picture is turned with the arctangent of two differences, which does not tell which end is the north.
 - **Effect:** if the north of the picture points down, it stays upside down, and the directions with a sense are off by 180°. If the north is horizontal, there is a division by zero.
-- **Solution:** planned for Sprint 8B, with the angle calculated in the right quadrant.
+- **Solution:** the start and the tip of the north arrow are given, and the angle is calculated in the right quadrant.
 
 ### 87. Clicks on photos: division by zero
 - **Error:** the angle between two clicks is calculated with a division, without a test for zero.
-- **Effect:** error message if the long axis in the Fry diagram or the line between the inflection points is vertical, or if the line between the hinges is horizontal.
-- **Solution:** planned for Sprint 8B, with a function that accepts every angle.
+- **Effect:** error message if the long axis in the Fry diagram or the line between the inflection points is vertical, if the reference line of the Wellman method is vertical, or if the line between the hinges is horizontal.
+- **Solution:** one function turns the points of a picture, and accepts every angle.
 
 ## Changed procedures
 
@@ -598,4 +598,4 @@ The code is right in these cases:
 
 ## Tests
 
-The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_ellipsoid_shear.py`](../tests/test_ellipsoid_shear.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py), [`tests/test_maps.py`](../tests/test_maps.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py), [`tests/test_talbot.py`](../tests/test_talbot.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except number 36, which was checked separately.
+The errors marked "Run" are checked in [`tests/test_against_fabric8.py`](../tests/test_against_fabric8.py), [`tests/test_clusters.py`](../tests/test_clusters.py), [`tests/test_ellipsoid_shear.py`](../tests/test_ellipsoid_shear.py), [`tests/test_faults.py`](../tests/test_faults.py), [`tests/test_folds.py`](../tests/test_folds.py), [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py), [`tests/test_maps.py`](../tests/test_maps.py), [`tests/test_pictures.py`](../tests/test_pictures.py), [`tests/test_strain.py`](../tests/test_strain.py), [`tests/test_records.py`](../tests/test_records.py), [`tests/test_talbot.py`](../tests/test_talbot.py) and [`tests/test_statistics_against_fabric8.py`](../tests/test_statistics_against_fabric8.py), except number 36, which was checked separately.

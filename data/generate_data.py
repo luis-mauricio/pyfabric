@@ -11,6 +11,7 @@ independent of the code they are used to test.
 
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import numpy as np
 
 FOLDER = Path(__file__).parent
@@ -44,6 +45,30 @@ ANSWERS = {
     "stations": {"axis": (40, 20), "limbs": 50, "noise": 4, "planes": 24, "lines": 8,
                  "centre": (-1350, -2580), "size": 2},
 }
+
+# Picture of an equal-area stereonet, lower hemisphere: size and ends of the east-west
+# diameter in pixels, and lines around a fold axis at 040/20.
+STEREONET = {
+    "size": 500, "west": (40, 260), "east": (460, 260),
+    "lines": ((35, 18), (38, 24), (41, 20), (44, 15), (46, 23), (40, 28), (33, 22), (49, 19),
+              (150, 40), (290, 62)),
+}
+
+
+def stereonet_picture():
+    """Grey levels of the picture: circle, cross in the centre, north mark and points."""
+    a = STEREONET
+    y, x = np.mgrid[: a["size"], : a["size"]]
+    radius = (a["east"][0] - a["west"][0]) / 2
+    x, y = x - a["west"][0] - radius, a["west"][1] - y
+    distance = np.hypot(x, y)
+    dark = abs(distance - radius) <= 1
+    dark |= (np.minimum(abs(x), abs(y)) < 1) & (distance <= 8)
+    dark |= (abs(x) < 1) & (y >= radius) & (y <= radius + 15)
+    for v in (to_vector(*line) for line in a["lines"]):
+        north, east = radius * v[:2] / np.sqrt(1 + v[2])
+        dark |= np.hypot(x - east, y - north) <= 3.5
+    return np.where(dark, 0, 255).astype(np.uint8)
 
 
 def stretch(ratio, angle):
@@ -263,3 +288,4 @@ if __name__ == "__main__":
         np.savetxt(path, values, fmt="%s" if values.dtype.kind == "U" else "%.1f", delimiter=",",
                    header=header, comments="", encoding="utf-8")
         print(f"{path.name}: {len(values)} measurements")
+    plt.imsave(FOLDER / "stereonet.png", stereonet_picture(), cmap="gray", vmin=0, vmax=255)

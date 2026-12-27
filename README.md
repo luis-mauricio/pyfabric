@@ -4,7 +4,7 @@
 
 Open Python code for structural geology data analysis, based on the methods of Fabric8.
 
-> **Work in progress.** Available now: reading and saving data, angles, intersections, rotations, stereonets, statistics, rose diagrams, density contours, fabric shape diagrams, significance test, clusters, fault analysis, fold analysis, structural maps and strain (Rf/φ, Fry, projection, Wellman and Talbot methods, Flinn, Hsü and Mohr diagrams, shear box). See the [plan](PRD.md) (in Portuguese).
+> **Work in progress.** Available now: reading and saving data, angles, intersections, rotations, stereonets, statistics, rose diagrams, density contours, fabric shape diagrams, significance test, clusters, fault analysis, fold analysis, structural maps, measurements from pictures and strain (Rf/φ, Fry, projection, Wellman and Talbot methods, Flinn, Hsü and Mohr diagrams, shear box). See the [plan](PRD.md) (in Portuguese).
 
 ## Getting started
 
@@ -154,6 +154,15 @@ area.legend()
 area.save("map.png")
 ```
 
+Measurements from the picture of a stereonet. The points are in pixels; to click on them, run `python examples/click_on_a_picture.py`:
+
+```python
+from pyfabric import stereonet_points
+
+points = [(350, 117), (313, 369), (182, 235)]
+print(stereonet_points(points, west=(40, 260), east=(460, 260)))
+```
+
 For step-by-step guides, run `jupyter lab` and open the notebooks in `examples/` that end in `en-US`.
 
 ## Folders
@@ -162,7 +171,7 @@ For step-by-step guides, run `jupyter lab` and open the notebooks in `examples/`
 |---|---|
 | `pyfabric/` | Code |
 | `tests/` | Tests |
-| `examples/` | Notebooks, in English and Portuguese |
+| `examples/` | Notebooks, in English and Portuguese, and a script to click on a picture |
 | `data/` | Synthetic example data |
 | `docs/` | [Errors found in Fabric8](docs/fabric8_errors.en-US.md) and their solutions; [changed procedures](docs/changed_procedures.en-US.md); [checks to run on Windows](docs/windows_checks.en-US.md); [what was read and migrated](docs/coverage.en-US.md); [checks against independent sources](docs/validation.en-US.md) |
 

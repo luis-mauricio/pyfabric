@@ -30,6 +30,8 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 | Método de Talbot | Dez elipsoides com forma conhecida e volume constante | As razões são recuperadas exatamente a partir dos ângulos certos do cone |
 | Diagrama de Mohr para deformação | Um ângulo reto deformado com uma matriz | Igual |
 | Mapa estrutural | Dois lugares em uma direção conhecida no terreno; símbolos do Fabric8 | Mesma direção no mapa; mesma forma dos símbolos |
+| Reconstrução de um estereograma | Pontos desenhados em posições conhecidas, nas quatro projeções e nos dois hemisférios, em imagens niveladas e inclinadas | Recuperados |
+| Direções e coordenadas a partir de imagens | Desenhos com direções conhecidas, girados a cada 15° | Recuperadas |
 | Abertura esférica | Desvio-padrão angular, 81°/√*k* | Quase igual em dados concentrados; contém cerca de 65% das medidas |
 | Abertura circular | Guirlandas com abertura conhecida | **Menor que a abertura real** (ver abaixo) |
 | Contagem por calota | mplstereonet 0.6.3, calota de 1% | Coincide em 3.721 pontos por conjunto |
@@ -56,6 +58,7 @@ Os manuais do Fabric8 têm imagens do programa com dados e resultados. O pyfabri
 | Rf/φ: médias e simetria | 37 objetos, lidos no gráfico | Coincide |
 | Estrias teóricas no diagrama de Hoeppener | Cerca de 290 traços, medidos na imagem | Coincide: diferença típica de 1,2°, a precisão da medida |
 | Estrias teóricas | 18 planos | Coincide: diferenças de até 1,9°, porque os planos da imagem estão arredondados. Os sinais diferem por causa do erro 75 |
+| Reconstrução de um estereograma | 52 pontos em 5 telas, medidos na imagem | Coincide: diferenças de até 1,0°, por causa dos graus inteiros da lista e da medida |
 | Contornos de densidade | 100 e 99 planos | Mesmo máximo (19% e 18%); a posição difere por causa do erro 17 |
 | Agrupamentos | 99 planos | Mesmos grupos com densidade 3; diferentes com 10, por causa do erro 27 |
 
@@ -133,6 +136,12 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 - Com latitude e longitude, a proporção só é exata na latitude média. Isso basta para mapas locais e regionais, mas não para continentes.
 - Em UTM e Gauss-Krüger, o norte do mapa é o da quadrícula. As medidas de bússola se referem ao norte magnético; corrija antes.
 - Uma imagem de fundo precisa ter o norte para cima e as mesmas coordenadas do mapa. Um mapa digitalizado em UTM não se ajusta exatamente a margens em latitude e longitude.
+
+**Medidas a partir de imagens.**
+- A precisão é a dos cliques. Em um estereograma com raio de 200 pixels, 1 pixel equivale a cerca de 0,4° no centro. Na borda de uma rede ortográfica, a precisão é muito pior. Use uma imagem grande.
+- Pontos sobrepostos em um estereograma contam como um só; por isso, a estatística de uma reconstrução pode ser diferente da dos dados originais.
+- A imagem deve ter a mesma escala nas duas direções. As fotos devem ser tiradas perpendicularmente ao plano medido; o pyfabric não corrige a perspectiva.
+- A janela foi testada em um Mac, com cliques simulados. Não foi testada em Windows nem em Linux.
 
 ## Fontes
 

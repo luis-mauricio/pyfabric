@@ -30,6 +30,8 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 | Talbot method | Ten ellipsoids with a known shape and constant volume | The ratios are recovered exactly from the right angles of the cone |
 | Mohr diagram for strain | A right angle strained with a matrix | Same |
 | Structural map | Two places at a known direction on the ground; symbols of Fabric8 | Same direction on the map; same shape of the symbols |
+| Reconstruction from a stereonet | Points drawn at known positions, in the four projections and both hemispheres, on level and tilted pictures | Recovered |
+| Directions and coordinates from pictures | Drawings with known directions, turned by every 15° | Recovered |
 | Spherical aperture | Angular standard deviation, 81°/√*k* | Almost the same for clustered data; it contains about 65% of the data |
 | Circular aperture | Girdles with a known opening | **Smaller than the real opening** (see below) |
 | Counting | mplstereonet 0.6.3, 1% cell | Same at 3,721 points for each data set |
@@ -56,6 +58,7 @@ The manuals of Fabric8 have pictures of the program with data and results. pyfab
 | Rf/φ: means and symmetry | 37 objects, read from the plot | Same |
 | Theoretical striations in the Hoeppener diagram | About 290 lines, measured on the picture | Same: typical difference of 1.2°, the precision of the measurement |
 | Theoretical striations | 18 planes | Same: differences of up to 1.9°, because the planes in the picture are rounded. The signs differ because of error 75 |
+| Reconstruction from a stereonet | 52 points on 5 screens, measured on the picture | Same: differences of up to 1.0°, from the whole degrees of the list and from the measurement |
 | Density contours | 100 and 99 planes | Same maximum (19% and 18%); the position differs because of error 17 |
 | Clusters | 99 planes | Same groups with a density of 3; different with 10 because of error 27 |
 
@@ -133,6 +136,12 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 - With latitude and longitude, the proportion is right only at the middle latitude. This is enough for local and regional maps, not for continents.
 - In UTM and Gauss-Krüger, north on the map is the north of the grid. Measurements with a compass refer to the magnetic north; correct them first.
 - A background picture must have the north at the top and the same coordinates as the map. A map scanned in UTM does not fit margins in latitude and longitude exactly.
+
+**Measurements from pictures.**
+- The precision is that of the clicks. On a stereonet with a radius of 200 pixels, 1 pixel is about 0.4° in the centre. At the edge of an orthographic net it is much worse. Use a large picture.
+- Points that overlap on a stereonet count as one, so statistics from a reconstruction can differ from those of the original data.
+- The picture must have the same scale in both directions. Photos must be taken perpendicular to the plane that is measured; pyfabric does not correct perspective.
+- The window was tested on a Mac, with simulated clicks. It was not tested on Windows or Linux.
 
 ## Sources
 

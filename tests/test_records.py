@@ -145,7 +145,7 @@ def test_coverage_of_fabric8():
         if row["status"] in ("migrated", "other method") and row["line"]:
             assert row["read"] != "no", row
         if row["status"] == "later":
-            assert row["sprint"] in ("8", "10"), row  # sprints not finished yet
+            assert row["sprint"] == "10", row  # the only one not finished
     for language in ("en-US", "pt-BR"):
         shown = {r[0].strip("`"): int(r[1]) for r in rows("coverage", language)[2:]}
         assert shown == counts

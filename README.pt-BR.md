@@ -4,7 +4,7 @@
 
 Código Python aberto para análise de dados de geologia estrutural, a partir dos métodos do Fabric8.
 
-> **Em desenvolvimento.** Já disponível: leitura e gravação de dados, ângulos, interseções, rotações, estereogramas, estatística, rosetas, contornos de densidade, diagramas de forma da trama, teste de significância, agrupamentos, análise de falhas, análise de dobras, mapas estruturais e strain (métodos Rf/φ, Fry, de projeção, de Wellman e de Talbot, diagramas de Flinn, Hsü e Mohr, caixa de cisalhamento). Veja o [plano](PRD.md).
+> **Em desenvolvimento.** Já disponível: leitura e gravação de dados, ângulos, interseções, rotações, estereogramas, estatística, rosetas, contornos de densidade, diagramas de forma da trama, teste de significância, agrupamentos, análise de falhas, análise de dobras, mapas estruturais, medidas a partir de imagens e strain (métodos Rf/φ, Fry, de projeção, de Wellman e de Talbot, diagramas de Flinn, Hsü e Mohr, caixa de cisalhamento). Veja o [plano](PRD.md).
 
 ## Como usar
 
@@ -154,6 +154,15 @@ area.legend()
 area.save("map.png")
 ```
 
+Medidas a partir da imagem de um estereograma. Os pontos são em pixels; para clicar neles, execute `python examples/click_on_a_picture.py`:
+
+```python
+from pyfabric import stereonet_points
+
+points = [(350, 117), (313, 369), (182, 235)]
+print(stereonet_points(points, west=(40, 260), east=(460, 260)))
+```
+
 Para guias passo a passo, execute `jupyter lab` e abra os notebooks de `examples/` que terminam em `pt-BR`.
 
 ## Pastas
@@ -162,7 +171,7 @@ Para guias passo a passo, execute `jupyter lab` e abra os notebooks de `examples
 |---|---|
 | `pyfabric/` | Código |
 | `tests/` | Testes |
-| `examples/` | Notebooks, em inglês e português |
+| `examples/` | Notebooks, em inglês e português, e um script para clicar em uma imagem |
 | `data/` | Dados sintéticos de exemplo |
 | `docs/` | [Erros encontrados no Fabric8](docs/fabric8_errors.pt-BR.md) e suas soluções; [procedimentos alterados](docs/changed_procedures.pt-BR.md); [testes para o Windows](docs/windows_checks.pt-BR.md); [o que foi lido e migrado](docs/coverage.pt-BR.md); [conferência com fontes independentes](docs/validation.pt-BR.md) |
 

@@ -20,6 +20,7 @@ from pyfabric import (
     principal_axes,
     rf_phi,
     rotate,
+    stereonet_points,
     strain_along_line,
     stress_on_plane,
     talbot,
@@ -292,3 +293,40 @@ def test_mohr_for_strain():
     assert fabric8.strain_axis_label(0.2, -0.3, -23) == pytest.approx(-0.48, abs=0.005)
     radius = (1 / 0.7**2 - 1 / 1.2**2) / 2
     assert radius == pytest.approx(0.67, abs=0.005)
+
+
+# Screens with clicked points, measured on the pictures of the manuals, in pixels: centre of
+# the cross, right end of the circle, and points. The last part is the list on the same screen.
+CLICKED = {
+    "Reconstruction.doc, lines": ((451, 381), 780, """
+336.5/212.5 324.5/238.5 322.5/282.5 335.5/328.5 362.5/358.5 406.5/386.5 487.5/398.5
+539.5/376.5 565.5/324.5 568.5/280.5 548.5/222.5""", """
+326/38 318/42 307/50 294/59 284/68 262/79 116/80 087/68 064/58 050/51 032/43"""),
+    "Reconstruction.doc, planes": ((450, 380), 779, """
+329.5/129.5 473.5/133.5 636.5/140.5 566.5/285.5 728.5/305.5 400.5/278.5 207.5/269.5
+303.5/465.5 142.5/459.5 495.5/455.5 649.5/458.5""", """
+154/73 186/64 218/81 231/38 255/76 154/28 114/69 060/43 075/86 329/22 292/55"""),
+    "Rekonstruktion.doc, lines": ((448, 383), 777, """
+328.5/161.5 301.5/194.5 280.5/242.5 281.5/309.5 310.5/369.5 366.5/417.5 429.5/439.5
+505.5/429.5 550.5/365.5 563.5/274.5""", """
+332/25 322/29 310/34 294/44 275/56 247/68 198/75 129/72 081/64 047/50"""),
+    "Rekonstruktion.doc, planes": ((442, 370), 771, """
+300.5/133.5 384.5/135.5 495.5/136.5 589.5/141.5 660.5/137.5 212.5/208.5 321.5/211.5
+443.5/211.5 525.5/214.5 628.5/223.5 732.5/233.5""", """
+149/72 166/62 193/62 213/71 223/86 125/74 143/50 181/40 208/44 232/61 245/87"""),
+    "Reconstruction.doc, older version, planes": ((412, 373), 741, """
+304.5/98.5 393.5/98.5 487.5/98.5 581.5/102.5 208.5/169.5 305.5/170.5 392.5/169.5 488.5/179.5
+588.5/178.5""", """
+159/78 176/72 196/75 212/86 135/76 152/59 175/52 202/53 222/68"""),
+}
+
+
+@pytest.mark.parametrize("name", CLICKED)
+def test_reconstruction(name):
+    """Up to 0.7° come from the whole degrees of the list, and the rest from the measurement."""
+    (x, y), end, points, values = CLICKED[name]
+    points = [tuple(map(float, item.split("/"))) for item in points.split()]
+    planes = name.endswith("planes")
+    found = stereonet_points(points, (2 * x - end, y), (end, y), "poles" if planes else "lines")
+    expected = (Plane if planes else Line)(*zip(*pairs(values)))
+    assert angle_between(found, expected).max() <= 1.05

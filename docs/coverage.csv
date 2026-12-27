@@ -166,7 +166,7 @@ Karte.pas,68,Streichen,yes,migrated,8A,maps.StructuralMap.planes,structural map:
 Karte.pas,130,PlotNummern,yes,migrated,8A,maps.StructuralMap.numbers,structural map: numbers
 Karte.pas,145,GradMin,yes,other method,8A,notation.format_coordinate,structural map: degrees and minutes
 Karte.pas,167,Grenzen,yes,migrated,8A,maps.StructuralMap,structural map: margins
-Karte.pas,225,Liste,yes,no calculation,8,,structural map: list of steps for the margins
+Karte.pas,225,Liste,yes,no calculation,8A,,structural map: list of steps for the margins
 Kollekt.pas,,(whole file),no,no calculation,,,library or screen without geology
 LibTiffDelphi.pas,,(whole file),no,no calculation,,,library or screen without geology
 Liesconf.pas,,(whole file),no,no calculation,,,settings
@@ -289,13 +289,13 @@ Unit10.pas,,(other routines),no,no calculation,,,"plot: typed data: menus, files
 Unit100.pas,641,CheckBoxOKClick,yes,migrated,5,faults; mohr,direct R
 Unit100.pas,,(other routines),no,no calculation,,,"direct R: menus, files, colours"
 Unit101.pas,,(other routines),no,no calculation,7B,,"Wellman: options: menus, files, colours"
-Unit102.pas,1058,ImageFotoMouseDown,yes,later,8,strain,Wellman: diagram: clicks on the picture
-Unit102.pas,1321,ImageFotoMouseMove,yes,later,8,strain,Wellman: diagram: clicks on the picture
+Unit102.pas,1058,ImageFotoMouseDown,yes,migrated,8B,pictures.line_angles; pictures.ellipse_axes,Wellman: diagram: clicks on the picture
+Unit102.pas,1321,ImageFotoMouseMove,yes,other method,8B,pictures.line_angles; pictures.ellipse_axes,"Wellman: diagram: clicks on the picture; the axes or lines are clicked, not dragged"
 Unit102.pas,1459,ButtonEinBeendenClick,yes,migrated,7B,strain.WellmanDiagram,Wellman: diagram
-Unit102.pas,1815,ListBoxWinkelClick,yes,later,8,strain,Wellman: diagram: clicks on the picture
-Unit102.pas,1889,ButtonOKClick,partly,later,8,strain,Wellman: diagram: clicks on the picture
-Unit102.pas,1943,LangeAClick,yes,later,8,strain,Wellman: diagram: clicks on the picture
-Unit102.pas,1982,KurzeAClick,yes,later,8,strain,Wellman: diagram: clicks on the picture
+Unit102.pas,1815,ListBoxWinkelClick,yes,other method,8B,pictures.line_angles; pictures.ellipse_axes,Wellman: diagram: clicks on the picture
+Unit102.pas,1889,ButtonOKClick,partly,other method,8B,pictures.line_angles; pictures.ellipse_axes,Wellman: diagram: clicks on the picture
+Unit102.pas,1943,LangeAClick,yes,other method,8B,pictures.line_angles; pictures.ellipse_axes,"Wellman: diagram: clicks on the picture; the axes or lines are clicked, not dragged"
+Unit102.pas,1982,KurzeAClick,yes,other method,8B,pictures.line_angles; pictures.ellipse_axes,"Wellman: diagram: clicks on the picture; the axes or lines are clicked, not dragged"
 Unit102.pas,,(other routines),no,no calculation,7B,,"Wellman: diagram: menus, files, colours"
 Unit103.pas,,(other routines),no,no calculation,7B,,"Wellman: files: menus, files, colours"
 Unit11.pas,,(other routines),no,no calculation,,,"plot: files: menus, files, colours"
@@ -417,11 +417,11 @@ Unit54.pas,,(other routines),no,no calculation,,,"thickness: files: menus, files
 Unit55.pas,473,ButtonStartClick,yes,migrated,6,folds,thickness: diagram
 Unit55.pas,1144,PloterstellenClick,yes,out of scope,,,"printing, HPGL and DXF"
 Unit55.pas,,(other routines),no,no calculation,,,"thickness: diagram: menus, files, colours"
-Unit56.pas,,(other routines),no,no calculation,8,,"reconstruction from an image: options: menus, files, colours"
-Unit57.pas,1020,Image1MouseDown,yes,later,8,,reconstruction from an image
-Unit57.pas,1114,ButtonPunkteClick,yes,later,8,,reconstruction from an image
-Unit57.pas,1671,CheckBoxOKClick,partly,later,8,,reconstruction from an image
-Unit57.pas,,(other routines),no,no calculation,8,,"reconstruction from an image: menus, files, colours"
+Unit56.pas,,(other routines),no,no calculation,8B,,"reconstruction from an image: options: menus, files, colours"
+Unit57.pas,1020,Image1MouseDown,yes,migrated,8B,pictures.stereonet_points,reconstruction from an image
+Unit57.pas,1114,ButtonPunkteClick,yes,migrated,8B,pictures.stereonet_points,reconstruction from an image
+Unit57.pas,1671,CheckBoxOKClick,yes,other method,8B,pictures.stereonet_points,reconstruction from an image
+Unit57.pas,,(other routines),no,no calculation,8B,,"reconstruction from an image: menus, files, colours"
 Unit58.pas,,(other routines),no,no calculation,7B,,"simple shear: options: menus, files, colours"
 Unit59.pas,989,ListBoxFaktorClick,yes,migrated,7B,shear.simple_shear; shear.simple_shear_image,simple shear
 Unit59.pas,1012,ListBoxProzentClick,yes,migrated,7B,shear.flatten; shear.flatten_image,simple shear: flattening
@@ -439,22 +439,22 @@ Unit63.pas,,(other routines),no,no calculation,7C,,"Talbot: diagram: menus, file
 Unit64.pas,454,CheckBoxOKClick,yes,migrated,1,geometry; tables,data from Excel
 Unit64.pas,,(other routines),no,no calculation,,,"data from Excel: menus, files, colours"
 Unit65.pas,,(other routines),no,no calculation,7A,,"Panozzo: options: menus, files, colours"
-Unit66.pas,580,ImageFotoMouseDown,yes,later,8,strain,Fry: image: clicks on the picture
+Unit66.pas,580,ImageFotoMouseDown,yes,migrated,8B,pictures.picture_points,Fry: image: clicks on the picture
 Unit66.pas,,(other routines),no,no calculation,7A,,"Fry: image: menus, files, colours"
 Unit67.pas,654,ButtonStartClick,yes,migrated,7A,strain.FryDiagram,Panozzo or Fry: diagram
-Unit67.pas,1025,ImageAuswertungMouseDown,partly,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
-Unit67.pas,1177,ImageAuswertungMouseMove,yes,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
+Unit67.pas,1025,ImageAuswertungMouseDown,partly,migrated,8B,pictures.ellipse_axes,Panozzo or Fry: diagram: clicks on the picture
+Unit67.pas,1177,ImageAuswertungMouseMove,yes,other method,8B,pictures.ellipse_axes,"Panozzo or Fry: diagram: clicks on the picture; the axes or lines are clicked, not dragged"
 Unit67.pas,1310,Kurve,yes,out of scope,7A,,ellipse calculated from all pairs; not included (error 53)
-Unit67.pas,1895,LangeAchseClick,yes,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
-Unit67.pas,1938,KurzeAchseClick,yes,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
-Unit67.pas,1996,ListBoxWinkelClick,yes,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
-Unit67.pas,2007,GroesseaendernClick,yes,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
-Unit67.pas,2149,ButtonOKClick,yes,later,8,strain,Panozzo or Fry: diagram: clicks on the picture
+Unit67.pas,1895,LangeAchseClick,yes,other method,8B,pictures.ellipse_axes,"Panozzo or Fry: diagram: clicks on the picture; the axes or lines are clicked, not dragged"
+Unit67.pas,1938,KurzeAchseClick,yes,other method,8B,pictures.ellipse_axes,"Panozzo or Fry: diagram: clicks on the picture; the axes or lines are clicked, not dragged"
+Unit67.pas,1996,ListBoxWinkelClick,yes,other method,8B,pictures.ellipse_axes,Panozzo or Fry: diagram: clicks on the picture
+Unit67.pas,2007,GroesseaendernClick,yes,other method,8B,pictures.ellipse_axes,"Panozzo or Fry: diagram: clicks on the picture; the axes or lines are clicked, not dragged"
+Unit67.pas,2149,ButtonOKClick,yes,other method,8B,pictures.ellipse_axes,Panozzo or Fry: diagram: clicks on the picture
 Unit67.pas,,(other routines),no,no calculation,7A,,"Panozzo or Fry: diagram: menus, files, colours"
-Unit68.pas,624,ImageFotoMouseDown,yes,later,8,folds,Fourier: image: clicks on the picture
+Unit68.pas,624,ImageFotoMouseDown,yes,migrated,8B,pictures.picture_points,Fourier: image: clicks on the picture
 Unit68.pas,,(other routines),no,no calculation,,,"Fourier: image: menus, files, colours"
-Unit69.pas,1191,ImageFotoMouseDown,yes,later,8,folds,thickness: image: clicks on the picture
-Unit69.pas,1432,ImageFotoMouseMove,yes,later,8,folds,thickness: image: clicks on the picture
+Unit69.pas,1191,ImageFotoMouseDown,yes,other method,8B,pictures.picture_points,thickness: image: clicks on the picture
+Unit69.pas,1432,ImageFotoMouseMove,yes,other method,8B,pictures.picture_points,"thickness: image: clicks on the picture; the axes or lines are clicked, not dragged"
 Unit69.pas,,(other routines),no,no calculation,,,"thickness: image: menus, files, colours"
 Unit7.pas,427,MaskEditRotWinkelKeyPress,yes,migrated,1,geometry; tables,rotation: typed data
 Unit7.pas,496,MaskEditDatenCFallKeyPress,yes,migrated,1,geometry; tables,rotation: typed data
@@ -464,42 +464,42 @@ Unit70.pas,,(other routines),no,no calculation,7A,,"projection method: options: 
 Unit71.pas,,(other routines),no,no calculation,7A,,"projection method: data: menus, files, colours"
 Unit72.pas,,(other routines),no,no calculation,7A,,"projection method: diagram: menus, files, colours"
 Unit73.pas,,(other routines),no,no calculation,,,"isogons: options: menus, files, colours"
-Unit74.pas,1048,ImageFotoMouseDown,yes,later,8,folds,isogons: image: clicks on the picture
-Unit74.pas,1255,ImageFotoMouseMove,yes,later,8,folds,isogons: image: clicks on the picture
-Unit74.pas,1562,ListBoxWinkelClick,yes,later,8,folds,isogons: image: clicks on the picture
+Unit74.pas,1048,ImageFotoMouseDown,yes,other method,8B,pictures.picture_points,isogons: image: clicks on the picture
+Unit74.pas,1255,ImageFotoMouseMove,yes,other method,8B,pictures.picture_points,"isogons: image: clicks on the picture; the axes or lines are clicked, not dragged"
+Unit74.pas,1562,ListBoxWinkelClick,yes,other method,8B,pictures.picture_points,isogons: image: clicks on the picture
 Unit74.pas,,(other routines),no,no calculation,,,"isogons: image: menus, files, colours"
 Unit75.pas,321,ButtonStartClick,yes,migrated,3,stereonet.counting_net,plot of the counting cells
 Unit75.pas,,(other routines),no,no calculation,,,"counting cells: menus, files, colours"
 Unit76.pas,,(other routines),no,no calculation,,,"significance: options: menus, files, colours"
 Unit77.pas,399,ButtonStartClick,yes,migrated,4,clusters; fabric_shape,significance: diagram
 Unit77.pas,,(other routines),no,no calculation,,,"significance: diagram: menus, files, colours"
-Unit78.pas,1054,ImageFotoMouseDown,no,later,8,,rose diagram from an image
-Unit78.pas,,(other routines),no,no calculation,8,,"rose diagram from an image: menus, files, colours"
-Unit79.pas,,(other routines),no,no calculation,8,,"map: options: menus, files, colours"
+Unit78.pas,1054,ImageFotoMouseDown,yes,migrated,8B,pictures.line_directions,rose diagram from an image
+Unit78.pas,,(other routines),no,no calculation,8B,,"rose diagram from an image: menus, files, colours"
+Unit79.pas,,(other routines),no,no calculation,8A,,"map: options: menus, files, colours"
 Unit8.pas,424,CheckBoxRotOKClick,yes,migrated,1,geometry; tables,rotation: files
 Unit8.pas,,(other routines),no,no calculation,,,"rotation: files: menus, files, colours"
 Unit80.pas,769,MaskEditFalKeyPress,yes,migrated,8A,tables.read_stations,map: typed data
 Unit80.pas,881,MaskEditBFallenKeyPress,yes,migrated,8A,tables.read_stations,map: typed data
-Unit80.pas,,(other routines),no,no calculation,8,,"map: typed data: menus, files, colours"
+Unit80.pas,,(other routines),no,no calculation,8A,,"map: typed data: menus, files, colours"
 Unit81.Pas,642,ButtonStartClick,yes,migrated,8A,maps.StructuralMap,map: diagram
 Unit81.Pas,1336,ImageKarteMouseUp,yes,other method,8A,maps.StructuralMap,map: cut an area; use margins
 Unit81.Pas,1569,MaskEditVorLaengeRMinKeyPress,yes,migrated,8A,maps.StructuralMap,map: margins in degrees
 Unit81.Pas,1821,MaskEditUH3KeyPress,yes,migrated,8A,maps.StructuralMap,map: margins in Gauss-Krüger
 Unit81.Pas,1914,MaskEditNordenUKeyPress,yes,migrated,8A,maps.StructuralMap,map: margins in UTM
 Unit81.Pas,,(other routines),partly,no calculation,8A,,"map: diagram: menus, files, colours"
-Unit82.pas,,(other routines),no,no calculation,8,,"map: files: menus, files, colours"
-Unit83.pas,612,ListBoxImportClick,yes,later,8,,map: clicks on the picture of a map
-Unit83.pas,1310,ImageKarteMouseDown,yes,later,8,,map: clicks on the picture of a map
-Unit83.pas,1441,MaskEditFalKeyPress,yes,later,8,,map: clicks on the picture of a map
-Unit83.pas,,(other routines),no,no calculation,8,,"map: clicks on the picture of a map: menus, files, colours"
+Unit82.pas,,(other routines),no,no calculation,8A,,"map: files: menus, files, colours"
+Unit83.pas,612,ListBoxImportClick,yes,other method,8B,pictures.picture_stations,map: clicks on the picture of a map
+Unit83.pas,1310,ImageKarteMouseDown,yes,migrated,8B,pictures.picture_stations,map: clicks on the picture of a map
+Unit83.pas,1441,MaskEditFalKeyPress,yes,other method,8B,pictures.picture_stations,map: clicks on the picture of a map
+Unit83.pas,,(other routines),no,no calculation,8B,,"map: clicks on the picture of a map: menus, files, colours"
 Unit84.pas,413,CheckBoxOKClick,yes,migrated,8A,tables.read_stations,map: Excel
-Unit84.pas,,(other routines),no,no calculation,8,,"map: Excel: menus, files, colours"
+Unit84.pas,,(other routines),no,no calculation,8B,,"map: Excel: menus, files, colours"
 Unit85.pas,848,ButtonStartClick,partly,migrated,2,stereonet,great circles: diagram
 Unit85.pas,2856,Image1MouseDown,partly,later,10,projection.unproject,click on the net
 Unit85.pas,2933,Image1MouseMove,partly,later,10,projection.unproject,click on the net
 Unit85.pas,,(other routines),no,no calculation,,,"great circles: diagram: menus, files, colours"
 Unit86.pas,,(other routines),no,no calculation,7A,,"Rf/phi: options: menus, files, colours"
-Unit87.pas,686,ImageFotoMouseDown,yes,later,8,strain,Rf/phi: image: clicks on the picture
+Unit87.pas,686,ImageFotoMouseDown,yes,migrated,8B,pictures.ellipse_axes,Rf/phi: image: clicks on the picture
 Unit87.pas,,(other routines),no,no calculation,7A,,"Rf/phi: image: menus, files, colours"
 Unit88.pas,,(other routines),no,no calculation,7A,,"Rf/phi: diagram: menus, files, colours"
 Unit89.pas,,(other routines),no,no calculation,,,"small circles: files: menus, files, colours"

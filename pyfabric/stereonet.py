@@ -5,6 +5,7 @@ from itertools import cycle
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Circle
+from matplotlib.transforms import Affine2D
 
 from .clusters import find_clusters
 from .density import (
@@ -140,6 +141,36 @@ class Stereonet:
                 f"{_NAMES[self.projection]}, {self.hemisphere} hemisphere",
                 ha="center", va="top", fontsize=8, color="0.35",
             )
+
+    def background(self, image, west=None, east=None, **options):
+        """Draw the picture of a stereonet under the data, to compare or to trace it.
+
+        image: name of the file, or an array of pixels.
+        west, east: the two ends of the east-west diameter on the picture, in pixels from
+            its upper left corner. By default, the picture is fitted to the square around
+            the circle.
+        """
+        pixels = image if isinstance(image, np.ndarray) else plt.imread(image)
+        rows, columns = pixels.shape[:2]
+        if (west is None) != (east is None):
+            raise ValueError("give west and east, or neither of them")
+        if west is None:
+            x, y = np.array([2 / columns, 0]), np.array([0, -2 / rows])
+            centre = np.array([columns - 1, rows - 1]) / 2
+        else:
+            west, east = np.asarray(west, dtype=float), np.asarray(east, dtype=float)
+            half = (east - west) / 2
+            if west.shape != (2,) or east.shape != (2,) or not half.any():
+                raise ValueError("west and east must be two different points (x, y)")
+            centre, square = (west + east) / 2, half @ half
+            x, y = half / square, np.array([half[1], -half[0]]) / square
+        place = Affine2D([[*x, -x @ centre], [*y, -y @ centre], [0, 0, 1]])
+        limits = self.ax.get_xlim(), self.ax.get_ylim()
+        self.ax.imshow(pixels, transform=place + self.ax.transData,
+                       **{"cmap": "gray", "zorder": 0.5, **options})
+        self.ax.set_xlim(limits[0])
+        self.ax.set_ylim(limits[1])
+        self.ax.set_aspect("equal")
 
     def _curve(self, vectors, **style):
         return self.ax.plot(*project_vectors(vectors, self.projection, self.hemisphere), **style)

@@ -46,7 +46,7 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Fourier diagram and thickness plot | Points outside the limits are not shown; the curve breaks above 1.5 | The axes grow to show them | Data disappeared without a warning | – |
 | Lines of the Fourier diagram | The printed version has some lines in other positions | Always uses those of the screen | The screen lines follow the ideal shapes more closely | – |
 | Missing thickness | Typed as 0 | `None` or `nan`; 0 is not accepted | 0 is a thickness, not a missing value | – |
-| Thickness from the profile | Length of the isogon, from clicks on a picture | Distance perpendicular to the layer, from points along the two boundaries. Clicks on a picture are planned for Sprint 8 | Similar folds were shown as parallel | 45, 46 |
+| Thickness from the profile | Length of the isogon, from clicks on a picture | Distance perpendicular to the layer, from points along the two boundaries. The points can be clicked on a picture | Similar folds were shown as parallel | 45, 46 |
 | Dip isogons | Drawn by hand, with a line that follows the mouse | Calculated from a smooth curve through the points of each boundary | It can be repeated, and gives the thickness | 48 |
 | Plot of the counting cells | Leaves out the knots on the right and bottom edges, and draws some knots just outside the net | Draws all the knots inside the net, up to the edge | The plot was not symmetrical; no result depends on it | – |
 | Rf/φ: angles from pictures | Clockwise | Counterclockwise, from the horizontal, as in the other methods | The methods could not be compared | 57 |
@@ -55,7 +55,7 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Rf/φ: limits of the symmetry test | Some numbers of objects have no limit | They belong to the class below. The table is the same | The result had no meaning | 56 |
 | Rf/φ: χ² | Classes out of place; angles rounded | Classes with the same width, without rounding. The numbers of classes and the tested ratios are the same | The strain ratio was too low | 52 |
 | Fry: calculated ellipse | Mean distance between all pairs | Not included; the ellipse is given by the user | It showed the shape of the picture | 53, 54 |
-| Fry: ellipse drawn on the plot | Four clicks, and axes that can be moved | Ratio, angle and size. Clicks are planned for Sprint 8 | There is no interface yet | 58 |
+| Fry: ellipse drawn on the plot | Four clicks, and axes that can be moved | Ratio, angle and size, typed or from clicks on the ends of the two axes. The axes cannot be dragged | It can be repeated | 58 |
 | Normalised Fry | Divides by the mean of the two radii | Divides by the sum, as in the manual of Fabric8 | Objects that touch each other are at a distance of 1. The ratio and the angle do not change | – |
 | Radius of the outlines | Distance to the nearest corner | Distance to the nearest side | The radius was too long | 55 |
 | Angle in the projection method | From 1° to 180° | From −89° to 90°, which are the same axes | The three methods use the same angles | – |
@@ -65,10 +65,10 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Flinn and Hsü: sphere | Not considered | Drawn at the origin | It caused an error | 62 |
 | Shear box: flattening | Wrong height | The height is the percentage given | The area changed | 60 |
 | Shear box: objects | Lines, circles, rectangles and pictures drawn on the screen | Any points and pictures; shear to both sides | There is no interface yet | – |
-| Wellman: crossing of the lines | Clicked on the picture | Calculated from the directions of the two lines. Clicks are planned for Sprint 8 | It can be repeated | – |
+| Wellman: crossing of the lines | Clicked on the picture | Calculated from the directions of the two lines, typed or from clicks on their ends | It can be repeated | – |
 | Wellman: centre | Middle of the extreme points | Middle of the reference line | The ellipse was out of place | 64 |
 | Wellman: ellipse | Starts from the extreme points; its axes are moved with the mouse | Ratio and angle. By default, it passes through the two points of the reference line, as the strain ellipse does | One value less to adjust, and no error with 0° | 65, 66 |
-| Talbot: ends of the cone | Two clicks on the net | Two lines or two angles from the axis of the cone. Clicks are planned for Sprint 8 | It can be repeated | – |
+| Talbot: ends of the cone | Two clicks on the net | Two lines or two angles from the axis of the cone. The lines can also be clicked on the net | It can be repeated | – |
 | Talbot: ratios of the axes | Cubic equation, with a missing bracket or with the angles from another axis; angles rounded to even degrees | Quadratic equation: 1 is always a solution of the cubic one, and means no strain. Angles without rounding | The ratios were wrong | 67, 68 |
 | Talbot: impossible cones | Gives a result anyway | Shows a message if the angles do not fit a constant volume | The ratios would have no meaning | – |
 | Talbot: veins on the wrong side | Not reported | Reports how many veins do not agree with the cone | It helps to choose the ends | – |
@@ -85,4 +85,10 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Map: side of the coordinates | One sector (NE, NW, SE or SW) for all the data | Each coordinate can have its own letter or sign; `sector` is for those without one | Areas across the Equator or Greenwich are possible | – |
 | Map: coordinates from tables | Degrees with minutes or seconds; whole metres | Also decimal degrees, and metres with decimals | Common in GPS files | 84, 85 |
 | Map: diagrams | GIF files with a radius in mm | A stereonet or rose diagram drawn directly on the map, with a diameter in mm | No need to save a picture first | – |
-| Clicks on maps and photos | On the screen | Planned for Sprint 8B | There is no interface yet | 81, 82, 83, 86, 87 |
+| Clicks on pictures | In each screen | One window, `click_points`, that opens from a script. The calculations are separate functions, which also accept typed points | The points can be saved, and the calculation repeated. A notebook cannot open the window | – |
+| Photo that is not level | The picture is turned | The points are turned, and not the picture | Exact, for any angle | 87 |
+| Reconstruction: level of the picture | The centre is at the height of the second click | A tilted picture is corrected with the two ends of the east-west diameter | A scanned picture may not be level | – |
+| Reconstruction: values | Whole degrees. A point level with the centre is moved by 1 pixel, to avoid a division by zero | Not rounded or moved | More precise | – |
+| Reconstruction: points outside the circle | Ignored | Up to 2% outside, moved to the edge; farther, an error message | Horizontal lines are easily clicked a little outside | – |
+| Rose diagram from a picture | The tip of the arrow first, then its start; length divided by 5 and rounded | The start first, then the tip; length in pixels | The usual order | 86 |
+| Clicks on a map | The type and the angles are typed after each click | The measurements and the points are given separately | They can come from a table | 81, 82, 83 |

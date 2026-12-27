@@ -65,7 +65,7 @@ Depois da Sprint 5, o código das Sprints 1 a 5 foi relido para completar esses 
 | **7B** | Strain: Wellman, Flinn/Hsü e cisalhamento simples | Concluída |
 | **7C** | Strain: Talbot e Mohr de deformação | Concluída |
 | **8A** | Mapa estrutural, com símbolos, estereogramas e imagem de fundo | Concluída |
-| **8B** | Imagens: reconstrução de dados, roseta, cliques em mapas e fotos e imagem no fundo do estereograma | Planejada |
+| **8B** | Imagens: reconstrução de dados, roseta, cliques em mapas e fotos e imagem no fundo do estereograma | Concluída |
 | **9** | Validação final, documentação e exemplos | Planejada |
 | **10** | Interface gráfica, com clique no estereograma para ver a medida e traçar o círculo máximo | Planejada |
 
@@ -181,7 +181,7 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - Um arquivo existente só é substituído com `overwrite=True`.
 - Os valores são salvos com até 6 casas decimais.
 - Planilhas sem cabeçalho são aceitas só em Excel. Em CSV, sem os nomes das colunas não é possível perceber uma vírgula decimal ambígua.
-- Clique no estereograma: Sprint 10. Imagem no fundo: Sprint 8.
+- Clique no estereograma: Sprint 10. Imagem no fundo: Sprint 8B.
 - Relatório em Word (RTF), impressão e calibração de plotter: fora.
 
 ### Sprint 3: Estatística, roseta e contornos
@@ -379,6 +379,28 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 
 **Validação:** os símbolos têm a mesma forma dos do Fabric8, e duas estações alinhadas em 045 no terreno aparecem em 045 no mapa. Os valores das telas da pasta `Kopie` coincidem com os do pyfabric na estatística, na rotação, nas interseções e nas estrias teóricas.
 
+### Sprint 8B: Imagens
+
+**Decisões**
+
+- **Cálculo separado dos cliques:** as funções recebem pontos em pixels. Por isso, funcionam em notebooks e com pontos medidos em outro programa.
+- **Janela de cliques:** uma só para todos os métodos, com a Matplotlib. Funciona em scripts, mas não em notebooks. Há um exemplo em `examples/click_on_a_picture.py`.
+- **Elipse nos diagramas de Fry e de Wellman:** definida com cliques nas pontas dos eixos. Arrastar os eixos, como no Fabric8, fica para a interface gráfica (Sprint 10).
+
+**Tarefas**
+
+- [x] **8B.0** Ler as telas, as rotinas e os manuais do Fabric8 e apresentar o resumo
+- [x] **8B.1** Reconstrução de linhas e planos a partir da imagem de um estereograma
+- [x] **8B.2** Roseta, mapa e fotos, com imagens inclinadas ou espelhadas
+- [x] **8B.3** Janela de cliques
+- [x] **8B.4** Imagem no fundo do estereograma
+- [x] **8B.5** Imagem sintética, script e notebook de exemplo
+- [x] **8B.6** Corrigir os erros 57, 81, 82, 83, 86 e 87
+
+**Validação:** 52 medidas mostradas em 5 telas dos manuais do Fabric8 coincidem com as do pyfabric, com diferenças de até 1,0° (graus inteiros da lista e precisão da medida na imagem).
+
+**Pendente:** testar a janela de cliques em Windows e Linux.
+
 ## 4. Comparação com o Fabric8: Sprints 0 a 2
 
 Revisão feita após a Sprint 2, pela regra 4.
@@ -441,7 +463,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 | Escolha de colunas e linhas, pares e vários arquivos | Incluído na Sprint 2C |
 | Vários círculos mínimos com preenchimento, graus em volta da rede e equador | Incluído na Sprint 2C |
 | Clique no estereograma | Sprint 10 |
-| Imagem no fundo do estereograma | Sprint 8 |
+| Imagem no fundo do estereograma | Incluído na Sprint 8B |
 | Relatório em RTF, impressão e calibração de plotter | Fora, aprovado |
 | Exportação em DXF e HPGL | Fora, aprovado |
 | Arquivos `.LIN`, `.PLA`, `.SLI` etc. | Fora, aprovado (Sprint 1) |

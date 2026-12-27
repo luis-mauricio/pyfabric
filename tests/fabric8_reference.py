@@ -1146,3 +1146,61 @@ def excel_seconds(text):
 def listed_plunge(plunge):
     """Unit57.ButtonPunkteClick: the plunge of a theoretical striation in the list."""
     return ("00" + str(plunge))[-2:]
+
+
+def reconstruct(x, y, size, projection="equal_area", planes=False):
+    """Unit57.Image1MouseDown: azimuth and dip of a click, after the picture was cut."""
+    zero = size // 2
+    across, up = x - zero, zero - y
+    rho = math.sqrt(across**2 + up**2) / zero
+    if rho > 1:
+        return None
+    up = up or 1
+    azimuth = round(math.degrees(math.atan(across / up)))
+    if up < 0:
+        azimuth += 180
+    if azimuth < 0:
+        azimuth += 360
+    if planes:
+        azimuth = (azimuth + 180) % 360
+    dip = {
+        "equal_area": lambda: 90 - round(math.degrees(math.acos(1 - rho**2))),
+        "equal_angle": lambda: 90 - round(math.degrees(2 * math.atan(rho))),
+        "orthographic": lambda: round(math.degrees(math.acos(rho))),
+        "kavraiskii": lambda: round(math.degrees((pi - rho * pi) / 2)),
+    }[projection]()
+    return azimuth, 90 - dip if planes else dip
+
+
+def rose_click(tip, tail):
+    """Unit78.ImageFotoMouseDown, Streich2: azimuth and length. The tip is clicked first."""
+    (x1, y1), (x2, y2) = tip, tail
+    width, height = abs(x2 - x1), abs(y2 - y1)
+    angle = round(math.degrees(math.atan(width / height))) if height else 0
+    if y1 == y2:
+        angle = 90 if x1 > x2 else 270
+    elif x1 == x2:
+        angle = 0 if y2 > y1 else 180
+    elif y1 > y2:
+        angle = 180 - angle if x1 > x2 else angle + 180
+    elif x1 < x2:
+        angle = 360 - angle
+    return angle, round(math.sqrt(width**2 + height**2))
+
+
+def rose_north(first, second):
+    """Unit78.ImageFotoMouseDown, PUNKT2: clockwise turn of the picture, or None (error 86)."""
+    width, height = second[0] - first[0], second[1] - first[1]
+    if abs(height) < 1e-9:
+        return None  # division by zero
+    return math.degrees(math.atan(width / height))
+
+
+def ellipse_clicks(a, b, c, d):
+    """Unit87.ImageFotoMouseDown: ratio and clockwise angle, from the ends of the two axes."""
+    (x1, y1), (x3, y3) = sorted((a, b), key=lambda p: p[0])
+    (x2, y2), (x4, y4) = sorted((c, d), key=lambda p: p[1])
+    x3 += x3 == x1
+    y4 += y2 == y4
+    phi = round(math.degrees(math.atan((y3 - y1) / (x3 - x1))))
+    return math.hypot(x3 - x1, y3 - y1) / math.hypot(x4 - x2, y4 - y2), phi % 180
