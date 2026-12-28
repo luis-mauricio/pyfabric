@@ -35,6 +35,7 @@ _ALIASES = {
     "x": {"x"},
     "y": {"y"},
     "vergence": {"vergence", "vergencia"},
+    "thickness": {"thickness", "espessura"},
     "ratio": {"ratio", "axialratio", "rf", "razao", "razaoaxial"},
     "phi": {"phi", "angle", "angulo"},
     "radius": {"radius", "raio"},
@@ -155,11 +156,14 @@ def _keys(kind):
         return [kind]
     if kind == "striation":
         return ["trend", "plunge", "sense"]
+    if kind == "layer":
+        return ["dip", "thickness"]
     if kind == "ellipsoid":
         return [*_AXES, *_ELONGATIONS]
     if kind == "typed":
         return ["type", "bearing", "inclination", "orientation"]
-    others = (*single, *_AXES, *_ELONGATIONS, "sense", "type", "bearing", "inclination")
+    others = (*single, *_AXES, *_ELONGATIONS, "sense", "thickness", "type", "bearing",
+              "inclination")
     return [key for key in _ALIASES if key not in others]
 
 
@@ -372,6 +376,20 @@ def _typed_parser(found, unit, right_hand_rule):
     return None, "type, azimuth and inclination, or type and orientation"
 
 
+def _layer_parser(found, unit, right_hand_rule):
+    def parse(dip, thickness):
+        dip, thickness = parse_number(dip), parse_number(thickness)
+        if not 0 <= dip <= 90:
+            raise ValueError(f"dip must be between 0 and 90, got {dip:g}")
+        if not thickness > 0:
+            raise ValueError(f"thickness must be greater than 0, got {thickness:g}")
+        return dip, thickness
+
+    if "dip" in found and "thickness" in found:
+        return ("dip", "thickness"), parse
+    return None, "dip and thickness"
+
+
 def _place_parser(key):
     def choose(found, unit, right_hand_rule):
         if key not in found:
@@ -397,6 +415,7 @@ _PARSERS = {
     "x": _coordinate_parser("x"),
     "y": _coordinate_parser("y"),
     "vergence": _coordinate_parser("vergence", optional=True),
+    "layer": _layer_parser,
     "ratio": _ratio_parser,
     "phi": _coordinate_parser("phi"),
     "radius": _number_parser("radius", np.inf, zero=False, is_angle=False),
@@ -658,6 +677,24 @@ def read_profile(
     ))
 
 
+def read_thicknesses(path, *, columns=None, sheet=0, header=1, rows=None, on_error="raise"):
+    """Read the thickness of a folded layer at each dip, for ThicknessDiagram.
+
+    Columns dip, from 0 at the hinge to 90, and thickness, in any unit. Returns both as
+    arrays: divide the thicknesses by the one at the hinge. See read_planes for the other
+    options.
+    """
+    layer, = _load(
+        path, [("layer", "")], columns=columns, sheet=sheet, header=header, rows=rows,
+        right_hand_rule=False, unit="deg", on_error=on_error,
+    )
+    return layer[:, 0], layer[:, 1]
+
+
+#: x and y of the three points of a quarter fold, and its vergence.
+_FOLD_PARTS = [(kind, suffix) for suffix in "123" for kind in "xy"] + [("vergence", "")]
+
+
 def read_folds(path, *, columns=None, sheet=0, header=1, rows=None, on_error="raise"):
     """Read quarter folds and calculate their shapes: one fold in each row.
 
@@ -666,9 +703,8 @@ def read_folds(path, *, columns=None, sheet=0, header=1, rows=None, on_error="ra
     list with the result of fold_shape for each row. See read_planes for the other
     options.
     """
-    parts = [(kind, suffix) for suffix in "123" for kind in "xy"] + [("vergence", "")]
     *points, vergences = _load(
-        path, parts, columns=columns, sheet=sheet, header=header, rows=rows,
+        path, _FOLD_PARTS, columns=columns, sheet=sheet, header=header, rows=rows,
         right_hand_rule=False, unit="deg", on_error=on_error,
     )
     points = np.array(points).T.reshape(-1, 3, 2)

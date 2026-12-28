@@ -10,6 +10,7 @@ from ..fabric_shape import (
 from ..rose import RoseDiagram
 from ..statistics import circular_statistics, mean_orientation, principal_axes
 from ..stereonet import Stereonet
+from .data import FOLD_KINDS
 
 NOTHING_CHECKED = "Check the data in the list to show them."
 
@@ -72,7 +73,8 @@ FABRIC_DIAGRAMS = {
 
 #: Data that are not drawn on the stereonet and in the diagrams of fabric shape.
 ELSEWHERE = {"directions": "directions are shown in the rose diagram.",
-             "faults": "faults are shown in the tab Faults."}
+             "faults": "faults are shown in the tab Faults.",
+             **{kind: "it is shown in the tab Folds." for kind in FOLD_KINDS}}
 
 
 def _try(title, function):
@@ -149,6 +151,7 @@ def draw_rose(figure, sets, options):
     Returns the diagrams and the results as text.
     """
     figure.clear()
+    sets = [item for item in sets if item.kind not in FOLD_KINDS]
     shown = [item for item in sets if item.visible and item.used.any()]
     if not shown:
         return [], NOTHING_CHECKED if any(len(item) for item in sets) else ""

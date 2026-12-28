@@ -3,7 +3,7 @@
 import warnings
 
 import numpy as np
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
 from matplotlib.figure import Figure
 from PySide6 import QtCore, QtGui, QtWidgets
 
@@ -20,6 +20,13 @@ _EXAMPLES = {"planes": "120/30 or N30E/30SE", "lines": "210/25 or S30W/25", "pit
 def typed_text(line):
     """A line or plane as text, with one decimal place."""
     return f"{round(float(line._azimuth), 1) % 360:.1f}/{float(line._inclination):.1f}"
+
+
+class Toolbar(NavigationToolbar2QT):
+    """Zoom and pan only: the menu has the rest."""
+
+    toolitems = [item for item in NavigationToolbar2QT.toolitems if item[0] in (
+        "Home", "Pan", "Zoom")]
 
 
 class DecimalBox(QtWidgets.QDoubleSpinBox):

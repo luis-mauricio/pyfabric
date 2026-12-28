@@ -178,6 +178,8 @@ Use *File > Open* para ler um arquivo CSV ou Excel, como os de `data/`. É poss�
 
 Arquivos com falhas abrem na aba *Faults*: estrias, diagrama de Hoeppener, diedros retos, razão de tensões e diagrama de Mohr. σ1 e σ3 vêm dos diedros, de valores digitados ou de cliques na rede. No diagrama de Hoeppener, um clique em uma falha a retira dos cálculos, sem apagá-la.
 
+A aba *Folds* tem o diagrama de Fourier, as isógonas de mergulho e a espessura relativa. Os pontos vêm de arquivos, de valores digitados ou de cliques em uma imagem, como `data/fold.png`.
+
 Por enquanto, os outros métodos estão disponíveis no código e nos notebooks.
 
 ## Pastas

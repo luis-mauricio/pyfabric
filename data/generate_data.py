@@ -71,6 +71,33 @@ def stereonet_picture():
     return np.where(dark, 0, 255).astype(np.uint8)
 
 
+# Picture of a folded layer, not level: a sine curve, turned counterclockwise. The two
+# crosses are the inflection points of the upper boundary. Sizes in pixels.
+FOLD = {"size": (760, 500), "centre": (380, 230), "height": 120, "width": 150,
+        "thickness": 70, "turn": 10}
+
+
+def fold_picture():
+    """Grey levels of the picture. The thickness, measured vertically, is constant."""
+    a = FOLD
+    y, x = np.mgrid[: a["size"][1], : a["size"][0]]
+    x, y = x - a["centre"][0], a["centre"][1] - y
+    turn = np.radians(a["turn"])
+    x, y = x * np.cos(turn) + y * np.sin(turn), y * np.cos(turn) - x * np.sin(turn)
+    phase = np.pi * x / (2 * a["width"])
+    curve = a["height"] * np.cos(phase)
+    slope = a["height"] * np.pi / (2 * a["width"]) * np.sin(phase)
+    down = curve - y  # below the upper boundary
+    inside = (abs(x) <= 330)
+    picture = np.where(inside & (down >= 0) & (down <= a["thickness"]), 200, 255)
+    distance = np.minimum(abs(down), abs(down - a["thickness"])) / np.hypot(1, slope)
+    dark = inside & (distance <= 1.2)
+    for side in (-1, 1):
+        across = abs(x - side * a["width"])
+        dark |= (np.minimum(across, abs(y)) < 0.8) & (np.maximum(across, abs(y)) <= 10)
+    return np.where(dark, 0, picture).astype(np.uint8)
+
+
 def stretch(ratio, angle):
     """Strain in a plane, without a change of area: long axis at an angle from x."""
     a = np.radians(angle)
@@ -289,3 +316,4 @@ if __name__ == "__main__":
                    header=header, comments="", encoding="utf-8")
         print(f"{path.name}: {len(values)} measurements")
     plt.imsave(FOLDER / "stereonet.png", stereonet_picture(), cmap="gray", vmin=0, vmax=255)
+    plt.imsave(FOLDER / "fold.png", fold_picture(), cmap="gray", vmin=0, vmax=255)

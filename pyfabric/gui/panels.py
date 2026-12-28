@@ -4,6 +4,9 @@ from PySide6 import QtCore, QtWidgets
 
 from ..notation import parse_line, parse_number
 from .fault_plots import ON_NET, FaultOptions
+from .fold_plots import (
+    DIAGRAMS, FoldOptions, choose_layer, diagram_with_data, find_layers,
+)
 from .plots import FabricOptions, RoseOptions, StereonetOptions
 from .texts import tr
 from .tools import DecimalBox, typed_text
@@ -272,3 +275,129 @@ class FaultPanel(Options):
             button.setEnabled(net)
             if not net:
                 button.setChecked(False)
+
+
+class FoldPanel(Options):
+    picture_wanted = QtCore.Signal()
+
+    def __init__(self):
+        super().__init__(FoldOptions())
+        button = QtWidgets.QPushButton(tr("Click on a picture..."))
+        button.setToolTip(tr("Get the points of folds from a photo or a drawing"))
+        button.clicked.connect(lambda _=False: self.picture_wanted.emit())
+        self.form.addRow(button)
+        self.title("Folds")
+        self.choice("diagram", "Diagram", [
+            ("Fourier (Hudleston)", "fourier"), ("Dip isogons", "isogons"),
+            ("Thickness (Ramsay)", "thickness")])
+        self.check("numbers", "Row numbers")
+        self.title("Folded layer")
+        self._layers, self._manual, self.recent = [], False, None
+        self.layer = QtWidgets.QComboBox()
+        self.layer.setToolTip(tr("Layers with the upper and the lower boundary checked"))
+        self.layer.currentIndexChanged.connect(self._choose_layer)
+        self.form.addRow(tr("Layer"), self.layer)
+        for field, name in (("upper", "Upper boundary"), ("lower", "Lower boundary")):
+            box = QtWidgets.QComboBox()
+            box.currentIndexChanged.connect(
+                lambda _, field=field, box=box: self._choose_boundary(field, box.currentData()))
+            self.form.addRow(tr(name), box)
+            self.controls[field] = box
+        self.number("step", "Isogons every (°)", 1, 45, 0, 5)
+        self.number("tilt", "Axial plane (°)", -89, 89)
+        self.controls["tilt"].setToolTip(tr(
+            "Angle between the axial plane and the vertical: positive if it leans to the right"))
+        self.number("tolerance", "Error of the points", 0, 100, 1, 0.5)
+        self.controls["tolerance"].setToolTip(tr(
+            "The boundaries are smoothed up to this distance from the points,\n"
+            "in the unit of x and y. About 2 for clicks on a picture; 0 for no smoothing"))
+        for field in ("tilt", "tolerance"):  # each layer has its own
+            self.controls[field].valueChanged.connect(
+                lambda value, field=field: self._keep(field, value))
+        self.check("limbs", "Thickness from the isogons")
+        self.changed.connect(self._enable)
+        self._enable()
+
+    def show_kind(self, kind):
+        """Choose the diagram for a kind of data."""
+        self._show_diagram(DIAGRAMS[kind])
+
+    def follow(self, sets, checked=None):
+        """Show the data set just checked, or leave a diagram that lost all its data."""
+        self._show_diagram(diagram_with_data(sets, self.options.diagram, checked))
+
+    def _show_diagram(self, diagram):
+        box = self.controls["diagram"]
+        box.setCurrentIndex(box.findData(diagram))
+
+    def show_sets(self, sets):
+        """List the layers and the boundaries, and choose a layer if there is none."""
+        options, recent = self.options, self.recent
+        self.recent, self._layers = None, find_layers(sets)
+        known = [item for item in sets if item.kind == "boundary" and item.visible]
+        pair = (options.upper, options.lower)
+        in_layer = any(recent is item for _, *layer in self._layers for item in layer)
+        if in_layer and not any(recent is item for item in pair):
+            self._manual = False
+        if self._manual:  # chosen one by one
+            pair = tuple(item if any(item is one for one in known) else None for item in pair)
+            self._manual = pair != (None, None)
+        if not self._manual:
+            pair = choose_layer(self._layers, *pair, recent)
+        self._use(*pair)
+        self._fill(self.layer, [(name, i) for i, (name, _, _) in enumerate(self._layers)],
+                   next((i for i, (_, *layer) in enumerate(self._layers)
+                         if layer[0] is pair[0] and layer[1] is pair[1]), None),
+                   "(chosen below)" if self._manual else "(none)")
+        for field in ("upper", "lower"):
+            self._fill(self.controls[field], [(item.name, item) for item in known],
+                       getattr(options, field), "(choose)")
+
+    @staticmethod
+    def _fill(box, choices, chosen, empty):
+        box.blockSignals(True)
+        box.clear()
+        if chosen is None or empty == "(choose)":
+            box.addItem(tr(empty), None)
+        for name, value in choices:
+            box.addItem(name, value)
+            if value is chosen:
+                box.setCurrentIndex(box.count() - 1)
+        box.blockSignals(False)
+
+    def _use(self, upper, lower):
+        """Use two boundaries, with the angle and the error kept with the upper one."""
+        options = self.options
+        if upper is not options.upper and upper is not None:
+            for field in ("tilt", "tolerance"):
+                setattr(options, field, getattr(upper, field))
+                box = self.controls[field]
+                box.blockSignals(True)
+                box.setValue(getattr(upper, field))
+                box.blockSignals(False)
+        options.upper, options.lower = upper, lower
+
+    def _keep(self, field, value):
+        if self.options.upper is not None:
+            setattr(self.options.upper, field, value)
+
+    def _choose_layer(self, _):
+        index = self.layer.currentData()
+        if index is not None:
+            self._manual = False
+            self._use(*self._layers[index][1:])
+            self.changed.emit()
+
+    def _choose_boundary(self, field, item):
+        self._manual = True
+        pair = {"upper": self.options.upper, "lower": self.options.lower, field: item}
+        self._use(pair["upper"], pair["lower"])
+        self.changed.emit()
+
+    def _enable(self):
+        diagram = self.options.diagram
+        self.controls["numbers"].setEnabled(diagram == "fourier")
+        self.controls["limbs"].setEnabled(diagram == "thickness")
+        for control in (self.layer, *(self.controls[field] for field in (
+                "upper", "lower", "step", "tilt", "tolerance"))):
+            control.setEnabled(diagram != "fourier")

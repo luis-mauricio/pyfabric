@@ -252,3 +252,32 @@ def test_read_profile_and_folds(tmp_path):
     path.write_text("x1,y1,x2,y2,x3,y3\na,10,10,20,30,30\n", encoding="utf-8")
     with pytest.raises(DataError, match="row 2"):
         read_folds(path)
+
+
+@pytest.mark.parametrize("kind", ["similar", "parallel"])
+def test_isogons_of_points_with_errors(kind):
+    """The tolerance brings the isogons and the thickness closer to those of the exact fold."""
+    rng = np.random.default_rng(1)
+    x = np.linspace(-150, 150, 13)
+    slope = -120 * np.pi / 300 * np.sin(np.pi * x / 300)
+    upper = np.column_stack([x, 120 * np.cos(np.pi * x / 300)])
+    down = np.array([[0, -50]]) if kind == "similar" else (
+        50 * np.column_stack([slope, -np.ones(13)]) / np.hypot(slope, 1)[:, None])
+    errors = {0: [], 2: []}
+    for _ in range(40):
+        points = [side + rng.normal(0, 2, side.shape) for side in (upper, upper + down)]
+        for tolerance, values in errors.items():
+            try:
+                isogons = dip_isogons(*points, tolerance=tolerance)
+            except ValueError:  # more than one hinge
+                assert tolerance == 0
+                continue
+            dips = np.radians(isogons.dips)
+            values.extend(isogons.ratios - (np.cos(dips) if kind == "similar" else 1))
+    raw, smooth = (np.std(errors[t]) for t in (0, 2))
+    assert smooth < 0.7 * raw and smooth < 0.05
+    exact = dip_isogons(upper, upper + down, tolerance=1e-6)
+    np.testing.assert_allclose(
+        exact.ratios, dip_isogons(upper, upper + down).ratios, atol=0.02)
+    with pytest.raises(ValueError, match="tolerance"):
+        dip_isogons(upper, upper + down, tolerance=-1)

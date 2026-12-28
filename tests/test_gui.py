@@ -11,14 +11,19 @@ from matplotlib.figure import Figure
 
 from pyfabric import (
     Line, Plane, VollmerDiagram, WoodcockDiagram, angle_between, circular_statistics,
-    fabric_indices, find_clusters, intersection, line_from_pitch, mean_orientation, pitch,
-    plane_from_lines, project, read_faults, read_lines, read_planes, right_dihedra, rotate,
-    significance, stress_on_plane, stress_ratio, symmetry_plane, theoretical_striations,
+    dip_isogons, fabric_indices, find_clusters, fold_shape, intersection, line_from_pitch,
+    mean_orientation, pitch, plane_from_lines, project, read_faults, read_folds,
+    read_lines, read_planes, read_thicknesses, right_dihedra, rotate, significance,
+    stress_on_plane, stress_ratio, symmetry_plane, theoretical_striations,
 )
 from pyfabric.gui.calculate import OPERATIONS, calculate, group_sets, rotated_set
 from pyfabric.gui.data import DataSet, read_data
 from pyfabric.gui.fault_plots import (
     DIAGRAMS, ON_NET, FaultOptions, draw_faults, solve_stress,
+)
+from pyfabric.gui.fold_plots import (
+    FoldOptions, axial_angle, choose_layer, draw_folds, find_layers, fold_guides,
+    layer_and_side, level_angle, quarter_fold,
 )
 from pyfabric.gui.plots import (
     FABRIC_DIAGRAMS, FabricOptions, RoseOptions, StereonetOptions, draw_fabric, draw_rose,
@@ -26,6 +31,10 @@ from pyfabric.gui.plots import (
 )
 
 DATA = os.path.join(os.path.dirname(__file__), "..", "data")
+
+
+sys.path.insert(0, DATA)
+from generate_data import FOLD  # noqa: E402
 
 
 def file(name):
@@ -876,7 +885,7 @@ def test_decimal_point_in_any_system(app):
         boxes = window.findChildren(QtWidgets.QDoubleSpinBox)
         assert len(boxes) >= 4
         for box in boxes:
-            assert "," not in box.text() and "." in box.text()
+            assert "," not in box.text() and ("." in box.text()) == (box.decimals() > 0)
         box = window.striation.ratio
         for text in ("0.35", "0,45"):
             box.selectAll()
@@ -887,3 +896,391 @@ def test_decimal_point_in_any_system(app):
         window.deleteLater()
     finally:
         QtCore.QLocale.setDefault(system)
+
+
+# Folds
+
+
+def test_quarter_folds_in_the_window_are_those_of_the_library():
+    item = read_data(file("quarter_folds.csv"), "folds")
+    expected = read_folds(file("quarter_folds.csv"))
+    assert item.values.shape == (4, 7) and item.data == expected
+    plot, report = draw_folds(Figure(), [item], FoldOptions())
+    np.testing.assert_allclose(plot.points, [(s.b3, s.b1) for s in expected])
+    assert all(str(shape) in report for shape in expected)
+    item.visible = False
+    assert draw_folds(Figure(), [item], FoldOptions())[0] is None
+
+
+def test_isogons_and_thickness():
+    upper, lower = (read_data(file(f"fold_{side}.csv"), "boundary")
+                    for side in ("upper", "lower"))
+    options = FoldOptions("isogons")
+    assert "need two boundaries: open" in draw_folds(Figure(), [upper], options)[1]
+    options.upper, options.lower = choose_layer(find_layers([lower, upper]), None, None)
+    assert options.upper is upper and options.lower is lower
+    isogons, report = draw_folds(Figure(), [upper, lower], options)
+    expected = dip_isogons(upper.values, lower.values)
+    np.testing.assert_allclose(isogons.ratios, expected.ratios)
+    assert str(expected) in report
+    typed = DataSet("typed", "thicknesses", [[60, 1.1], [0, 2], [30, 1.8]])
+    options.diagram, figure = "thickness", Figure()
+    plot, report = draw_folds(figure, [upper, lower, typed], options)
+    assert len(plot.ax.lines) == 5  # two of the classes, two limbs and the typed one
+    np.testing.assert_allclose(plot.ax.lines[-1].get_xydata(), [[0, 1], [30, 0.9], [60, 0.55]])
+    typed.remove([1])
+    assert "at the hinge" in draw_folds(figure, [typed], options)[1]
+    options.step = 10
+    options.upper = DataSet("flat", "boundary", [[0, 0], [1, 1], [2, 2]])
+    options.diagram = "isogons"
+    assert "must have one hinge" in draw_folds(figure, [], options)[1]
+
+
+@pytest.mark.parametrize("name, expected", [
+    ("fold 1, upper", ("fold 1", "upper")), ("fold_lower", ("fold", "lower")),
+    ("Topo_camada2", ("camada2", "upper")), ("a base b", ("a b", "lower")),
+    ("supper", ("supper", None)), ("upper", ("", "upper"))])
+def test_side_in_the_name(name, expected):
+    assert layer_and_side(name) == expected
+
+
+def boundary(name, height=0):
+    return DataSet(name, "boundary", [[0, height], [1, height + 1], [2, height]])
+
+
+def test_only_boundaries_of_the_same_layer_are_paired():
+    a, b, c, d = (boundary(name) for name in (
+        "fold 1, upper", "fold 1, lower", "fold 2, upper", "fold 2, lower"))
+    layers = find_layers([a, c, d, b])
+    assert [(name, x, y) for name, x, y in layers] == [("fold 1", a, b), ("fold 2", c, d)]
+    for wrong in ([a, c], [b, d], [a, d], [c, b], [a], []):
+        assert find_layers(wrong) == []
+    b.visible = False
+    assert [name for name, _, _ in find_layers([a, b, c, d])] == ["fold 2"]
+    b.visible = True
+    assert choose_layer(layers, None, None) == (c, d)
+    assert choose_layer(layers, a, b) == (a, b)
+    assert choose_layer(layers, a, b, recent=d) == (c, d)
+    assert choose_layer(layers, a, d) == (c, d)
+    # The same file opened twice, and other names.
+    names = [name for name, _, _ in find_layers([a, b, boundary(a.name), boundary(b.name)])]
+    assert names == ["fold 1", "fold 1 (2)"]
+    x, y = boundary("x"), boundary("y", 5)
+    assert find_layers([x, y])[0][1:] == (y, x)
+    assert find_layers([x, y, boundary("z")]) == [] == find_layers([a, x])
+
+
+@pytest.mark.parametrize("kind, good, bad", [
+    ("folds", "33 75 67 130 100 150", "67 130 33 75 100 150"), ("boundary", "10,5 -20", "10"),
+    ("thicknesses", "30 0.9", "95 1"), ("thicknesses", "0 2", "10 0")])
+def test_typed_values_of_folds(kind, good, bad, tmp_path):
+    item = DataSet("a", kind)
+    item.add(good)
+    with pytest.raises(ValueError):
+        item.add(bad)
+    assert len(item) == 1
+    item.save(tmp_path / "a.csv", ",")
+    np.testing.assert_allclose(read_data(tmp_path / "a.csv", kind).values, item.values)
+
+
+def picture_of(x, y, turn=0, size=(400, 300)):
+    """Pixels of a point given with x to the right and y up, in a picture that is not level."""
+    a = np.radians(turn)
+    return (size[0] + x * np.cos(a) - y * np.sin(a), size[1] - x * np.sin(a) - y * np.cos(a))
+
+
+@pytest.mark.parametrize("vergence", [0, 25, -25])
+@pytest.mark.parametrize("side, up", [(1, 1), (-1, 1), (1, -1)])
+def test_quarter_fold_of_a_picture(vergence, side, up):
+    slope = np.tan(np.radians(vergence))
+    upright = np.array([(0, 0), (90, 100), (30, 50), (60, 87)]) * (side, up)
+    points = [(x + y * slope, y) for x, y in upright]
+    level = [picture_of(200, 0, 12), picture_of(0, 0, 12)]  # also in the other order
+    clicks = [picture_of(x, y, 12) for x, y in points]
+    assert level_angle(level) == pytest.approx(12)
+    axial = [picture_of(0, 0, 12), picture_of(100 * slope, 100, 12)]
+    for line in (axial, axial[::-1]):
+        assert axial_angle(line, level) == pytest.approx(vergence, abs=1e-9)
+    expected = fold_shape(upright[[2, 3, 1]])
+    for order in ([0, 1, 2, 3], [0, 1, 3, 2]):
+        row = quarter_fold([clicks[i] for i in order], level, vergence)
+        found = DataSet("a", "folds", [row]).data[0]
+        assert (found.b1, found.b3) == pytest.approx((expected.b1, expected.b3), abs=0.001)
+    # The other two points are on the guides.
+    for guide, click in zip(fold_guides(*clicks[:2], level, vergence), clicks[2:]):
+        along, away = guide[1] - guide[0], np.array(click) - guide[0]
+        assert along[0] * away[1] - along[1] * away[0] == pytest.approx(0, abs=1e-6)
+    with pytest.raises(ValueError):
+        axial_angle(level, level)
+
+
+@pytest.mark.parametrize("name, kind, n", [
+    ("quarter_folds.csv", "folds", 4), ("fold_upper.csv", "boundary", 21)])
+def test_open_folds(app, name, kind, n):
+    dialog = OpenDialog(file(name))
+    dialog.accept()
+    assert (dialog.result_set.kind, len(dialog.result_set)) == (kind, n)
+
+
+def test_open_thicknesses(app, tmp_path):
+    path = tmp_path / "a.csv"
+    path.write_text("Mergulho;Espessura\n0;2,5\n30;2,1\n")
+    dialog = OpenDialog(path)
+    dialog.accept()
+    assert dialog.result_set.kind == "thicknesses"
+    np.testing.assert_array_equal(dialog.result_set.values, [[0, 2.5], [30, 2.1]])
+    path.write_text("dip,thickness\n0,2.5\n95,1\n10,0\n")
+    with pytest.raises(ValueError, match="(?s)row 3: dip must.*row 4: thickness must"):
+        read_thicknesses(path)
+
+
+def test_folds_tab(window):
+    window.add_set(read_data(file("quarter_folds.csv"), "folds"))
+    panel = window.folds_panel
+    assert window.tabs.currentWidget() is window.folds and panel.options.diagram == "fourier"
+    assert "quarter folds, n = 4" in window.results.toPlainText()
+    for side in ("upper", "lower"):
+        window.add_set(read_data(file(f"fold_{side}.csv"), "boundary"))
+    assert panel.options.diagram == "isogons"
+    assert panel.controls["upper"].currentText() == "fold_upper"
+    assert "t'α" in window.results.toPlainText()
+    choose(panel.controls["diagram"], "thickness")
+    assert window.folds.figure.axes
+    window.close_set()
+    assert panel.options.lower is None and "need two" in window.results.toPlainText()
+    for tab in (window.stereonet, window.rose, window.fabric):  # they do not use folds
+        window.tabs.setCurrentWidget(tab)
+
+
+def picture_click(tool, x, y, button=1):
+    """Click on a pixel of the picture, wherever it is on the screen."""
+    tool.canvas.draw()
+    place = tool.ax.transData.transform(tool.view.transform((x, y)))
+    tool.canvas.callbacks.process("button_press_event", MouseEvent(
+        "button_press_event", tool.canvas, *place, button=button))
+
+
+def fold_pixel(x, y):
+    """Pixel of data/fold.png, from the position on the fold."""
+    return picture_of(x, y, FOLD["turn"], FOLD["centre"])
+
+
+def curve(x, down=0):
+    return fold_pixel(x, FOLD["height"] * np.cos(np.pi * x / (2 * FOLD["width"])) - down)
+
+
+def test_click_a_quarter_fold_on_a_picture(window):
+    tool, width = window.picture, FOLD["width"]
+    window.folds_panel.picture_wanted.emit()
+    assert tool.isVisible() and not tool.add.isEnabled() and tool.help.text() == "Open a picture"
+    tool.open_picture(file("fold.png"))
+    tool.targets["level"].setChecked(True)
+    for x in (-width, width):
+        picture_click(tool, *curve(x))
+    assert tool.target == "fold" and "Picture turned 10.0°" in tool.message.text()
+    clicks = [curve(x) for x in (-width, 0, -width * 2 / 3, -width / 3)]
+    picture_click(tool, *clicks[0])
+    picture_click(tool, 100, 100)
+    picture_click(tool, 0, 0, button=3)  # takes the last one back
+    for x, y in clicks[1:]:
+        assert not tool.add.isEnabled()
+        number = len(tool.points["fold"]) + 1
+        assert f"{number} of 4" in tool.help.text()
+        dashed = [line for line in tool.ax.lines if line.get_linestyle() == "--"]
+        assert len(dashed) == (2 if number > 2 else 0)
+        picture_click(tool, x, y)
+    picture_click(tool, 50, 50)  # nothing: the fold is complete
+    assert len(tool.points["fold"]) == 4
+    tool.add.click()
+    item = window.selected
+    assert (item.name, item.kind, len(item)) == ("fold", "folds", 1) and item.changed
+    shape = item.data[0]
+    # A sine curve: b1 = height x pi / (2 width).
+    assert shape.b1 == pytest.approx(FOLD["height"] * np.pi / (2 * width), abs=0.01)
+    assert shape.b3 == pytest.approx(0, abs=0.01)
+    for x in (width, 0, width * 2 / 3, width / 3):
+        picture_click(tool, *curve(x))
+    tool.add.click()
+    assert len(window.sets) == 1 and len(item) == 2 and item.data[1].b1 == pytest.approx(
+        shape.b1, abs=0.01)
+    window.undo_action.trigger()
+    assert len(item) == 1
+
+
+def test_click_a_layer_on_a_picture(window):
+    tool, width = window.picture, FOLD["width"]
+    tool.open_beside()
+    tool.open_picture(file("fold.png"))
+    choose(tool.mode, "layer")
+    assert not tool.targets["fold"].isVisible() and tool.target == "upper"
+    tool.targets["axial"].setChecked(True)  # the picture is not level
+    for y in (0, 100):
+        picture_click(tool, *fold_pixel(0, y))
+    assert "Axial plane -10.0°" in tool.message.text() and tool.target == "upper"
+    for side, down in (("upper", 0), ("lower", FOLD["thickness"])):
+        tool.targets[side].setChecked(True)
+        for x in np.linspace(-width, width, 13):
+            picture_click(tool, *curve(x, down))
+    tool.add.click()
+    options = window.folds_panel.options
+    assert [options.upper.name, options.lower.name] == ["fold 1, upper", "fold 1, lower"]
+    assert options.tolerance == 2 and "Smoothed" in window.results.toPlainText()
+    assert not tool.points["upper"] and tool.target == "upper"  # ready for another layer
+    assert options.tilt == -10 and options.diagram == "isogons"
+    isogons = draw_folds(Figure(), window.sets, options)[0]
+    # A similar fold: the relative thickness is the cosine of the dip.
+    assert isogons.dips.min() <= -40 and isogons.dips.max() >= 40
+    np.testing.assert_allclose(isogons.ratios, np.cos(np.radians(isogons.dips)), atol=0.02)
+
+
+def test_pictures_that_cannot_be_used(window, tmp_path):
+    tool = window.picture
+    path = tmp_path / "bad.png"
+    path.write_text("not a picture")
+    tool.open_picture(path)
+    assert "bad.png" in tool.message.text() and tool.ax is None
+    tool.open_picture(file("fold.png"))
+    for point in ((100, 100), (100, 50), (200, 50), (300, 50)):  # the hinge is above
+        picture_click(tool, *point)
+    assert "in order" in tool.message.text() and not tool.add.isEnabled()
+    tool.clear_button.click()
+    assert not tool.points["fold"]
+    tool.toolbar.zoom()
+    picture_click(tool, 100, 100)
+    assert not tool.points["fold"]
+
+
+def test_check_marks_in_the_folds_tab(window):
+    def check(row, on):
+        state = QtCore.Qt.CheckState
+        window.list.item(row).setCheckState(state.Checked if on else state.Unchecked)
+
+    def shown():
+        """Labels or, for the isogons, the number of lines."""
+        axes = window.folds.figure.axes
+        return axes[0].get_legend_handles_labels()[1] or len(axes[0].lines) if axes else None
+
+    options = window.folds_panel.options
+    window.add_set(read_data(file("quarter_folds.csv"), "folds"))
+    window.add_set(read_data(file("fold_upper.csv"), "boundary"))
+    assert shown() == ["fold_upper"]  # one boundary is drawn, and the message asks for the other
+    assert "need two boundaries: open" in window.results.toPlainText()
+    check(1, False)
+    assert options.diagram == "fourier" and shown() == ["quarter_folds"]
+    check(1, True)
+    window.add_set(read_data(file("fold_lower.csv"), "boundary"))
+    assert options.diagram == "isogons" and shown() > 2
+    check(1, False)
+    assert shown() == ["fold_lower"] and "check the upper" in window.results.toPlainText()
+    check(2, False)
+    assert options.diagram == "fourier" and shown() == ["quarter_folds"]
+    check(0, False)
+    assert shown() is None and "Check the data" in window.folds.figure.texts[0].get_text()
+    check(1, True)
+    check(2, True)
+    assert options.diagram == "isogons" and shown() > 2
+    assert (options.upper.name, options.lower.name) == ("fold_upper", "fold_lower")
+    choose(window.folds_panel.controls["diagram"], "thickness")
+    assert shown() == ["Left limb", "Right limb"]
+    check(1, False)
+    assert shown() is None and "need two" in window.folds.figure.texts[0].get_text()
+    # The quarter folds are still checked, but the plot is that of the last data checked.
+    check(1, True)
+    check(0, True)
+    assert options.diagram == "fourier" and shown() == ["quarter_folds"]
+    for row in (1, 2):
+        check(row, False)
+    assert options.diagram == "fourier"
+    check(1, True)
+    assert options.diagram == "isogons" and shown() == ["fold_upper"]
+    check(2, True)
+    assert options.diagram == "isogons" and shown() > 2
+    check(2, False)
+    check(1, False)
+    check(2, True)
+    assert shown() == ["fold_lower"]
+
+
+def test_undo_clear_and_open_again(window):
+    tool, width = window.picture, FOLD["width"]
+    tool.open_beside()
+    tool.undo_button.click()  # nothing to undo
+    tool.open_picture(file("fold.png"))
+
+    def click_all():
+        tool.targets["level"].setChecked(True)
+        for x in (-width, width, -width, 0, -width * 2 / 3, -width / 3):
+            picture_click(tool, *curve(x))
+
+    def is_clean():
+        return (not any(tool.points.values()) and not tool.ax.lines and not tool.ax.texts
+                and tool.turned == 0 and tool.target == "fold" and not tool.add.isEnabled())
+
+    assert is_clean()
+    click_all()
+    for left in range(5, -1, -1):  # goes back from the fold to the horizontal line
+        tool.undo_button.click()
+        assert sum(map(len, tool.points.values())) == left
+        assert tool.turned == pytest.approx(10 if left >= 2 else 0, abs=0.1)
+    click_all()
+    tool.targets["level"].setChecked(True)  # another horizontal line
+    for x in (-width, width):
+        picture_click(tool, *curve(x))
+    assert len(tool.points["level"]) == 2 and len(tool.points["fold"]) == 4
+    tool.clear_button.click()
+    assert is_clean()
+    click_all()
+    tool.add.click()
+    assert tool.ax.lines and tool.points["level"]  # ready for another fold
+    tool.open_beside()  # it is already open: nothing changes
+    assert tool.points["level"]
+    tool.close_button.click()
+    window.folds_panel.picture_wanted.emit()
+    assert tool.isVisible() and tool.ax is not None and is_clean()
+    assert len(window.selected) == 1  # the data are kept
+
+
+def test_several_layers(window):
+    panel, options = window.folds_panel, window.folds_panel.options
+    points = np.array([[-20, 0], [-10, 8], [0, 11], [10, 8], [20, 0]], dtype=float)
+
+    def check(row, on):
+        state = QtCore.Qt.CheckState
+        window.list.item(row).setCheckState(state.Checked if on else state.Unchecked)
+
+    def shown():
+        return [None if item is None else item.name for item in (options.upper, options.lower)]
+
+    for tilt in (0.0, 5.0, -5.0):
+        window.add_layer("photo", points, points - (0, 5), tilt)
+    layers = [panel.layer.itemText(i) for i in range(panel.layer.count())]
+    assert layers == ["photo 1", "photo 2", "photo 3"] and options.tilt == -5
+    panel.layer.setCurrentIndex(0)
+    assert shown() == ["photo 1, upper", "photo 1, lower"] and options.tilt == 0
+    assert "photo 1, upper and photo 1, lower" in window.results.toPlainText()
+    window.list.setCurrentRow(3)  # a data set of another layer selected in the list
+    assert shown() == ["photo 2, upper", "photo 2, lower"] and options.tilt == 5
+    panel.controls["tolerance"].setValue(0)
+    panel.layer.setCurrentIndex(2)
+    assert options.tolerance == 2
+    panel.layer.setCurrentIndex(1)
+    assert options.tolerance == 0  # each layer keeps its own
+    for row in range(6):
+        check(row, False)
+    for rows in ((0, 2), (1, 3), (0, 3)):  # two uppers, two lowers and two layers
+        for row in rows:
+            check(row, True)
+        assert shown() == [None, None] and "same layer" in window.results.toPlainText()
+        for row in rows:
+            check(row, False)
+    for row in (4, 5, 0, 3):
+        check(row, True)
+    assert shown() == ["photo 3, upper", "photo 3, lower"]
+    # Another pair is possible, if it is chosen in the panel.
+    choose(panel.controls["lower"], window.sets[3])
+    assert shown() == ["photo 3, upper", "photo 2, lower"]
+    assert panel.layer.currentText() == "(chosen below)"
+    window.redraw()
+    assert shown() == ["photo 3, upper", "photo 2, lower"]
+    panel.layer.setCurrentIndex(panel.layer.findText("photo 3"))
+    assert shown() == ["photo 3, upper", "photo 3, lower"]

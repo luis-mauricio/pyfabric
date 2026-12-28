@@ -8,7 +8,7 @@ from PySide6 import QtCore, QtWidgets
 
 from ..orientation import Line, Plane
 from ..tables import _find_columns, _letters, _locate, _read
-from .data import read_data
+from .data import FOLD_KINDS, read_data
 from .texts import tr
 
 #: Ways of writing each kind of measurement: text and columns.
@@ -33,22 +33,32 @@ FORMS = {
         ("Plane as strike, dip and side; striation",
          ("strike", "dip", "side", "trend", "plunge", "sense")),
     ],
+    "folds": [("Three points: the inflection point is 0, 0 and the hinge is point 3",
+               ("x_1", "y_1", "x_2", "y_2", "x_3", "y_3", "vergence"))],
+    "boundary": [("Points along one side of a folded layer", ("x", "y"))],
+    "thicknesses": [("Thickness at each dip, from the hinge (0)", ("dip", "thickness"))],
 }
 _NAMES = {
     "dip_direction": "Dip direction", "dip": "Dip", "strike": "Strike", "side": "Side of the dip",
     "orientation": "Orientation", "trend": "Trend", "plunge": "Plunge", "azimuth": "Azimuth",
     "length": "Length", "sense": "Movement (normal or reverse)",
+    **{f"{axis}_{i}": f"{axis} {i}" for i in "123" for axis in "xy"}, "vergence": "Vergence",
+    "x": "x", "y": "y", "thickness": "Thickness",
 }
-_OPTIONAL = ("side", "sense")
+_OPTIONAL = ("side", "sense", "vergence")
 _KEYS = {"planes": (Plane,), "lines": (Line,), "directions": ("azimuth", "length"),
-         "faults": (Plane, "striation")}
+         "faults": (Plane, "striation"), "boundary": ("x", "y"), "thicknesses": ("layer",),
+         "folds": (*((axis, i) for i in "123" for axis in "xy"), "vergence")}
 
 
 def _known_columns(names, kind):
     found = {}
     for key in _KEYS[kind]:
         try:
-            found.update(_find_columns(names, key, "", None))
+            kind_, suffix = key if isinstance(key, tuple) else (key, "")
+            columns = _find_columns(names, kind_, suffix, None)
+            found.update({f"{name}_{suffix}" if suffix else name: i
+                          for name, i in columns.items()})
         except ValueError:  # two columns with similar names: the user chooses
             pass
     return found
@@ -182,6 +192,7 @@ class OpenDialog(QtWidgets.QDialog):
         keys = self.written.currentData() or ()
         for key, box in self.columns.items():
             self.form.setRowVisible(box, key in keys)
+        self.form.setRowVisible(self.unit, self.kind.currentData() not in FOLD_KINDS)
         self._show_right_hand()
 
     def _show_right_hand(self):
@@ -209,8 +220,10 @@ class OpenDialog(QtWidgets.QDialog):
                 columns[key] = self._column(index)
             elif key not in _OPTIONAL:
                 raise ValueError(f"choose the column for {_NAMES[key].lower()}")
-        options = {"columns": columns, "unit": self.unit.currentData(), **self._source(),
+        options = {"columns": columns, **self._source(),
                    "on_error": "skip" if self.skip.isChecked() else "raise"}
+        if self.kind.currentData() not in FOLD_KINDS:
+            options["unit"] = self.unit.currentData()
         if self.right_hand.isVisibleTo(self):
             options["right_hand_rule"] = self.right_hand.isChecked()
         with warnings.catch_warnings(record=True) as caught:

@@ -6,10 +6,12 @@ from pathlib import Path
 import numpy as np
 
 from ..faults import Fault
+from ..folds import fold_shape
 from ..notation import parse_line, parse_number, parse_plane
 from ..orientation import Line, Plane
 from ..tables import (
-    _SENSES, read_directions, read_faults, read_lines, read_planes, write_data,
+    _FOLD_PARTS, _SENSES, _load, read_directions, read_faults, read_lines, read_planes,
+    read_profile, read_thicknesses, write_data,
 )
 
 #: Kinds of data and the names of their columns.
@@ -18,7 +20,15 @@ COLUMNS = {
     "lines": ("trend", "plunge"),
     "directions": ("azimuth", "length"),
     "faults": ("dip direction", "dip", "trend", "plunge", "sense"),
+    "folds": ("x 1", "y 1", "x 2", "y 2", "x 3", "y 3", "vergence"),
+    "boundary": ("x", "y"),
+    "thicknesses": ("dip", "thickness"),
 }
+#: Kinds with only numbers, such as "30 0.9", and an example of each.
+NUMBERS = {"directions": "45", "folds": "33 75 67 130 100 150 0", "boundary": "10 20",
+           "thicknesses": "30 0.9"}
+#: Kinds shown in the tab Folds.
+FOLD_KINDS = ("folds", "boundary", "thicknesses")
 
 
 def _sense(text):
@@ -58,6 +68,8 @@ class DataSet:
         self.values = np.array(values, dtype=float)
         #: False for the measurements left out of the calculations. Only for faults.
         self.used = np.ones(len(self.values), dtype=bool)
+        #: Only for the upper boundary of a layer: options of dip_isogons.
+        self.tilt, self.tolerance = 0.0, 0.0
         self._check(self.values)
         self._past = []
 
@@ -70,7 +82,7 @@ class DataSet:
 
     @property
     def data(self):
-        """The measurements as Plane, Line or, for directions, an array of azimuths."""
+        """The measurements as Plane, Line, Fault, results of fold_shape or numbers."""
         return self._convert(self.values)
 
     @property
@@ -107,9 +119,20 @@ class DataSet:
             with warnings.catch_warnings():  # draw_faults tells about large corrections
                 warnings.simplefilter("ignore")
                 return Fault(Plane(*values[:, :2].T), Line(*values[:, 2:4].T), values[:, 4])
+        if self.kind == "folds":
+            return [fold_shape(row[:6].reshape(3, 2), vergence=row[6]) for row in values]
+        if self.kind in FOLD_KINDS:
+            return values
         return (Plane if self.kind == "planes" else Line)(*values.T)
 
     def _check(self, values):
+        if self.kind in FOLD_KINDS and not np.isfinite(values).all():
+            raise ValueError("the values must be numbers")
+        if self.kind == "thicknesses":
+            if not np.all((values[:, 0] >= 0) & (values[:, 0] <= 90)):
+                raise ValueError("dip must be between 0 and 90")
+            if not np.all(values[:, 1] > 0):
+                raise ValueError("thickness must be greater than 0")
         if self.kind != "directions":
             self._convert(values)
             return
@@ -142,17 +165,23 @@ class DataSet:
 
     def add(self, text):
         """Add a measurement such as "120/30", "N30E/30SE" or, for directions, "45"."""
-        if self.kind == "directions":
+        if self.kind in NUMBERS:
             parts = text.replace(";", " ").split()
+            if self.kind == "folds" and len(parts) == 6:
+                parts.append("0")  # the vergence is optional
             if len(parts) != self.values.shape[1]:
-                example = "45" if self.values.shape[1] == 1 else "45 120 (azimuth and length)"
-                raise ValueError(f"write it as {example}")
+                example = NUMBERS[self.kind] if self.lengths is None else "45 120"
+                raise ValueError(f"write it as {example} ({', '.join(self.columns)})")
             row = [parse_number(part) for part in parts]
         elif self.kind == "faults":
             row = _fault_row(text)
         else:
             item = (parse_plane if self.kind == "planes" else parse_line)(text)
             row = [float(item._azimuth), float(item._inclination)]
+        self.append(row)
+
+    def append(self, row):
+        """Add a row of values."""
         self._change(np.vstack([self.values, row]), np.append(self.used, True))
 
     def remove(self, rows):
@@ -178,8 +207,8 @@ class DataSet:
         """Save the measurements. An existing file is replaced."""
         if not len(self):
             raise ValueError("there are no measurements to save")
-        if self.kind == "directions":
-            columns = dict(zip(self.columns, self.values.T))
+        if self.kind in NUMBERS:
+            columns = dict(zip((name.replace(" ", "_") for name in self.columns), self.values.T))
             write_data(path, decimal=decimal, overwrite=True, **columns)
         else:
             write_data(path, self.data, decimal=decimal, overwrite=True)
@@ -201,6 +230,14 @@ def read_data(path, kind, **options):
         values = np.column_stack([
             data.plane.dip_direction, data.plane.dip, data.striation.trend,
             data.striation.plunge, data.sense])
+    elif kind == "folds":
+        values = np.column_stack(_load(path, _FOLD_PARTS, **{
+            "columns": None, "sheet": 0, "header": 1, "rows": None, "right_hand_rule": False,
+            "unit": "deg", "on_error": "raise", **options}))
+    elif kind == "boundary":
+        values = read_profile(path, **options)
+    elif kind == "thicknesses":
+        values = np.column_stack(read_thicknesses(path, **options))
     else:
         lengths = "length" in (options.get("columns") or {})
         data = read_directions(path, lengths=lengths, **options)

@@ -102,3 +102,5 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Janela: falhas que não se ajustam | Apagadas dos dados com um clique no Hoeppener | Desmarcadas com um clique ou na tabela; saem dos cálculos, ficam em cinza e podem ser marcadas de novo | Nenhuma medida se perde, e a escolha pode ser revista | – |
 | Janela: σ2 no diagrama de Mohr | Arrastado com o mouse | O valor de R é digitado, e os círculos acompanham | O mesmo valor pode ser repetido | – |
 | Janela: desvio de cada falha | Só a média (flutuação) | Também uma coluna com o ângulo de cada falha | Mostra quais falhas não se ajustam | – |
+| Janela: vergência na foto (Fourier) | A foto é cisalhada até o plano axial ficar vertical | A foto não é cisalhada: as linhas-guia a 1/3 e 2/3 é que ficam inclinadas, e a vergência entra no cálculo | A foto não é deformada | – |
+| Janela: isógonas na foto | Desenhadas uma a uma, arrastando linhas até a tangente | Calculadas a partir de pontos clicados nos dois limites da camada, com curvas suaves que podem se afastar dos pontos até o erro informado (2 pixels para cliques) | Pode ser repetido, e os pontos podem ser salvos | – |

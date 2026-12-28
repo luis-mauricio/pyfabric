@@ -69,7 +69,7 @@ Depois da Sprint 5, o código das Sprints 1 a 5 foi relido para completar esses 
 | **9** | Validação final, documentação e exemplos | Concluída |
 | **10A** | Interface gráfica: dados, estereograma com clique, estatística, contornos e roseta | Concluída |
 | **10B** | Interface gráfica: ângulos, interseções, rotações, agrupamentos e diagramas de autovalores | Concluída |
-| **10C** | Interface gráfica: falhas e dobras | Em andamento |
+| **10C** | Interface gráfica: falhas e dobras | Concluída |
 | **10D** | Interface gráfica: strain, mapa e imagens | Planejada |
 
 Cada sprint inclui os testes dos seus próprios métodos. A Sprint 9 é uma revisão geral, não o primeiro momento de validação.
@@ -457,7 +457,7 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - [x] **10B.4** Aba *Fabric shape*: Woodcock, Vollmer, R%-G% e significância
 - [x] **10C.0** Ler as telas de falhas e dobras do Fabric8 e apresentar a proposta
 - [x] **10C.1** Falhas. Aba *Faults*: estrias, Hoeppener, diedros, R e Mohr; σ1 e σ3 pelos diedros, digitados ou clicados; R por três métodos ou digitado; falhas desmarcadas por clique, sem apagar; desvio de cada falha; salvar as marcadas e as desmarcadas. Menu *Calculate*: estria teórica e tensão em um plano
-- [ ] **10C.2** Dobras. Aba *Folds*: Fourier, isógonas e espessura, com pontos digitados, de arquivo ou clicados em uma foto
+- [x] **10C.2** Dobras. Aba *Folds*: Fourier, isógonas e espessura, com pontos digitados, de arquivo ou clicados em uma foto
 - [ ] **10D** Strain, com elipses arrastáveis, mapa e imagens
 
 **Pendente:** testar a janela em Windows e Linux com o mouse de verdade.

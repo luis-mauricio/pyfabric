@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 from PySide6 import QtCore, QtGui, QtWidgets
 
@@ -13,19 +13,23 @@ from ..orientation import Plane
 from ..projection import project, unproject
 from ..stereonet import _COLOURS
 from .calculate import group_sets, rotated_set
-from .data import DataSet
+from .data import FOLD_KINDS, NUMBERS, DataSet
 from .fault_plots import draw_faults, fault_at, solve_stress
+from .fold_plots import draw_folds
 from .open_dialog import OpenDialog
-from .panels import FabricPanel, FaultPanel, RosePanel, StereonetPanel
+from .panels import FabricPanel, FaultPanel, FoldPanel, RosePanel, StereonetPanel
+from .picture_tool import PictureTool
 from .plots import ELSEWHERE, draw_fabric, draw_rose, draw_stereonet
 from .texts import tr
-from .tools import Calculator, MohrTool, Rotation, StriationTool
+from .tools import Calculator, MohrTool, Rotation, StriationTool, Toolbar
 
 Qt = QtCore.Qt
 DATA_FILES = "CSV, Excel (*.csv *.txt *.tsv *.xlsx *.xlsm)"
+#: Usual error of a click on a picture, in pixels.
+CLICK_ERROR = 2.0
 MARKERS = [("Circle", "o"), ("Triangle", "^"), ("Square", "s"), ("Diamond", "D")]
-_EXAMPLES = {"planes": "120/30 or N30E/30SE", "lines": "210/25 or S30W/25", "directions": "45",
-             "faults": "120/60 110/58 normal"}
+_EXAMPLES = {"planes": "120/30 or N30E/30SE", "lines": "210/25 or S30W/25",
+             "faults": "120/60 110/58 normal", **NUMBERS}
 
 
 class Table(QtCore.QAbstractTableModel):
@@ -126,13 +130,6 @@ class Table(QtCore.QAbstractTableModel):
         return True
 
 
-class Toolbar(NavigationToolbar2QT):
-    """Zoom and pan only: the menu has the rest."""
-
-    toolitems = [item for item in NavigationToolbar2QT.toolitems if item[0] in (
-        "Home", "Pan", "Zoom")]
-
-
 class Plot(QtWidgets.QWidget):
     def __init__(self):
         super().__init__()
@@ -156,11 +153,13 @@ class Window(QtWidgets.QMainWindow):
         split.addWidget(self._data_panel())
         self.tabs = QtWidgets.QTabWidget()
         self.fault_net = None
-        self.stereonet, self.rose, self.fabric, self.faults = Plot(), Plot(), Plot(), Plot()
+        self.stereonet, self.rose, self.fabric = Plot(), Plot(), Plot()
+        self.faults, self.folds = Plot(), Plot()
         self.tabs.addTab(self.stereonet, tr("Stereonet"))
         self.tabs.addTab(self.rose, tr("Rose diagram"))
         self.tabs.addTab(self.fabric, tr("Fabric shape"))
         self.tabs.addTab(self.faults, tr("Faults"))
+        self.tabs.addTab(self.folds, tr("Folds"))
         split.addWidget(self.tabs)
         split.addWidget(self._right_panel())
         split.setSizes([270, 680, 330])
@@ -170,6 +169,10 @@ class Window(QtWidgets.QMainWindow):
         self.rotation.wanted.connect(self.rotate)
         for tool in (self.calculator, self.striation):
             tool.wanted.connect(self.add_result)
+        self.picture = PictureTool(self)
+        self.picture.fold_wanted.connect(self.add_fold)
+        self.picture.layer_wanted.connect(self.add_layer)
+        self.folds_panel.picture_wanted.connect(self.picture.open_beside)
         self._menus()
         self.tabs.currentChanged.connect(self._change_tab)
         canvas = self.stereonet.canvas
@@ -219,10 +222,11 @@ class Window(QtWidgets.QMainWindow):
     def _right_panel(self):
         self.stereonet_panel, self.rose_panel = StereonetPanel(), RosePanel()
         self.fabric_panel, self.faults_panel = FabricPanel(), FaultPanel()
+        self.folds_panel = FoldPanel()
         self.stereonet_panel.groups_wanted.connect(self.separate_groups)
         self.panels = QtWidgets.QStackedWidget()
         for panel in (self.stereonet_panel, self.rose_panel, self.fabric_panel,
-                      self.faults_panel):
+                      self.faults_panel, self.folds_panel):
             panel.changed.connect(self.redraw)
             area = QtWidgets.QScrollArea(widgetResizable=True)
             area.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
@@ -252,7 +256,7 @@ class Window(QtWidgets.QMainWindow):
         file = self.menuBar().addMenu(tr("File"))
         action(file, "Open...", self.choose_files, keys.Open)
         new = file.addMenu(tr("New"))
-        for kind in ("planes", "lines", "directions", "faults"):
+        for kind in ("planes", "lines", "directions", "faults", *FOLD_KINDS):
             action(new, kind.capitalize(), lambda kind=kind: self.new_set(kind))
         file.addSeparator()
         self.save_action = action(file, "Save data as...", self.choose_data_file, keys.SaveAs)
@@ -278,6 +282,8 @@ class Window(QtWidgets.QMainWindow):
         calculate.addSeparator()
         action(calculate, "Theoretical striation...", self.striation.open_beside)
         action(calculate, "Stress on a plane...", self.mohr.open_beside)
+        calculate.addSeparator()
+        action(calculate, "Folds on a picture...", self.picture.open_beside)
 
     # Data sets
 
@@ -304,6 +310,9 @@ class Window(QtWidgets.QMainWindow):
             self.tabs.setCurrentWidget(self.rose)
         if item.kind == "faults":
             self.tabs.setCurrentWidget(self.faults)
+        if item.kind in FOLD_KINDS:
+            self.folds_panel.show_kind(item.kind)
+            self.tabs.setCurrentWidget(self.folds)
         self.list.setCurrentRow(len(self.sets) - 1)
 
     def add_result(self, item):
@@ -311,6 +320,29 @@ class Window(QtWidgets.QMainWindow):
         self.tabs.setCurrentWidget(self.stereonet)
         self.add_set(item)
         self.show_message(tr("Added: {}").format(item.name))
+
+    def add_fold(self, name, row):
+        """Add a quarter fold clicked on a picture, to those of the same picture."""
+        for i, item in enumerate(self.sets):
+            if item.kind == "folds" and item.name == name:
+                self.folds_panel.show_kind("folds")
+                self.tabs.setCurrentWidget(self.folds)
+                self.list.setCurrentRow(i)
+                self._change(lambda item: item.append(row))
+                return
+        item = DataSet(name, "folds", [row])
+        item.changed = True
+        self.add_set(item)
+
+    def add_layer(self, name, upper, lower, tilt):
+        """Add the two boundaries of a layer clicked on a picture, and use them."""
+        names, number = {item.name for item in self.sets}, 1
+        while names & {f"{name} {number}, upper", f"{name} {number}, lower"}:
+            number += 1
+        for side, points in (("upper", upper), ("lower", lower)):
+            item = DataSet(f"{name} {number}, {side}", "boundary", points)
+            item.changed, item.tilt, item.tolerance = True, tilt, CLICK_ERROR
+            self.add_set(item)
 
     def rotate(self, item, axis, angle):
         try:
@@ -363,6 +395,7 @@ class Window(QtWidgets.QMainWindow):
         self.list.takeItem(row)
         self.list.setCurrentRow(min(row, len(self.sets) - 1))
         self.list.blockSignals(False)
+        self.folds_panel.follow(self.sets)
         self._select()
 
     def _describe(self, row):
@@ -380,14 +413,20 @@ class Window(QtWidgets.QMainWindow):
         self.list.blockSignals(False)
 
     def _item_changed(self, entry):
-        self.sets[self.list.row(entry)].visible = entry.checkState() == Qt.CheckState.Checked
+        item = self.sets[self.list.row(entry)]
+        item.visible = entry.checkState() == Qt.CheckState.Checked
+        self.folds_panel.recent = item if item.visible else None
+        self.folds_panel.follow(self.sets, self.folds_panel.recent)
         self.redraw()
 
     def _select(self):
         """Show the selected data set in the table and in the plots."""
         item = self.selected
+        if item is not None and item.visible:
+            self.folds_panel.recent = item
+            self.folds_panel.follow(self.sets, item)
         self.table.show(item)
-        self._fit_table(item is not None and item.kind == "faults")
+        self._fit_table(None if item is None else item.kind)
         self.view.setEnabled(item is not None)
         for widget in (self.entry, self.color, self.marker):
             widget.setEnabled(item is not None)
@@ -411,15 +450,16 @@ class Window(QtWidgets.QMainWindow):
         for action in self.part_actions:
             action.setEnabled(item is not None and item.kind == "faults")
 
-    def _fit_table(self, faults):
-        """Faults have six columns: narrower, and with more space if the window has it."""
+    def _fit_table(self, kind):
+        """Faults and folds have more columns: narrower, and with more space if there is any."""
         header = self.view.horizontalHeader()
-        if not faults:
+        if kind not in ("faults", "folds"):
             for column in range(header.count()):
                 header.resizeSection(column, header.defaultSectionSize())
             return
         for column in range(header.count()):
-            header.resizeSection(column, {0: 88, 5: 66}.get(column, 54))
+            width = {0: 88, 5: 66}.get(column, 54) if kind == "faults" else 54
+            header.resizeSection(column, width)
         left, middle, right = self.split.sizes()
         extra = min(430 - left, middle - 480)
         if extra > 0:
@@ -534,6 +574,7 @@ class Window(QtWidgets.QMainWindow):
     def redraw(self):
         """Draw the visible plot again."""
         self.rose_panel.show_sets([item for item in self.sets if item.visible])
+        self.folds_panel.show_sets(self.sets)
         plot = self.tabs.currentWidget()
         plot.toolbar.update()  # forgets the zoom of the previous drawing
         stress = None
@@ -551,9 +592,13 @@ class Window(QtWidgets.QMainWindow):
         elif plot is self.faults:
             self.fault_net, report = draw_faults(
                 plot.figure, self.selected, self.faults_panel.options, stress)
+        elif plot is self.folds:
+            _, report = draw_folds(plot.figure, self.sets, self.folds_panel.options)
         else:
             _, report = draw_fabric(plot.figure, self.sets, self.fabric_panel.options)
         self.results.setPlainText(report)
+        if report and not plot.figure.axes:  # tells why there is no plot
+            plot.figure.text(0.5, 0.5, report, ha="center", va="center", wrap=True, color="0.4")
         for tool in (self.calculator, self.rotation, self.striation):
             tool.show_sets(self.sets, self.selected)
         plot.canvas.draw_idle()

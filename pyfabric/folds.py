@@ -230,13 +230,48 @@ class DipIsogons:
         return "\n".join(lines)
 
 
-def _curve(points, samples=40):
+def _smooth(points, tolerance, samples=61):
+    """Smoothest curve at this distance (root mean square) from the points.
+
+    It is a natural cubic smoothing spline of x and of y along the boundary.
+    """
+    n = len(points)
+    t = np.append(0, np.cumsum(np.hypot(*np.diff(points, axis=0).T)))
+    t /= t[-1]
+    h = np.diff(t)
+    second, weights = np.zeros((n, n - 2)), np.zeros((n - 2, n - 2))
+    for j in range(n - 2):
+        second[j:j + 3, j] = 1 / h[j], -1 / h[j] - 1 / h[j + 1], 1 / h[j + 1]
+        weights[j, j] = (h[j] + h[j + 1]) / 3
+        if j < n - 3:
+            weights[j, j + 1] = weights[j + 1, j] = h[j + 1] / 6
+    values, vectors = np.linalg.eigh(second @ np.linalg.solve(weights, second.T))
+    parts = vectors.T @ points
+    for strength in np.logspace(2, -9, 111):  # from a straight line to the points
+        keep = 1 / (1 + strength * np.clip(values, 0, None))[:, None]
+        if np.sqrt(np.sum(((1 - keep) * parts) ** 2) / (2 * n)) <= tolerance:
+            break
+    knots = vectors @ (keep * parts)
+    bend = np.zeros((n, 2))
+    bend[1:-1] = np.linalg.solve(weights, second.T @ knots)
+    u = np.linspace(0, 1, samples)
+    i = np.clip(np.searchsorted(t, u) - 1, 0, n - 2)
+    a = ((t[i + 1] - u) / h[i])[:, None]
+    b = 1 - a
+    return (a * knots[i] + b * knots[i + 1]
+            + ((a**3 - a) * bend[i] + (b**3 - b) * bend[i + 1]) * h[i, None] ** 2 / 6)
+
+
+def _curve(points, tolerance=0, samples=40):
     """Smooth curve through the points, and its dip: positive to the right."""
     if points[0, 0] > points[-1, 0]:
         points = points[::-1]
     steps = np.hypot(*np.diff(points, axis=0).T)
     if not steps.all():
         raise ValueError("a boundary has the same point twice in a row")
+    if tolerance > 0:
+        points = _smooth(points, tolerance)
+        steps = np.hypot(*np.diff(points, axis=0).T)
     distance = np.append(0, np.cumsum(steps))
     slopes = np.gradient(points, distance, axis=0, edge_order=2)
     t = np.linspace(0, 1, samples, endpoint=False)[:, None, None]
@@ -269,7 +304,7 @@ def _isogon_ends(curve, dips, wanted, name):
     if len(hinges) != 1:
         raise ValueError(
             f"{name} must have one hinge, where the dip is 0, and has {len(hinges)}. Give one "
-            "fold, between its inflection points; if it is only one, use fewer points"
+            "fold, between its inflection points; if it is only one, use a tolerance"
         )
     ends = {}
     for dip in wanted:
@@ -281,7 +316,7 @@ def _isogon_ends(curve, dips, wanted, name):
     return ends
 
 
-def dip_isogons(upper, lower, step=10, tilt=0):
+def dip_isogons(upper, lower, step=10, tilt=0, tolerance=0):
     """Dip isogons and thickness of a folded layer, from points of its two boundaries.
 
     upper, lower: points (x, y) along each boundary, in order, with one hinge: from
@@ -291,13 +326,20 @@ def dip_isogons(upper, lower, step=10, tilt=0):
     tilt: angle between the axial plane and the vertical: positive if the axial
         plane leans to the right, going up. The layer is turned until it is upright.
 
+    tolerance: error of the points, in the same unit as them. The boundaries are the
+        smoothest curves at this distance from the points (root mean square), and not
+        curves through them. Use about 2 for points clicked on a picture, in pixels: on
+        long limbs, where the dip changes slowly, small errors move the isogons a lot.
+
     Dips that only one of the boundaries reaches are left out.
     """
+    if not tolerance >= 0:
+        raise ValueError(f"tolerance must be 0 or greater, got {tolerance:g}")
     if not 0 < step <= 90:
         raise ValueError(f"step must be greater than 0 and at most 90, got {step:g}")
     a = np.radians(tilt)
     turn = np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]])  # rows are points
-    curves = [_curve(_points(p, 3, name) @ turn)
+    curves = [_curve(_points(p, 3, name) @ turn, tolerance)
               for p, name in ((upper, "upper"), (lower, "lower"))]
     last = int(180 // step)
     wanted = [float(step * i) for i in range(-last, last + 1)]

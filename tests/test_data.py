@@ -14,6 +14,7 @@ sys.path.insert(0, str(DATA))
 from generate_data import (  # noqa: E402
     ANSWERS,
     STEREONET,
+    fold_picture,
     generate,
     stereonet_picture,
     to_vector,
@@ -188,3 +189,8 @@ def test_stereonet_picture():
         near = angle_between(found, line) < 1.2
         assert near.sum() >= 20
     assert all(angle_between(lines, line).min() < 2.5 for line in found)
+
+
+def test_fold_picture():
+    picture = np.rint(plt.imread(DATA / "fold.png")[..., 0] * 255)
+    assert np.array_equal(picture, fold_picture())
