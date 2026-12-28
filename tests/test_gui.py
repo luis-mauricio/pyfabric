@@ -2412,21 +2412,26 @@ def test_diagrams_with_the_mouse(window):
     assert not panel.place.isChecked() and diagram.item is window.sets[0]
     assert (diagram.x, diagram.y) == pytest.approx((-43.01, -22.51), abs=4e-4)  # a pixel
     window.map.canvas.draw()
-    second = window.map_view.ax.transData.transform((-42.98, -22.49))
-    map_event(window, "button_press_event", *first)
-    between = window.map_view.ax.transData.transform((-42.995, -22.5))
-    for place in (between, second):  # it follows the mouse before the button is released
-        map_event(window, "motion_notify_event", *place, button=None)
+
+    def pixel(x, y):  # the map can move by some pixels when it is drawn again
+        return window.map_view.ax.transData.transform((x, y))
+
+    map_event(window, "button_press_event", *pixel(-43.01, -22.51))
+    for place in ((-42.995, -22.5), (-42.98, -22.49)):
+        # It follows the mouse before the button is released.
+        map_event(window, "motion_notify_event", *pixel(*place), button=None)
+        assert (diagram.x, diagram.y) == pytest.approx(place, abs=4e-4)
         window.map.canvas.draw()
         box = window.map_view.diagrams[0][1].get_window_extent()
         assert ((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2) == pytest.approx(
-            tuple(place), abs=2)
+            tuple(pixel(diagram.x, diagram.y)), abs=0.5)
     map_event(window, "motion_notify_event", -5, -5, button=None)  # it stays on the map
     map_event(window, "button_release_event", -5, -5)
-    map_event(window, "motion_notify_event", *between, button=None)  # it is not held now
+    # It is not held now.
+    map_event(window, "motion_notify_event", *pixel(-42.995, -22.5), button=None)
     assert (diagram.x, diagram.y) == pytest.approx((-42.98, -22.49), abs=4e-4)
     window.map.canvas.draw()
-    map_event(window, "button_press_event", *second, button=3)
+    map_event(window, "button_press_event", *pixel(-42.98, -22.49), button=3)
     assert not panel.options.diagrams
     # A diagram of data that are closed goes away with them.
     panel.new_diagram(-43.0, -22.5, "geographic")
