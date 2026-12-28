@@ -3,12 +3,14 @@
 import sys
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from ..clusters import find_clusters
+from ..maps import GEOGRAPHIC
 from ..orientation import Plane
 from ..projection import project, unproject
 from ..stereonet import _COLOURS
@@ -16,12 +18,14 @@ from .calculate import group_sets, rotated_set
 from .data import FOLD_KINDS, NUMBERS, STRAIN_KINDS, DataSet
 from .fault_plots import draw_faults, fault_at, solve_stress
 from .fold_plots import draw_folds
+from .map_picture import MapPicture
+from .map_plots import Background, draw_map, margin_texts, place_text
 from .open_dialog import OpenDialog
 from .panels import (
-    FabricPanel, FaultPanel, FoldPanel, RosePanel, StereonetPanel, StrainPanel,
+    FabricPanel, FaultPanel, FoldPanel, MapPanel, RosePanel, StereonetPanel, StrainPanel,
 )
 from .ellipsoid_plots import ConeHandles
-from .picture_tool import PictureTool
+from .picture_tool import PICTURES, PictureTool
 from .plots import ELSEWHERE, draw_fabric, draw_rose, draw_stereonet
 from .shear_tool import ShearTool
 from .strain_picture import StrainPicture
@@ -105,6 +109,9 @@ class Table(QtCore.QAbstractTableModel):
                 Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.EditRole):
             return self.set.text(row, column)
         value = self.set.values[row, column]
+        if role == Qt.ItemDataRole.DisplayRole and self.set.columns[column] in (
+                "latitude", "longitude"):
+            return self.set.text(row, column)
         if role == Qt.ItemDataRole.DisplayRole:
             return f"{round(value, 2):g}" if value < 1e5 else f"{value:.0f}"
         if role == Qt.ItemDataRole.EditRole:
@@ -161,13 +168,16 @@ class Window(QtWidgets.QMainWindow):
         self.fault_net = None
         self.stereonet, self.rose, self.fabric = Plot(), Plot(), Plot()
         self.faults, self.folds, self.strain = Plot(), Plot(), Plot()
+        self.map = Plot()
         self.handles = None  # ellipse of the tab Strain
+        self.map_view, self._held_diagram = None, None
         self.tabs.addTab(self.stereonet, tr("Stereonet"))
         self.tabs.addTab(self.rose, tr("Rose diagram"))
         self.tabs.addTab(self.fabric, tr("Fabric shape"))
         self.tabs.addTab(self.faults, tr("Faults"))
         self.tabs.addTab(self.folds, tr("Folds"))
         self.tabs.addTab(self.strain, tr("Strain"))
+        self.tabs.addTab(self.map, tr("Map"))
         split.addWidget(self.tabs)
         split.addWidget(self._right_panel())
         split.setSizes([270, 680, 330])
@@ -189,6 +199,12 @@ class Window(QtWidgets.QMainWindow):
         self.strain_panel.shear_wanted.connect(self.shear.open_beside)
         self.strain_panel.cone_typed.connect(self._type_cone)
         self.strain_panel.ellipsoid_wanted.connect(self.add_ellipsoid)
+        self.map_picture = MapPicture(self)
+        self.map_picture.stations_wanted.connect(self.add_objects)
+        self.map_picture.background_wanted.connect(self._use_background)
+        self.map_panel.stations_wanted.connect(self.map_picture.open_beside)
+        self.map_panel.picture_wanted.connect(self.choose_background)
+        self.map_panel.view_wanted.connect(self._use_zoom)
         self._menus()
         self.tabs.currentChanged.connect(self._change_tab)
         canvas = self.stereonet.canvas
@@ -200,7 +216,11 @@ class Window(QtWidgets.QMainWindow):
                                ("motion_notify_event", self._move_ellipse),
                                ("button_release_event", self._leave_ellipse)):
             self.strain.canvas.mpl_connect(name, function)
-        for plot in (self.stereonet, self.faults):
+        for name, function in (("button_press_event", self._map_clicked),
+                               ("motion_notify_event", self._map_moved),
+                               ("button_release_event", self._map_released)):
+            self.map.canvas.mpl_connect(name, function)
+        for plot in (self.stereonet, self.faults, self.map):
             plot.canvas.mpl_connect("axes_leave_event", lambda _: self.position.clear())
         self.position = QtWidgets.QLabel()
         self.statusBar().addPermanentWidget(self.position)
@@ -243,10 +263,11 @@ class Window(QtWidgets.QMainWindow):
         self.stereonet_panel, self.rose_panel = StereonetPanel(), RosePanel()
         self.fabric_panel, self.faults_panel = FabricPanel(), FaultPanel()
         self.folds_panel, self.strain_panel = FoldPanel(), StrainPanel()
+        self.map_panel = MapPanel()
         self.stereonet_panel.groups_wanted.connect(self.separate_groups)
         self.panels = QtWidgets.QStackedWidget()
         for panel in (self.stereonet_panel, self.rose_panel, self.fabric_panel,
-                      self.faults_panel, self.folds_panel, self.strain_panel):
+                      self.faults_panel, self.folds_panel, self.strain_panel, self.map_panel):
             panel.changed.connect(self.redraw)
             area = QtWidgets.QScrollArea(widgetResizable=True)
             area.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
@@ -282,6 +303,12 @@ class Window(QtWidgets.QMainWindow):
         new = file.addMenu(tr("New"))
         for kind in ("planes", "lines", "directions", "faults", *FOLD_KINDS, *STRAIN_KINDS):
             action(new, kind.capitalize(), lambda kind=kind: self.new_set(kind))
+        new.addSeparator()
+        for kind in ("planes", "lines"):
+            for text, metres in (("latitude and longitude", False),
+                                 ("coordinates in metres", True)):
+                action(new, f"{kind.capitalize()} with {text}",
+                       lambda kind=kind, metres=metres: self.new_located_set(kind, metres))
         file.addSeparator()
         self.save_action = action(file, "Save data as...", self.choose_data_file, keys.SaveAs)
         self.part_actions = [
@@ -311,6 +338,7 @@ class Window(QtWidgets.QMainWindow):
         calculate.addSeparator()
         action(calculate, "Folds on a picture...", self.picture.open_beside)
         action(calculate, "Strain on a picture...", self.strain_picture.open_beside)
+        action(calculate, "Stations on the picture of a map...", self.map_picture.open_beside)
 
     # Data sets
 
@@ -342,6 +370,8 @@ class Window(QtWidgets.QMainWindow):
             self.tabs.setCurrentWidget(self.folds)
         if item.kind in STRAIN_KINDS:
             self.tabs.setCurrentWidget(self.strain)
+        if item.system is not None:
+            self.tabs.setCurrentWidget(self.map)
         self.list.setCurrentRow(len(self.sets) - 1)
 
     def add_result(self, item):
@@ -373,9 +403,9 @@ class Window(QtWidgets.QMainWindow):
             item.changed, item.tilt, item.tolerance = True, tilt, CLICK_ERROR
             self.add_set(item)
 
-    def add_objects(self, source, kind, rows):
+    def add_objects(self, source, kind, rows, system=None):
         """Add objects clicked on a picture, to those of the same picture and settings."""
-        self.tabs.setCurrentWidget(self.strain)
+        self.tabs.setCurrentWidget(self.strain if system is None else self.map)
         for i, item in enumerate(self.sets):
             if item.source == source:
                 if kind == "outlines" and len(item):
@@ -387,7 +417,7 @@ class Window(QtWidgets.QMainWindow):
         while any(item.name == name and item.kind == kind for item in self.sets):
             number += 1
             name = f"{source[0]} {number}"
-        item = DataSet(name, kind, rows)
+        item = DataSet(name, kind, rows, system=system)
         item.changed, item.source = True, source
         self.add_set(item)
 
@@ -419,6 +449,18 @@ class Window(QtWidgets.QMainWindow):
         self.add_set(DataSet(tr("New {}").format(tr(kind)), kind))
         self.entry.setFocus()
 
+    def new_located_set(self, kind, metres):
+        """Planes or lines typed with their places."""
+        system = GEOGRAPHIC
+        if metres:
+            system, ready = QtWidgets.QInputDialog.getText(
+                self, "pyfabric", tr("Coordinate system and zone, such as UTM 23K:"))
+            system = system.strip()
+            if not ready or system.lower() in ("", GEOGRAPHIC):
+                return
+        self.add_set(DataSet(tr("New {}").format(tr(kind)), kind, system=system))
+        self.entry.setFocus()
+
     def open(self, path):
         """Ask how to read a file, and add its data."""
         try:
@@ -427,7 +469,8 @@ class Window(QtWidgets.QMainWindow):
             self.show_error(f"{Path(path).name}: {error}")
             return
         if dialog.exec():
-            self.add_set(dialog.result_set)
+            for item in dialog.result_sets:
+                self.add_set(item)
             if dialog.notes:
                 self.show_error("\n".join(dialog.notes))
 
@@ -490,13 +533,16 @@ class Window(QtWidgets.QMainWindow):
             self.folds_panel.follow(self.sets, item)
             self.strain_panel.follow(self.sets, item)
         self.table.show(item)
-        self._fit_table(None if item is None else item.kind)
+        self._fit_table(None if item is None else item.kind,
+                        item is not None and item.system is not None)
         self.view.setEnabled(item is not None)
         for widget in (self.entry, self.color, self.marker):
             widget.setEnabled(item is not None)
         example = "" if item is None else _EXAMPLES[item.kind]
         if item is not None and item.lengths is not None:
             example = "45 120"
+        if item is not None and item.system is not None:
+            example = item.example
         if item is not None and item.kind == "centres" and len(item.columns) == 3:
             example = "10 20 5"
         self.entry.setPlaceholderText(
@@ -516,10 +562,10 @@ class Window(QtWidgets.QMainWindow):
         for action in self.part_actions:
             action.setEnabled(item is not None and item.kind == "faults")
 
-    def _fit_table(self, kind):
+    def _fit_table(self, kind, located=False):
         """Faults and folds have more columns: narrower, and with more space if there is any."""
         header = self.view.horizontalHeader()
-        if kind not in ("faults", "folds"):
+        if kind not in ("faults", "folds") and not located:
             narrow = kind in ("centres", "outlines", "ellipsoids", "veins")
             width = 58 if narrow else header.defaultSectionSize()
             for column in range(header.count()):
@@ -527,9 +573,12 @@ class Window(QtWidgets.QMainWindow):
             return
         for column in range(header.count()):
             width = {0: 88, 5: 66}.get(column, 54) if kind == "faults" else 54
+            if located:
+                width = 84 if column != 1 else 54
             header.resizeSection(column, width)
         left, middle, right = self.split.sizes()
-        extra = min(430 - left, middle - 480)
+        names = self.tabs.tabBar().sizeHint().width()  # of all the tabs
+        extra = min((360 if located else 430) - left, middle - max(480, names + 8))
         if extra > 0:
             self.split.setSizes([left + extra, middle - extra, right])
 
@@ -649,6 +698,7 @@ class Window(QtWidgets.QMainWindow):
         self.rose_panel.show_sets([item for item in self.sets if item.visible])
         self.folds_panel.show_sets(self.sets, self.selected)
         self.strain_panel.show_sets(self.sets)
+        self.map_panel.show_sets(self.sets)
         plot = self.tabs.currentWidget()
         plot.toolbar.update()  # forgets the zoom of the previous drawing
         stress = None
@@ -675,12 +725,16 @@ class Window(QtWidgets.QMainWindow):
             self.strain_panel.show_cone(cone)
             self.strain_panel.show_ellipse(
                 None if self.handles is None or cone else self.handles.ellipse)
+        elif plot is self.map:
+            self.map_view, report = draw_map(
+                plot.figure, self.sets, self.selected, self.map_panel.options,
+                self.stereonet_panel.options, self.rose_panel.options)
         else:
             _, report = draw_fabric(plot.figure, self.sets, self.fabric_panel.options)
         self.results.setPlainText(report)
         if report and not plot.figure.axes:  # tells why there is no plot
             plot.figure.text(0.5, 0.5, report, ha="center", va="center", wrap=True, color="0.4")
-        for tool in (self.calculator, self.rotation, self.striation):
+        for tool in (self.calculator, self.rotation, self.striation, self.map_picture):
             tool.show_sets(self.sets, self.selected)
         plot.canvas.draw_idle()
 
@@ -813,6 +867,79 @@ class Window(QtWidgets.QMainWindow):
                          [[round(100 * length, 2) for length in strain.lengths]])
         result.changed = True
         self.add_set(result)
+
+    # Map
+
+    def choose_background(self):
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self, tr("Open picture"), "", f"{tr('Pictures')} {PICTURES}")
+        if path:
+            self.open_background(path)
+
+    def open_background(self, path):
+        try:
+            pixels = plt.imread(path)
+        except Exception as error:  # damaged files give many kinds of errors
+            self.show_error(f"{Path(path).name}: {error}")
+            return
+        self.map_panel.set_picture(Background(Path(path).stem, pixels))
+
+    def _use_background(self, picture):
+        """Picture of the window with the clicks, whose margins are known."""
+        picture.margins = margin_texts(picture.margins, self.map_picture.coordinate_system)
+        self.map_panel.set_picture(picture)
+        self.tabs.setCurrentWidget(self.map)
+
+    def _use_zoom(self):
+        if self.map_view is not None:
+            self.map_panel.set_margins(margin_texts(self.map_view.limits, self.map_view.system))
+
+    def _map_place(self, event):
+        """Coordinates under the mouse, or None."""
+        if self.map_view is None or self.map.toolbar.mode:
+            return None
+        return self.map_view.place(event.x, event.y)
+
+    def _map_clicked(self, event):
+        """Place, hold or remove a diagram, or select the row of a station."""
+        place = self._map_place(event)
+        if place is None:
+            return
+        panel, diagram = self.map_panel, self.map_view.diagram_at(event.x, event.y)
+        if event.button == 3 and diagram is not None:
+            panel.remove_diagram(diagram)
+        elif event.button == 1 and panel.place.isChecked():
+            panel.new_diagram(*place, self.map_view.system)
+        elif event.button == 1 and diagram is not None:
+            self._held_diagram = (diagram, diagram.x - place[0], diagram.y - place[1])
+        elif event.button == 1:
+            found = self.map_view.station_at(event.x, event.y)
+            if found is not None:
+                item, row = found
+                if item is not self.selected:
+                    self._select_set(item)
+                self.view.selectRow(row)
+                self.show_message(tr("Row {} of {}").format(row + 1, item.name))
+
+    def _map_moved(self, event):
+        place = self._map_place(event)
+        self.position.setText(
+            "" if place is None else place_text(*place, self.map_view.system))
+        if self._held_diagram is not None:
+            if place is not None:
+                diagram, x, y = self._held_diagram
+                self.map_view.move_diagram(diagram, place[0] + x, place[1] + y)
+                self.map.canvas.setCursor(Qt.CursorShape.ClosedHandCursor)
+                self.map.canvas.draw_idle()
+        elif not self.map.toolbar.mode:
+            over = place is not None and self.map_view.diagram_at(event.x, event.y) is not None
+            shape = Qt.CursorShape.CrossCursor if self.map_panel.place.isChecked() \
+                else Qt.CursorShape.OpenHandCursor if over else Qt.CursorShape.ArrowCursor
+            self.map.canvas.setCursor(shape)
+
+    def _map_released(self, _event):
+        """Leave a diagram where it is."""
+        self._held_diagram = None
 
     def _draw_click(self):
         """Clicked point, its values and its great circle, without redrawing the rest."""

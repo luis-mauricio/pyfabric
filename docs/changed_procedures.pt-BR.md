@@ -113,3 +113,5 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Janela: Flinn e Hsü | Um tipo de dado por vez | Todos os dados marcados juntos, também o resultado do Talbot | Podem ser comparados | – |
 | Janela: caixa de cisalhamento | Cada deformação substitui os objetos da tela | O original e o resultado lado a lado, na mesma escala. Várias deformações podem ser feitas em sequência e desfeitas | O original não se perde | – |
 | Janela: strain na caixa de cisalhamento | Só γ | Também R e φ da elipse em que um círculo se transforma, se o strain é igual em todas as alturas | Pode ser comparado com os outros métodos | – |
+| Janela: estações clicadas em um mapa | O tipo e os ângulos são digitados depois de cada clique | Igual, ou os lugares são dados às linhas de dados já abertos | Medidas que já estão em uma tabela não precisam ser digitadas de novo | – |
+| Janela: diagramas no mapa | Arquivos GIF | Desenhados a partir dos dados, com as opções das abas *Stereonet* e *Rose diagram*. Podem ser arrastados | Acompanham as correções feitas nos dados | – |

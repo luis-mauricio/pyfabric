@@ -7,12 +7,15 @@ import numpy as np
 
 from ..faults import Fault
 from ..folds import fold_shape
-from ..notation import parse_line, parse_number, parse_plane
+from ..maps import GEOGRAPHIC, Stations
+from ..notation import (
+    format_coordinate, parse_coordinate, parse_line, parse_metres, parse_number, parse_plane,
+)
 from ..orientation import Line, Plane
 from ..tables import (
     _FOLD_PARTS, _SENSES, _load, read_centres, read_directions, read_ellipses,
     read_ellipsoids, read_faults, read_lines, read_markers, read_outlines, read_planes,
-    read_profile, read_thicknesses, read_veins, write_data,
+    read_profile, read_stations, read_thicknesses, read_veins, write_data,
 )
 
 #: Kinds of data and the names of their columns.
@@ -83,18 +86,37 @@ def _fault_row(text):
             float(line._azimuth), float(line._inclination), _sense(parts[2])]
 
 
+def place_names(system):
+    """Names of the columns with the coordinates."""
+    return ("latitude", "longitude") if system == GEOGRAPHIC else ("easting", "northing")
+
+
+def parse_place(text, name):
+    """One coordinate, from the name of its column."""
+    if name in ("latitude", "longitude"):
+        return parse_coordinate(text, name)
+    return parse_metres(str(text))
+
+
 class DataSet:
     """Measurements of one kind, which can be corrected and undone.
 
     values: one row for each measurement. Directions without lengths have one column, and
-        centres without radii have two.
+        centres without radii have two. Planes and lines with a coordinate system have two
+        more columns, with the place of each one.
+    system: None, "geographic" or the name of a system in metres, such as "UTM 23K".
     """
 
-    def __init__(self, name, kind, values=None, path=None, color="#0072B2", marker="o"):
+    def __init__(self, name, kind, values=None, path=None, color="#0072B2", marker="o",
+                 system=None):
         if kind not in COLUMNS:
             raise ValueError(f"kind must be one of {tuple(COLUMNS)}, got {kind!r}")
+        if system is not None and kind not in ("planes", "lines"):
+            raise ValueError("only planes and lines can have coordinates")
+        self.system = system
         if values is None:
-            values = np.empty((0, len(COLUMNS[kind]) - (kind in _OPTIONAL_LAST)))
+            values = np.empty((0, len(COLUMNS[kind]) - (kind in _OPTIONAL_LAST)
+                               + 2 * (system is not None)))
         self.name, self.kind, self.path = name, kind, path
         self.color, self.marker, self.visible = color, marker, True
         self.changed = False
@@ -124,7 +146,15 @@ class DataSet:
 
     @property
     def columns(self):
-        return COLUMNS[self.kind][:self.values.shape[1]]
+        places = () if self.system is None else place_names(self.system)
+        return (*COLUMNS[self.kind], *places)[:self.values.shape[1]]
+
+    @property
+    def stations(self):
+        """The measurements with their places, for StructuralMap."""
+        x_y = dict(zip(place_names(self.system), self.values[:, 2:].T))
+        system = {} if self.system == GEOGRAPHIC else {"system": self.system}
+        return Stations(self.data, **x_y, **system)
 
     @property
     def data(self):
@@ -141,6 +171,8 @@ class DataSet:
         value = self.values[row, column]
         if self.columns[column] in _TEXTS:
             return _TEXTS[self.columns[column]][0 if value > 0 else 1]
+        if self.columns[column] in ("latitude", "longitude"):
+            return format_coordinate(value, self.columns[column])
         return f"{value:.10g}"
 
     @property
@@ -173,7 +205,7 @@ class DataSet:
             return Line(*values[:, :2].T), values[:, 2] > 0
         if self.kind in (*FOLD_KINDS, *STRAIN_KINDS):
             return values
-        return (Plane if self.kind == "planes" else Line)(*values.T)
+        return (Plane if self.kind == "planes" else Line)(*values[:, :2].T)
 
     def _check(self, values):
         if self.kind in (*FOLD_KINDS, *STRAIN_KINDS) and not np.isfinite(values).all():
@@ -191,6 +223,11 @@ class DataSet:
                 (values[:, 0] >= values[:, 1]) & (values[:, 1] >= values[:, 2])
                 & (values[:, 2] > 0)):
             raise ValueError("the axes must be in order, long >= middle >= short, and above 0")
+        if self.system is not None:
+            if not np.isfinite(values[:, 2:]).all():
+                raise ValueError("the coordinates must be numbers")
+            if self.system == GEOGRAPHIC and not np.all(abs(values[:, 2:]) <= (90, 180)):
+                raise ValueError("a latitude goes up to 90° and a longitude up to 180°")
         if self.kind != "directions":
             self._convert(values)
             return
@@ -215,9 +252,15 @@ class DataSet:
 
     def set_value(self, row, column, text):
         """Correct one value, with a decimal point or comma."""
+        name = self.columns[column]
+        if name in ("latitude", "longitude") and str(text).strip() == self.text(row, column):
+            return  # the text has fewer decimal places than the value
         values = self.values.copy()
-        parse = {"sense": _sense, "strain": _strain}.get(self.columns[column], parse_number)
-        values[row, column] = parse(text)
+        if name in ("latitude", "longitude", "easting", "northing"):
+            values[row, column] = parse_place(text, name)
+        else:
+            values[row, column] = {"sense": _sense, "strain": _strain}.get(
+                name, parse_number)(text)
         if values[row, column] != self.values[row, column]:
             self._change(values)
 
@@ -240,9 +283,23 @@ class DataSet:
         elif self.kind == "veins":
             row = _vein_row(text)
         else:
+            places = []
+            if self.system is not None:
+                text, *places = text.replace(";", " ").split()
+                names = place_names(self.system)
+                if len(places) != 2:
+                    raise ValueError(f"write it as {self.example} (orientation, "
+                                     f"{names[0]} and {names[1]})")
+                places = [parse_place(*one) for one in zip(places, names)]
             item = (parse_plane if self.kind == "planes" else parse_line)(text)
-            row = [float(item._azimuth), float(item._inclination)]
+            row = [float(item._azimuth), float(item._inclination), *places]
         self.append(row)
+
+    @property
+    def example(self):
+        """A measurement with its place, as it can be typed."""
+        place = "22°57.1'S 43°10.5'W" if self.system == GEOGRAPHIC else "683200 7461300"
+        return f"{'120/30' if self.kind == 'planes' else '210/25'} {place}"
 
     def append(self, row):
         """Add a row of values, or several rows."""
@@ -267,7 +324,7 @@ class DataSet:
 
     def part(self, used):
         """A new data set with the checked or with the unchecked measurements."""
-        return DataSet(self.name, self.kind, self.values[self.used == used])
+        return DataSet(self.name, self.kind, self.values[self.used == used], system=self.system)
 
     def save(self, path, decimal="."):
         """Save the measurements. An existing file is replaced."""
@@ -281,7 +338,9 @@ class DataSet:
             strain = [self.text(row, 2) for row in range(len(self))]
             write_data(path, lines, decimal=decimal, overwrite=True, strain=strain)
         else:
-            write_data(path, self.data, decimal=decimal, overwrite=True)
+            places = {} if self.system is None else dict(
+                zip(place_names(self.system), self.values[:, 2:].T))
+            write_data(path, self.data, decimal=decimal, overwrite=True, **places)
         self.path, self.changed = Path(path), False
         self._past = [(values, used, True) for values, used, _ in self._past]
 
@@ -330,3 +389,24 @@ def read_data(path, kind, **options):
         data = read_directions(path, lengths=lengths, **options)
         values = np.column_stack(data) if lengths else np.asarray(data)[:, None]
     return DataSet(path.stem, kind, values, path)
+
+
+def read_located(path, kind, system=GEOGRAPHIC, **options):
+    """Data sets with coordinates. The options are those of read_stations.
+
+    kind: "planes", "lines" or "stations", for a file with both and a column for the type.
+    """
+    path = Path(path)
+    if kind == "stations":
+        found = zip(("planes", "lines"), read_stations(path, "both", system=system, **options))
+    else:
+        found = [(kind, read_stations(path, kind, system=system, **options))]
+    sets = []
+    for one, stations in found:
+        if stations is None:
+            continue
+        places = (stations.y, stations.x) if system == GEOGRAPHIC else (stations.x, stations.y)
+        values = np.column_stack([stations.data._azimuth, stations.data._inclination, *places])
+        name = f"{path.stem}, {one}" if kind == "stations" else path.stem
+        sets.append(DataSet(name, one, values, path, system=system))
+    return sets

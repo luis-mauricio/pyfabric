@@ -113,3 +113,5 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Window: Flinn and Hsü | One type of data at a time | All the checked data together, also the result of Talbot | They can be compared | – |
 | Window: shear box | Each deformation replaces the objects on the screen | The original and the result side by side, with the same scale. Several deformations can be made one after the other, and undone | The original is not lost | – |
 | Window: strain in the shear box | Only γ | Also R and φ of the ellipse that a circle becomes, if the strain is the same at every height | It can be compared with the other methods | – |
+| Window: stations clicked on a map | The type and the angles are typed after each click | The same, or the places are given to the rows of data already open | Measurements that are already in a table do not have to be typed again | – |
+| Window: diagrams on the map | GIF files | Drawn from the data, with the options of the tabs *Stereonet* and *Rose diagram*. They can be dragged | They follow the corrections made in the data | – |

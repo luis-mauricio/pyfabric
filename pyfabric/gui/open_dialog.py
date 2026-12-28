@@ -6,9 +6,10 @@ from pathlib import Path
 import pandas as pd
 from PySide6 import QtCore, QtWidgets
 
+from ..maps import GEOGRAPHIC
 from ..orientation import Line, Plane
 from ..tables import _find_columns, _letters, _locate, _read
-from .data import FOLD_KINDS, STRAIN_KINDS, read_data
+from .data import FOLD_KINDS, STRAIN_KINDS, read_data, read_located
 from .texts import tr
 
 #: Ways of writing each kind of measurement: text and columns.
@@ -22,6 +23,10 @@ FORMS = {
         ("Trend and plunge", ("trend", "plunge")),
         ("Strike, plunge and side", ("strike", "plunge", "side")),
         ("One column, such as 210/25 or S30W/25", ("orientation",)),
+    ],
+    "stations": [
+        ("Type, azimuth and inclination", ("type", "bearing", "inclination")),
+        ("Type, and one column such as 120/30", ("type", "orientation")),
     ],
     "directions": [
         ("Azimuth", ("azimuth",)),
@@ -64,7 +69,18 @@ _NAMES = {
     "phi_1": "Angle of line 1", "phi_2": "Angle of line 2",
     "long": "Long axis", "middle": "Middle axis", "short": "Short axis",
     "e1": "e1 (%)", "e2": "e2 (%)", "e3": "e3 (%)", "strain": "Strain (extension or shortening)",
+    "type": "Type (plane or line)", "bearing": "Azimuth (dip direction or trend)",
+    "inclination": "Dip or plunge",
+    "latitude": "Latitude", "longitude": "Longitude", "easting": "Easting",
+    "northing": "Northing",
 }
+#: Kinds with a name that is not enough in the list.
+_TITLES = {"stations": "Planes and lines, with coordinates"}
+#: Kinds that can have coordinates, and the columns of each type of them.
+_LOCATED = ("planes", "lines", "stations")
+_PLACES = {None: (), "geographic": ("latitude", "longitude"), "metres": ("easting", "northing")}
+_SECTORS = (("North and east", None), ("North and west", "NW"), ("South and east", "SE"),
+            ("South and west", "SW"))
 #: Kinds without a choice of the unit of the angles.
 _PLAIN = tuple(kind for kind in (*FOLD_KINDS, *STRAIN_KINDS) if kind != "veins")
 _OPTIONAL = ("side", "sense", "vergence")
@@ -73,9 +89,10 @@ _KEYS = {"planes": (Plane,), "lines": (Line,), "directions": ("azimuth", "length
          "folds": (*((axis, i) for i in "123" for axis in "xy"), "vergence"),
          "ellipses": ("ratio", "phi"), "centres": ("x", "y", "radius"),
          "outlines": ("object", "x", "y"), "line pairs": (("phi", "1"), ("phi", "2")),
-         "ellipsoids": ("ellipsoid",), "veins": (Line, "strain")}
+         "ellipsoids": ("ellipsoid",), "veins": (Line, "strain"), "stations": ("typed",)}
 #: These have columns of other kinds too, and are tried first.
-_FIRST = (("faults", 0), ("outlines", 0), ("centres", 1), ("ellipsoids", 0), ("veins", 0))
+_FIRST = (("stations", 0), ("faults", 0), ("outlines", 0), ("centres", 1), ("ellipsoids", 0),
+          ("veins", 0))
 
 
 def _known_columns(names, kind):
@@ -91,6 +108,20 @@ def _known_columns(names, kind):
     return found
 
 
+def _known_places(names):
+    """Type of the coordinates in the file, or None, and their columns."""
+    for places, keys in _PLACES.items():
+        found = {}
+        for key in keys:
+            try:
+                found.update(_find_columns(names, key, "", None))
+            except ValueError:  # two columns with similar names: the user chooses
+                pass
+        if found and len(found) == len(keys):
+            return places, found
+    return None, {}
+
+
 def guess(names):
     """Kind, form and columns that fit the names of the columns."""
     first = [(kind, list(enumerate(FORMS[kind]))[lowest:]) for kind, lowest in _FIRST]
@@ -103,11 +134,11 @@ def guess(names):
 
 
 class OpenDialog(QtWidgets.QDialog):
-    """After it is accepted, `result_set` has the data and `notes` the warnings."""
+    """After it is accepted, `result_sets` has the data and `notes` the warnings."""
 
     def __init__(self, path, parent=None):
         super().__init__(parent)
-        self.path, self.result_set, self.notes = Path(path), None, []
+        self.path, self.result_sets, self.notes = Path(path), [], []
         self.setWindowTitle(f"{tr('Open')} {self.path.name}")
         self.resize(640, 560)
         self._excel = self.path.suffix.lower() in (".xlsx", ".xlsm")
@@ -133,14 +164,32 @@ class OpenDialog(QtWidgets.QDialog):
         layout.addLayout(self.form)
         self.kind = QtWidgets.QComboBox()
         for kind in FORMS:
-            self.kind.addItem(tr(kind.capitalize()), kind)
+            self.kind.addItem(tr(_TITLES.get(kind, kind.capitalize())), kind)
         self.form.addRow(tr("The file has"), self.kind)
         self.written = QtWidgets.QComboBox()
         self.form.addRow(tr("Written as"), self.written)
         self.columns = {}
+        self.places = QtWidgets.QComboBox()
+        for text, places in (("None", None), ("Latitude and longitude", "geographic"),
+                             ("Easting and northing, in metres", "metres")):
+            self.places.addItem(tr(text), places)
         for key, name in _NAMES.items():
+            if key == "latitude":
+                self.form.addRow(tr("Coordinates"), self.places)
             self.columns[key] = QtWidgets.QComboBox()
             self.form.addRow(tr(name), self.columns[key])
+        self.sector = QtWidgets.QComboBox()
+        self.sector.setToolTip(tr("Letters (N, S, E, W) and signs in the file come first"))
+        for text, sector in _SECTORS:
+            self.sector.addItem(tr(text), sector)
+        self.form.addRow(tr("Without a letter or a sign"), self.sector)
+        self.system = QtWidgets.QLineEdit(placeholderText="UTM 23K")
+        self.form.addRow(tr("System and zone"), self.system)
+        self.decimal = QtWidgets.QComboBox()
+        for text, decimal in (("Automatic", None), ("Point (345.5)", "."),
+                              ("Comma (345,5)", ",")):
+            self.decimal.addItem(tr(text), decimal)
+        self.form.addRow(tr("Decimal mark of the metres"), self.decimal)
         self.right_hand = QtWidgets.QCheckBox(tr("Right-hand rule: the plane dips to the right"))
         self.form.addRow("", self.right_hand)
         self.unit = QtWidgets.QComboBox()
@@ -166,6 +215,7 @@ class OpenDialog(QtWidgets.QDialog):
         self.kind.currentIndexChanged.connect(self._show_forms)
         self.written.currentIndexChanged.connect(self._show_columns)
         self.columns["side"].currentIndexChanged.connect(self._show_right_hand)
+        self.places.currentIndexChanged.connect(self._show_columns)
         self._read_names()
 
     def _source(self):
@@ -210,13 +260,21 @@ class OpenDialog(QtWidgets.QDialog):
         for text, keys in FORMS[self.kind.currentData()]:
             self.written.addItem(tr(text), keys)
         self.written.blockSignals(False)
-        found = _known_columns(self.names, self.kind.currentData())
+        places, columns = _known_places(self.names)
+        self.places.setCurrentIndex(self.places.findData(places))
+        found = {**_known_columns(self.names, self.kind.currentData()), **columns}
         for key, box in self.columns.items():
             box.setCurrentIndex(box.findData(found[key]) if key in found else 0)
         self._show_columns()
 
     def _show_columns(self):
-        keys = self.written.currentData() or ()
+        located = self.kind.currentData() in _LOCATED
+        places = self.places.currentData() if located else None
+        keys = (*(self.written.currentData() or ()), *_PLACES[places])
+        self.form.setRowVisible(self.places, located)
+        self.form.setRowVisible(self.sector, places == "geographic")
+        self.form.setRowVisible(self.system, places == "metres")
+        self.form.setRowVisible(self.decimal, places == "metres")
         for key, box in self.columns.items():
             self.form.setRowVisible(box, key in keys)
         self.form.setRowVisible(self.unit, self.kind.currentData() not in _PLAIN)
@@ -239,9 +297,12 @@ class OpenDialog(QtWidgets.QDialog):
         raise ValueError(f"column {_letters(index)} cannot be identified: give it another name")
 
     def load(self):
-        """The data set, read with the choices of the dialog."""
-        columns = {}
-        for key in self.written.currentData():
+        """The data sets, read with the choices of the dialog."""
+        kind, columns = self.kind.currentData(), {}
+        places = self.places.currentData() if kind in _LOCATED else None
+        if kind == "stations" and places is None:
+            raise ValueError("choose the type of the coordinates")
+        for key in (*self.written.currentData(), *_PLACES[places]):
             index = self.columns[key].currentData()
             if index is not None:
                 columns[key] = self._column(index)
@@ -253,19 +314,29 @@ class OpenDialog(QtWidgets.QDialog):
             options["unit"] = self.unit.currentData()
         if self.right_hand.isVisibleTo(self):
             options["right_hand_rule"] = self.right_hand.isChecked()
+        if places == "geographic":
+            options.update(system=GEOGRAPHIC, sector=self.sector.currentData())
+        elif places == "metres":
+            options.update(system=self.system.text().strip(), decimal=self.decimal.currentData())
+            if options["system"].lower() in ("", GEOGRAPHIC):
+                raise ValueError("write the system and its zone, such as UTM 23K")
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            result = read_data(self.path, self.kind.currentData(), **options)
+            if places is None:
+                sets = [read_data(self.path, kind, **options)]
+            else:
+                sets = read_located(self.path, kind, **options)
+        result = sets[0]
         self.notes = [str(warning.message) for warning in caught]
         if result.kind == "faults" and "sense" not in columns and (result.values[:, 4] > 0).all():
             self.notes.append(tr(
                 "No column for the movement was chosen, and no plunge is negative: all the "
                 "faults were read as reverse. In Fabric8, a negative plunge is a normal fault."))
-        return result
+        return sets
 
     def accept(self):
         try:
-            self.result_set = self.load()
+            self.result_sets = self.load()
         except (ValueError, OSError) as error:
             self.message.setText(str(error))
         else:

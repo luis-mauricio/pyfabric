@@ -142,8 +142,13 @@ def rotated_set(item, axis, angle):
     if not len(item):
         raise ValueError(f"{item.name} has no measurements")
     data = rotate(item.data, axis, angle)
-    return derived_set(f"{item.name}, {angle:g}° around {axis}", item.kind,
-                       [data[i] for i in range(len(data))])
+    result = derived_set(f"{item.name}, {angle:g}° around {axis}", item.kind,
+                         [data[i] for i in range(len(data))])
+    if item.system is not None:  # the places do not change
+        result = DataSet(result.name, item.kind, np.column_stack(
+            [result.values, item.values[:, 2:]]), system=item.system)
+        result.changed = True
+    return result
 
 
 def group_sets(item, analysis):
@@ -155,7 +160,8 @@ def group_sets(item, analysis):
     rest = np.setdiff1d(np.arange(len(item)), grouped)
     if len(rest):
         parts.append(("no group", rest))
-    sets = [DataSet(f"{item.name}, {name}", item.kind, item.values[members])
+    sets = [DataSet(f"{item.name}, {name}", item.kind, item.values[members],
+                    system=item.system)
             for name, members in parts]
     for part in sets:
         part.changed = True

@@ -140,6 +140,8 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 - With latitude and longitude, the proportion is right only at the middle latitude. This is enough for local and regional maps, not for continents.
 - In UTM and Gauss-Krüger, north on the map is the north of the grid. Measurements with a compass refer to the magnetic north; correct them first.
 - A background picture must have the north at the top and the same coordinates as the map. A map scanned in UTM does not fit margins in latitude and longitude exactly.
+- In the window, a map shows the data of one coordinate system: that of the selected data. The report names the data left out. Data with the same system name are not checked for the same datum.
+- Effect of the clicks on a map, in 300 simulations for each case, with `data/map.png` (740 × 600 pixels for 6.9 × 5.6 km). The errors are in the two corners and in the stations. With 1, 2 and 3 pixels, 95% of the stations were less than 21, 40 and 62 m from their places. A pixel is 9 m.
 
 **Measurements from pictures.**
 - The precision is that of the clicks. On a stereonet with a radius of 200 pixels, 1 pixel is about 0.4° in the centre. At the edge of an orthographic net it is much worse. Use a large picture.

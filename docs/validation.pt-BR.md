@@ -140,6 +140,8 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 - Com latitude e longitude, a proporção só é exata na latitude média. Isso basta para mapas locais e regionais, mas não para continentes.
 - Em UTM e Gauss-Krüger, o norte do mapa é o da quadrícula. As medidas de bússola se referem ao norte magnético; corrija antes.
 - Uma imagem de fundo precisa ter o norte para cima e as mesmas coordenadas do mapa. Um mapa digitalizado em UTM não se ajusta exatamente a margens em latitude e longitude.
+- Na janela, um mapa mostra os dados de um só sistema de coordenadas: o dos dados selecionados. O relatório diz quais dados ficaram de fora. Dados com o mesmo nome de sistema não são conferidos quanto ao datum.
+- Efeito dos cliques em um mapa, em 300 simulações para cada caso, com `data/map.png` (740 × 600 pixels para 6,9 × 5,6 km). Os erros estão nos dois cantos e nas estações. Com 1, 2 e 3 pixels, 95% das estações ficaram a menos de 21, 40 e 62 m do lugar certo. Um pixel tem 9 m.
 
 **Medidas a partir de imagens.**
 - A precisão é a dos cliques. Em um estereograma com raio de 200 pixels, 1 pixel equivale a cerca de 0,4° no centro. Na borda de uma rede ortográfica, a precisão é muito pior. Use uma imagem grande.

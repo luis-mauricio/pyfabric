@@ -4,7 +4,7 @@
 
 Código Python aberto para análise de dados de geologia estrutural, a partir dos métodos do Fabric8. Pode ser usado com o mouse, em uma janela, ou escrevendo código Python.
 
-> **Em desenvolvimento.** Os métodos do Fabric8 previstos no plano já estão disponíveis no código. A janela tem a maior parte deles: ainda faltam nela o mapa estrutural e algumas medidas em imagens. A comparação com o programa original no Windows será feita no final do projeto. Veja o [plano](PRD.md).
+> **Em desenvolvimento.** Os métodos do Fabric8 previstos no plano já estão disponíveis no código. A janela tem a maior parte deles: ainda faltam nela os lineamentos e os estereogramas clicados em uma imagem. A comparação com o programa original no Windows será feita no final do projeto. Veja o [plano](PRD.md).
 
 ## O que faz
 
@@ -17,9 +17,9 @@ Código Python aberto para análise de dados de geologia estrutural, a partir do
 | Falhas | Estrias, Hoeppener, diedros retos, razão de tensões, diagrama de Mohr | Sim | Sim |
 | Dobras | Diagrama de Fourier, isógonas de mergulho, espessura da camada | Sim | Sim |
 | Strain (deformação) | Rf/φ, Fry, projeção, Wellman, Flinn, Hsü, Talbot, diagrama de Mohr, caixa de cisalhamento | Sim | Sim |
-| Imagens | Dobras e objetos de strain clicados em uma imagem | Sim | Sim |
-| Imagens | Lineamentos, estações de um mapa e pontos de um estereograma clicados em uma imagem | Ainda não | Sim |
-| Mapa estrutural | Símbolos de planos e linhas nas suas estações | Ainda não | Sim |
+| Imagens | Dobras, objetos de strain e estações de um mapa clicados em uma imagem | Sim | Sim |
+| Imagens | Lineamentos e pontos de um estereograma clicados em uma imagem | Ainda não | Sim |
+| Mapa estrutural | Símbolos de planos e linhas nas suas estações, com imagem, estereogramas e rosetas | Sim | Sim |
 
 ## Instalar
 
@@ -94,6 +94,7 @@ Os textos da janela são em inglês.
 | *Faults* | `faults.csv` | Clique na rede para posicionar σ1 e σ3, ou em uma falha do diagrama de Hoeppener para retirá-la dos cálculos |
 | *Folds* | `quarter_folds.csv`; `fold_upper.csv` com `fold_lower.csv` | Clique nos pontos de uma dobra em uma imagem, como `fold.png` |
 | *Strain* | `ellipses.csv`, `outlines.csv`, `centres.csv`, `markers.csv`, `ellipsoids.csv`, `veins.csv` | Clique nos objetos de uma imagem, como `objects.png` e `fossils.png`; arraste os quadrados vermelhos para ajustar a elipse ou o cone |
+| *Map* | `stations.csv` | Coloque estereogramas e rosetas no mapa e arraste-os; clique nas estações da imagem de um mapa, como `map.png` |
 
 O menu *Calculate* tem os cálculos entre planos e linhas, as rotações, a tensão em um plano, a deformação ao longo de uma linha e a caixa de cisalhamento (*Shear box*), que deforma desenhos e imagens.
 

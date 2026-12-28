@@ -4,7 +4,7 @@
 
 Open Python code for structural geology data analysis, based on the methods of Fabric8. Use it with the mouse, in a window, or by writing Python code.
 
-> **Work in progress.** The methods planned from Fabric8 are available in the code. The window has most of them: the structural map and some measurements from pictures are still missing there. The comparison with the original program on Windows will be made at the end of the project. See the [plan](PRD.md) (in Portuguese).
+> **Work in progress.** The methods planned from Fabric8 are available in the code. The window has most of them: lineaments and stereonets clicked on a picture are still missing there. The comparison with the original program on Windows will be made at the end of the project. See the [plan](PRD.md) (in Portuguese).
 
 ## What it does
 
@@ -17,9 +17,9 @@ Open Python code for structural geology data analysis, based on the methods of F
 | Faults | Striations, Hoeppener, right dihedra, stress ratio, Mohr diagram | Yes | Yes |
 | Folds | Fourier diagram, dip isogons, layer thickness | Yes | Yes |
 | Strain | Rf/φ, Fry, projection, Wellman, Flinn, Hsü, Talbot, Mohr diagram, shear box | Yes | Yes |
-| Pictures | Folds and strain objects clicked on a picture | Yes | Yes |
-| Pictures | Lineaments, stations of a map and points of a stereonet clicked on a picture | Not yet | Yes |
-| Structural map | Symbols of planes and lines at their stations | Not yet | Yes |
+| Pictures | Folds, strain objects and stations of a map clicked on a picture | Yes | Yes |
+| Pictures | Lineaments and points of a stereonet clicked on a picture | Not yet | Yes |
+| Structural map | Symbols of planes and lines at their stations, with a picture, stereonets and rose diagrams | Yes | Yes |
 
 ## Install
 
@@ -92,6 +92,7 @@ To check the installation, run `python -m pytest`. It takes one or two minutes, 
 | *Faults* | `faults.csv` | Click on the net to place σ1 and σ3, or on a fault of the Hoeppener diagram to leave it out of the calculations |
 | *Folds* | `quarter_folds.csv`; `fold_upper.csv` with `fold_lower.csv` | Click on the points of a fold on a picture, such as `fold.png` |
 | *Strain* | `ellipses.csv`, `outlines.csv`, `centres.csv`, `markers.csv`, `ellipsoids.csv`, `veins.csv` | Click on objects on a picture, such as `objects.png` and `fossils.png`; drag the red squares to fit the ellipse or the cone |
+| *Map* | `stations.csv` | Place stereonets and rose diagrams on the map and drag them; click on stations on the picture of a map, such as `map.png` |
 
 The *Calculate* menu has the calculations between planes and lines, rotations, stress on a plane, strain along a line and the shear box, which deforms drawings and pictures.
 

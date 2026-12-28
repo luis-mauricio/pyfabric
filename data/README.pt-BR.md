@@ -21,9 +21,11 @@ Dados **sintéticos**, gerados por `generate_data.py`. Não são medidas de camp
 | `ellipsoids.csv` | Eixos de 15 seixos deformados | X/Y = 1,5 e Y/Z = 2, com dispersão de 8% |
 | `veins.csv` | 120 veios em qualquer direção (erro de 2°). `strain` é 1 para os esticados (22) e 0 para os encurtados (98) | X 060/20, Y 150/00, X/Y = 3 e Y/Z = 1,5, volume constante |
 | `stations.csv` | 24 planos e 8 linhas, com latitude e longitude, em uma dobra de uma área imaginária (ruído de 4°). Nos planos, `azimuth` é o sentido de mergulho | Eixo 040/20 |
+| `map_planes.csv` | Os 6 planos da imagem `map.png`, na ordem dos números dela e sem coordenadas | Linhas 1, 3, 4, 6, 7 e 10 de `stations.csv` |
 | `fold.png` | Imagem de uma camada dobrada, girada 10° no sentido anti-horário. As cruzes são os pontos de inflexão do limite superior | Senoide: b1 = 1,26 e b3 = 0. Dobra similar: espessura relativa igual ao cosseno do mergulho |
 | `objects.png` | Imagem de 140 objetos elípticos, com 30 a 38 pixels de largura antes da deformação e razão axial de até 2 | Razão de strain 2, eixo longo a 30° |
 | `fossils.png` | Imagem de 12 fósseis, cada um com duas linhas que eram perpendiculares antes da deformação | A mesma deformação |
+| `map.png`, `map_back.png` | Imagem de um mapa com 6 estações numeradas, e do verso dele, que é espelhado. Moldura: 43°02'W a 42°58'W e 22°31,5'S a 22°28,5'S | Lugares das mesmas linhas de `stations.csv` |
 | `stereonet.png` | Imagem de um estereograma de áreas iguais com 10 linhas. As pontas do diâmetro leste-oeste estão em (40, 260) e (460, 260), em pixels | 8 linhas em torno de 040/20, e 150/40 e 290/62 |
 
 Por causa da dispersão, a média das medidas fica próxima desse valor, mas não é idêntica. O plano médio de `foliation.csv`, por exemplo, é 124/29, tanto no Fabric8 quanto no pyfabric.

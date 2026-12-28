@@ -3,7 +3,7 @@
 from PySide6 import QtCore, QtWidgets
 
 from ..notation import parse_line, parse_number
-from . import fold_plots, strain_plots
+from . import fold_plots, map_plots, strain_plots
 from .fault_plots import ON_NET, FaultOptions
 from .fold_plots import (
     DIAGRAMS, FoldOptions, choose_layer, diagram_with_data, find_layers,
@@ -573,3 +573,159 @@ class StrainPanel(Options):
         controls["limit"].setEnabled(diagram == "fry")
         controls["point_size"].setEnabled(diagram == "fry")
         controls["ellipse"].setEnabled(diagram in WITH_ELLIPSE)
+
+
+class Margins(QtWidgets.QWidget):
+    """Four limits: west, east, south and north."""
+
+    changed = QtCore.Signal(object)  #: four texts, or None if one of them is missing
+
+    def __init__(self, examples=("43°10'W", "43°05'W", "22°58'S", "22°55'S")):
+        super().__init__()
+        grid = QtWidgets.QGridLayout(self)
+        grid.setContentsMargins(0, 0, 0, 0)
+        self.fields = []
+        for i, name in enumerate(("West", "East", "South", "North")):
+            field = QtWidgets.QLineEdit(placeholderText=examples[i])
+            field.setMinimumWidth(84)
+            field.editingFinished.connect(self._typed)
+            grid.addWidget(QtWidgets.QLabel(tr(name)), i // 2, 2 * (i % 2))
+            grid.addWidget(field, i // 2, 2 * (i % 2) + 1)
+            self.fields.append(field)
+        self._last = self.value()
+
+    def value(self):
+        texts = tuple(field.text().strip() for field in self.fields)
+        return texts if all(texts) else None
+
+    def write(self, texts):
+        """Show other limits, without the signal. None clears them."""
+        for field, text in zip(self.fields, texts or ("",) * 4):
+            field.setText(str(text))
+        self._last = self.value()
+
+    def _typed(self):
+        if self.value() != self._last:
+            self._last = self.value()
+            self.changed.emit(self._last)
+
+
+class MapPanel(Options):
+    """Options of the tab Map."""
+
+    stations_wanted = QtCore.Signal()
+    picture_wanted = QtCore.Signal()
+    view_wanted = QtCore.Signal()  #: margins from the zoom
+
+    def __init__(self):
+        super().__init__(map_plots.MapOptions())
+        self.button("Click stations on a map...", self.stations_wanted.emit,
+                    "Get the places of the measurements from the picture of a map")
+        self.title("Stations")
+        self.choice("show", "Show", [("Symbols", "symbols"), ("Numbers of the rows", "numbers")])
+        self.check("values", "Dips and plunges")
+        self.number("size", "Size of the symbols", 4, 60, 0, 2)
+        self.choice("station", "Arrow of a line", [
+            ("Starts at the station", "tail"), ("Ends at the station (Fabric8)", "tip")])
+        self.check("legend", "Legend")
+        self.title("Margins of the map")
+        self.margins = Margins()
+        self.margins.setToolTip(tr("Stations outside are hidden, not deleted"))
+        self.margins.changed.connect(self.set_margins)
+        self.form.addRow(self.margins)
+        self.button("Use the zoom as margins", self.view_wanted.emit)
+        self.automatic = self.button("Automatic margins", lambda: self.set_margins(None))
+        self.title("Picture under the map")
+        self.button("Open picture...", self.picture_wanted.emit)
+        self.picture = QtWidgets.QLabel(wordWrap=True)
+        self.form.addRow(self.picture)
+        self.picture_margins = Margins()
+        self.picture_margins.setToolTip(tr("Limits of the whole picture. Its top is the north"))
+        self.picture_margins.changed.connect(self._set_picture_margins)
+        self.form.addRow(self.picture_margins)
+        self.number("strength", "Strength (%)", 10, 100, 0, 10)
+        self.remove_picture = self.button("Remove the picture", lambda: self.set_picture(None))
+        self.title("Diagrams on the map")
+        self.choice("diagram", "Diagram", [("Stereonet", "stereonet"), ("Rose diagram", "rose")])
+        self.controls["diagram"].setToolTip(tr(
+            "With the options of the tabs Stereonet and Rose diagram"))
+        self.data = QtWidgets.QComboBox()
+        self.form.addRow(tr("Data"), self.data)
+        self.number("diameter", "Diameter (mm)", 5, 100, 0, 5)
+        self.place = self.button("Place it on the map", lambda: None,
+                                 "Press, and click on the map. Drag a diagram to move it, and "
+                                 "click on it with the right button to remove it")
+        self.place.setCheckable(True)
+        self.none = self.button("Remove all the diagrams", self._remove_diagrams)
+        self._sets = []
+        self.changed.connect(self._enable)
+        self.controls["diagram"].currentIndexChanged.connect(lambda _: self._fill())
+        self._enable()
+
+    def button(self, text, function, tip=""):
+        button = QtWidgets.QPushButton(tr(text))
+        button.setToolTip(tr(tip))
+        button.clicked.connect(lambda _=False: function())
+        self.form.addRow(button)
+        return button
+
+    def show_sets(self, sets):
+        """List the data for the diagrams, and forget those of closed data."""
+        self._sets = sets
+        self.options.diagrams = [one for one in self.options.diagrams
+                                 if any(one.item is item for item in sets)]
+        self._fill()
+        self._enable()
+
+    def _fill(self):
+        chosen = self.data.currentData()
+        items = [item for item in self._sets
+                 if len(item) and map_plots.can_draw(self.options.diagram, item)]
+        self.data.clear()
+        for item in items:
+            self.data.addItem(item.name, item)
+            if item is chosen:
+                self.data.setCurrentIndex(self.data.count() - 1)
+        self.place.setEnabled(bool(items))
+        if not items:
+            self.place.setChecked(False)
+
+    def set_margins(self, texts):
+        self.margins.write(texts)
+        self._set("margins", texts)
+
+    def set_picture(self, picture):
+        """Show another Background, or None."""
+        self.picture_margins.write(None if picture is None else picture.margins)
+        self._set("picture", picture)
+
+    def _set_picture_margins(self, texts):
+        if self.options.picture is not None:
+            self.options.picture.margins = texts
+            self.changed.emit()
+
+    def new_diagram(self, x, y, system):
+        """Add the chosen diagram at a place of the map."""
+        self.place.setChecked(False)
+        self.options.diagrams.append(map_plots.MapDiagram(
+            self.options.diagram, self.data.currentData(), x, y, system, self.options.diameter))
+        self.changed.emit()
+
+    def remove_diagram(self, diagram):
+        self.options.diagrams = [one for one in self.options.diagrams if one is not diagram]
+        self.changed.emit()
+
+    def _remove_diagrams(self):
+        self._set("diagrams", [])
+
+    def _enable(self):
+        options = self.options
+        symbols = options.show == "symbols"
+        for field in ("values", "size", "station"):
+            self.controls[field].setEnabled(symbols)
+        self.automatic.setEnabled(options.margins is not None)
+        picture = options.picture
+        self.picture.setText(tr("No picture") if picture is None else picture.name)
+        for widget in (self.picture_margins, self.controls["strength"], self.remove_picture):
+            widget.setEnabled(picture is not None)
+        self.none.setEnabled(bool(options.diagrams))

@@ -7,6 +7,7 @@ import sys
 import numpy as np
 import pytest
 from matplotlib.backend_bases import MouseEvent
+from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
 from pyfabric import (
@@ -15,18 +16,21 @@ from pyfabric import (
     find_clusters, fold_shape, intersection, line_from_pitch, mean_orientation,
     outline_centres, pitch, plane_from_lines, project, projection_strain, read_ellipses,
     read_ellipsoids, read_faults, read_folds, read_lines, read_markers, read_outlines,
-    read_planes, read_thicknesses, read_veins, rf_phi, right_dihedra, rotate, significance,
-    strain_along_line, stress_on_plane, stress_ratio, symmetry_plane, talbot,
+    read_planes, read_stations, read_thicknesses, read_veins, rf_phi, right_dihedra, rotate,
+    significance, strain_along_line, stress_on_plane, stress_ratio, symmetry_plane, talbot,
     theoretical_striations,
 )
 from pyfabric.gui.calculate import OPERATIONS, calculate, group_sets, rotated_set
-from pyfabric.gui.data import DataSet, read_data
+from pyfabric.gui.data import DataSet, read_data, read_located
 from pyfabric.gui.fault_plots import (
     DIAGRAMS, ON_NET, FaultOptions, draw_faults, solve_stress,
 )
 from pyfabric.gui.fold_plots import (
     FoldOptions, axial_angle, choose_layer, draw_folds, find_layers, fold_guides,
     layer_and_side, level_angle, quarter_fold,
+)
+from pyfabric.gui.map_plots import (
+    NO_STATIONS, Background, MapDiagram, MapOptions, draw_map, picture_background,
 )
 from pyfabric.gui.plots import (
     FABRIC_DIAGRAMS, FabricOptions, RoseOptions, StereonetOptions, draw_fabric, draw_rose,
@@ -41,7 +45,7 @@ DATA = os.path.join(os.path.dirname(__file__), "..", "data")
 
 sys.path.insert(0, DATA)
 from generate_data import (  # noqa: E402
-    FOLD, FOSSILS, OBJECTS, strained_fossils, strained_objects,
+    FOLD, FOSSILS, MAP, OBJECTS, generate, map_points, strained_fossils, strained_objects,
     strained_picture,
 )
 
@@ -307,7 +311,7 @@ def test_open_a_known_file(app, name, kind, n):
     dialog = OpenDialog(file(name))
     dialog.accept()
     assert dialog.result() == dialog.DialogCode.Accepted
-    assert (dialog.result_set.kind, len(dialog.result_set)) == (kind, n)
+    assert (dialog.result_sets[0].kind, len(dialog.result_sets[0])) == (kind, n)
 
 
 def test_open_a_file_with_other_names(app, tmp_path):
@@ -316,14 +320,14 @@ def test_open_a_file_with_other_names(app, tmp_path):
     dialog = OpenDialog(path)
     dialog.header.setValue(2)
     dialog.accept()
-    assert dialog.result_set is None and "choose the column" in dialog.message.text()
+    assert not dialog.result_sets and "choose the column" in dialog.message.text()
     for key, title in (("dip_direction", "B: az"), ("dip", "C: incl")):
         dialog.columns[key].setCurrentText(title)
     dialog.accept()
     assert "row 4: dip must be between 0 and 90" in dialog.message.text()
     dialog.skip.setChecked(True)
     dialog.accept()
-    np.testing.assert_allclose(dialog.result_set.values, [[120.5, 30], [125, 28]])
+    np.testing.assert_allclose(dialog.result_sets[0].values, [[120.5, 30], [125, 28]])
     assert len(dialog.notes) == 1
 
 
@@ -333,10 +337,10 @@ def test_open_strike_with_the_right_hand_rule(app, tmp_path):
     pd.DataFrame({"Strike": [30, 40], "Dip": [30, 50]}).to_excel(path, index=False)
     dialog = OpenDialog(path)
     dialog.accept()
-    assert dialog.result_set is None and "two planes" in dialog.message.text()
+    assert not dialog.result_sets and "two planes" in dialog.message.text()
     dialog.right_hand.setChecked(True)
     dialog.accept()
-    np.testing.assert_allclose(dialog.result_set.values, [[120, 30], [130, 50]])
+    np.testing.assert_allclose(dialog.result_sets[0].values, [[120, 30], [130, 50]])
 
 
 def test_excel_without_names_and_gon(app, tmp_path):
@@ -349,7 +353,7 @@ def test_excel_without_names_and_gon(app, tmp_path):
     dialog.columns["trend"].setCurrentIndex(1)
     dialog.columns["plunge"].setCurrentIndex(2)
     dialog.unit.setCurrentIndex(1)
-    np.testing.assert_allclose(dialog.load().values, [[90, 45], [180, 18]])
+    np.testing.assert_allclose(dialog.load()[0].values, [[90, 45], [180, 18]])
 
 
 def test_damaged_file_gives_a_message(window, tmp_path):
@@ -764,17 +768,18 @@ def test_faults_in_the_other_diagrams():
 def test_open_faults(app, tmp_path):
     dialog = OpenDialog(file("faults.csv"))
     dialog.accept()
-    assert dialog.result_set.kind == "faults" and not dialog.notes
-    np.testing.assert_allclose(dialog.result_set.data.slip, read_faults(file("faults.csv")).slip)
+    assert dialog.result_sets[0].kind == "faults" and not dialog.notes
+    np.testing.assert_allclose(
+        dialog.result_sets[0].data.slip, read_faults(file("faults.csv")).slip)
     path = tmp_path / "a.csv"
     path.write_text("strike,dip,trend,plunge\n30,60,110,58\n")
     dialog = OpenDialog(path)
     assert dialog.kind.currentData() == "faults"
     dialog.accept()
-    assert dialog.result_set is None  # the side of the dip is missing
+    assert not dialog.result_sets  # the side of the dip is missing
     dialog.right_hand.setChecked(True)
     dialog.accept()
-    assert dialog.result_set.values[0, 0] == 120
+    assert dialog.result_sets[0].values[0, 0] == 120
     assert "read as reverse" in dialog.notes[0]
 
 
@@ -1030,7 +1035,7 @@ def test_quarter_fold_of_a_picture(vergence, side, up):
 def test_open_folds(app, name, kind, n):
     dialog = OpenDialog(file(name))
     dialog.accept()
-    assert (dialog.result_set.kind, len(dialog.result_set)) == (kind, n)
+    assert (dialog.result_sets[0].kind, len(dialog.result_sets[0])) == (kind, n)
 
 
 def test_open_thicknesses(app, tmp_path):
@@ -1038,8 +1043,8 @@ def test_open_thicknesses(app, tmp_path):
     path.write_text("Mergulho;Espessura\n0;2,5\n30;2,1\n")
     dialog = OpenDialog(path)
     dialog.accept()
-    assert dialog.result_set.kind == "thicknesses"
-    np.testing.assert_array_equal(dialog.result_set.values, [[0, 2.5], [30, 2.1]])
+    assert dialog.result_sets[0].kind == "thicknesses"
+    np.testing.assert_array_equal(dialog.result_sets[0].values, [[0, 2.5], [30, 2.1]])
     path.write_text("dip,thickness\n0,2.5\n95,1\n10,0\n")
     with pytest.raises(ValueError, match="(?s)row 3: dip must.*row 4: thickness must"):
         read_thicknesses(path)
@@ -1318,14 +1323,14 @@ def strain_set(kind):
 def test_open_save_and_read_strain_again(app, tmp_path, name, kind, n):
     dialog = OpenDialog(file(name))
     dialog.accept()
-    item = dialog.result_set
+    item = dialog.result_sets[0]
     assert (item.kind, item.count) == (kind, n) and not dialog.notes
     path = tmp_path / "again.csv"
     item.save(path, ",")
     dialog = OpenDialog(path)
     dialog.accept()
-    assert dialog.result_set.kind == kind
-    np.testing.assert_allclose(dialog.result_set.values, item.values)
+    assert dialog.result_sets[0].kind == kind
+    np.testing.assert_allclose(dialog.result_sets[0].values, item.values)
 
 
 def test_centres_without_radii(app, tmp_path):
@@ -1335,8 +1340,8 @@ def test_centres_without_radii(app, tmp_path):
     assert dialog.kind.currentData() == "boundary"  # the same names: the user chooses
     choose(dialog.kind, "centres")
     dialog.accept()
-    assert dialog.result_set.kind == "centres" and dialog.result_set.values.shape == (3, 2)
-    assert not has_radii(dialog.result_set)
+    assert dialog.result_sets[0].kind == "centres" and dialog.result_sets[0].values.shape == (3, 2)
+    assert not has_radii(dialog.result_sets[0])
 
 
 @pytest.mark.parametrize("kind, good, bad", [
@@ -1761,8 +1766,8 @@ def test_elongations_of_a_file_become_axes(app, tmp_path):
     path.write_text("e1,e2,e3\n40,20,-20\n10,0,-5\n")
     dialog = OpenDialog(path)
     dialog.accept()
-    assert dialog.result_set.kind == "ellipsoids"
-    np.testing.assert_allclose(dialog.result_set.values, [[140, 120, 80], [110, 100, 95]])
+    assert dialog.result_sets[0].kind == "ellipsoids"
+    np.testing.assert_allclose(dialog.result_sets[0].values, [[140, 120, 80], [110, 100, 95]])
 
 
 def test_flinn_and_hsu_show_all_the_checked_sets(window):
@@ -2096,3 +2101,399 @@ def test_draw_and_deform_in_the_shear_box(window):
 def test_save_the_shear_box(window, tmp_path):
     window.shear.save_figure(tmp_path / "a.png")
     assert (tmp_path / "a.png").exists()
+
+
+# Map
+
+MARGINS = ("43°02'W", "42°58'W", "22°31.5'S", "22°28.5'S")
+WIDTH = MAP["size"][0] - 1  # of the picture, to find a point on its back side
+
+
+def map_sets():
+    planes, lines = read_located(file("stations.csv"), "stations")
+    return planes, lines
+
+
+def drawn_map(sets, options=None, selected=None, size=(6, 6)):
+    figure = Figure(figsize=size, layout="constrained")
+    FigureCanvasAgg(figure)
+    return draw_map(figure, sets, selected or sets[0], options or MapOptions(),
+                    StereonetOptions(), RoseOptions())
+
+
+def test_stations_are_the_same_as_in_the_library():
+    for item, expected in zip(map_sets(), read_stations(file("stations.csv"), "both")):
+        found = item.stations
+        assert np.array_equal(found.x, expected.x) and np.array_equal(found.y, expected.y)
+        assert np.array_equal(found.data.vector, expected.data.vector)
+        assert found.system == expected.system == "geographic"
+
+
+def test_change_add_and_save_stations(tmp_path):
+    planes, _ = map_sets()
+    assert planes.text(0, 2) == "22°29.771'S"
+    planes.set_value(0, 2, "22°29.771'S")  # the same text does not change the value
+    assert not planes.changed
+    planes.set_value(1, 2, "-22.123456")  # more places than the table shows
+    planes.set_value(1, 2, planes.text(1, 2))
+    assert planes.values[1, 2] == -22.123456
+    planes.set_value(0, 3, "43°02.5'W")
+    planes.add("N30E/30SE 22°30'S 43°01'W")
+    np.testing.assert_allclose(planes.values[-1], [120, 30, -22.5, -43 - 1 / 60])
+    for text in ("120/30", "120/30 22°30'S", "120/30 95°S 43°W", "120/30 43°W 22°S"):
+        with pytest.raises(ValueError):
+            planes.add(text)
+    assert len(planes) == 25
+    for decimal, name in ((".", "a.csv"), (",", "b.csv"), (".", "c.xlsx")):
+        planes.save(tmp_path / name, decimal=decimal)
+        again, = read_located(tmp_path / name, "planes")
+        np.testing.assert_allclose(again.values, planes.values, atol=1e-6)
+    metres = DataSet("m", "lines", system="UTM 23K")
+    metres.add("210/25 683200,5 7461300")
+    np.testing.assert_allclose(metres.values, [[210, 25, 683200.5, 7461300]])
+    metres.save(tmp_path / "m.csv")
+    again, = read_located(tmp_path / "m.csv", "lines", "UTM 23K")
+    assert np.array_equal(again.values, metres.values) and again.system == "UTM 23K"
+    with pytest.raises(ValueError):
+        DataSet("a", "faults", system="UTM 23K")
+    turned = rotated_set(planes, Line(0, 0), 20)
+    assert turned.system == "geographic"
+    assert np.array_equal(turned.values[:, 2:], planes.values[:, 2:])
+
+
+def test_open_files_with_coordinates(app, tmp_path):
+    dialog = OpenDialog(file("stations.csv"))
+    dialog.accept()
+    assert [(item.kind, len(item)) for item in dialog.result_sets] == [
+        ("planes", 24), ("lines", 8)]
+    path = tmp_path / "utm.csv"
+    path.write_text("E;N;trend;plunge\n683.200,5;7.461.300;20;30\n")
+    dialog = OpenDialog(path)
+    dialog.accept()
+    assert not dialog.result_sets and "system" in dialog.message.text()
+    dialog.system.setText("UTM 23K")
+    dialog.accept()
+    np.testing.assert_allclose(dialog.result_sets[0].values, [[20, 30, 683200.5, 7461300]])
+    path.write_text("lat,lon,dip direction,dip\n22.5,43°10',120,30\n")
+    dialog = OpenDialog(path)
+    choose(dialog.sector, "SW")
+    dialog.accept()
+    np.testing.assert_allclose(dialog.result_sets[0].values, [[120, 30, -22.5, -43 - 1 / 6]])
+    choose(dialog.places, None)
+    dialog.accept()
+    assert dialog.result_sets[0].system is None
+
+
+def test_map_shows_every_station_at_its_place():
+    planes, lines = map_sets()
+    view, report = drawn_map([planes, lines])
+    assert "planes, n = 24" in report and "outside" not in report
+    view.ax.figure.canvas.draw()
+    for item in (planes, lines):
+        stations = item.stations
+        for row in range(len(item)):
+            place = view.ax.transData.transform((stations.x[row], stations.y[row]))
+            np.testing.assert_allclose(
+                view.place(*place), (stations.x[row], stations.y[row]), atol=1e-9)
+            assert view.station_at(*place) == (item, row)
+    planes.visible = lines.visible = False
+    assert drawn_map([planes, lines])[0] is None
+    assert drawn_map([planes, lines])[1] != NO_STATIONS
+    assert drawn_map([DataSet("a", "planes", [[1, 2]])]) == (None, NO_STATIONS)
+
+
+def test_margins_only_hide():
+    planes, lines = map_sets()
+    view, report = drawn_map([planes, lines], MapOptions(margins=MARGINS))
+    np.testing.assert_allclose(view.limits, (-43 - 2 / 60, -42 - 58 / 60, -22.525, -22.475))
+    x, y = planes.stations.x, planes.stations.y
+    west, east, south, north = view.limits
+    outside = ((x < west) | (x > east) | (y < south) | (y > north)).sum()
+    assert 0 < outside < 24 and f"{outside} outside the margins" in report
+    assert len(planes) == 24
+    for margins in (("a", "b", "c", "d"), MARGINS[1::-1] + MARGINS[2:]):
+        view, report = drawn_map([planes], MapOptions(margins=margins))
+        assert view is not None and "Margins of the map:" in report
+
+
+def test_only_one_coordinate_system():
+    planes, _ = map_sets()
+    metres = DataSet("m", "lines", [[10, 20, 683200, 7461300], [10, 20, 683900, 7461900]],
+                     system="UTM 23K")
+    view, report = drawn_map([planes, metres], selected=metres)
+    assert view.sets == [metres] and "stations, planes: not shown" in report
+    view, report = drawn_map([planes, metres], selected=planes)
+    assert view.sets == [planes] and "m: not shown" in report
+
+
+def test_diagrams_do_not_change_the_map():
+    planes, _ = map_sets()
+    before = drawn_map([planes])[0].limits
+    options = MapOptions(diagrams=[
+        MapDiagram(kind, planes, -43.04, -22.54, "geographic", 25)  # beyond the stations
+        for kind in ("stereonet", "rose")])
+    view, _ = drawn_map([planes], options)
+    assert view.limits == before and len(view.diagrams) == 2
+    view.ax.figure.canvas.draw()
+    for _, ax in view.diagrams:
+        box = ax.get_window_extent()
+        assert box.width / view.ax.figure.dpi * 25.4 == pytest.approx(25, abs=0.5)
+        middle = view.place((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2)
+        np.testing.assert_allclose(middle, (-43.04, -22.54), atol=1e-4)
+    assert view.diagram_at(*view.ax.transData.transform((-43.04, -22.54))) is options.diagrams[1]
+
+
+@pytest.mark.parametrize("size", [(6.4, 6.4), (9, 4), (4, 7), (3.5, 3.5)])
+def test_nothing_of_the_map_is_cut(size):
+    planes, lines = map_sets()
+    view, _ = drawn_map([planes, lines], size=size)
+    figure = view.ax.figure
+    figure.canvas.draw()  # once, as in the window
+    for box in (view.ax.get_tightbbox(), view.ax.get_legend().get_window_extent()):
+        assert box.x0 >= 0 and box.y0 >= 0
+        assert box.x1 <= figure.bbox.width and box.y1 <= figure.bbox.height
+
+
+def back_side(points):
+    return [(WIDTH - x, y) for x, y in points]
+
+
+@pytest.fixture(params=[False, True], ids=["front", "back"])
+def map_tool(request, window):
+    """Window with a map, its two corners, and the points of the stations."""
+    tool, back = window.map_picture, request.param
+    window.map_panel.stations_wanted.emit()
+    assert tool.isVisible() and tool.help.text() == "Open the picture of a map"
+    tool.open_picture(file("map_back.png" if back else "map.png"))
+    assert tool.target == "corners"
+    points = map_points(generate()["stations"][1])
+    corners = [MAP["northwest"], MAP["southeast"]]
+    if back:
+        points, corners = back_side(points), back_side(corners)
+    for corner in corners:
+        picture_click(tool, *corner)
+    assert tool.target == "station"
+    if back:
+        assert "Back side of the map" in tool.help.text()
+        tool.back.setChecked(True)
+    assert "four margins" in tool.help.text() and not tool.background.isEnabled()
+    for field, text in zip(tool.margins.fields, MARGINS):
+        field.setText(text)
+    assert not tool.message.text() and tool.background.isEnabled()
+    return tool, points
+
+
+EXPECTED = map_sets()[0].values[list(MAP["rows"])]
+
+
+def test_click_and_type_stations(window, map_tool):
+    from PySide6 import QtTest
+    from PySide6.QtCore import Qt
+    tool, points = map_tool
+    for i, (point, row) in enumerate(zip(points, EXPECTED)):
+        assert f"Station {i + 1}: click" in tool.help.text()
+        picture_click(tool, 300, 300)
+        picture_click(tool, *point)  # moves it, while the measurement is missing
+        picture_click(tool, *point, double=True)
+        assert len(tool.points["station"]) == (i % 4) + 1
+        if i == 1:
+            tool.entry.setText("400/95")
+            tool.type_measurement()
+            assert tool.missing and tool.message.text()
+        tool.entry.setText(f"{row[0]:g}/{row[1]:g}")
+        QtTest.QTest.keyClick(tool.entry, Qt.Key.Key_Return)
+        assert not tool.missing and tool.isVisible()
+        if i == 3:
+            tool.add.click()  # the next ones go to the same data
+            assert window.sets[0].system == "geographic" and len(window.sets[0]) == 4
+            assert window.tabs.currentWidget() is window.map
+    tool.add.click()
+    assert len(window.sets) == 1 and not window.errors
+    # The picture has whole pixels, and the file has 0.001' in each coordinate.
+    np.testing.assert_allclose(window.sets[0].values, EXPECTED, atol=1e-6)
+
+
+def test_places_for_open_data(window, map_tool):
+    tool, points = map_tool
+    choose(tool.mode, "set")
+    assert "Open planes or lines" in tool.help.text()
+    window.add_set(read_data(file("map_planes.csv"), "planes"))
+    assert "Row 1 of 6, 109/40" in tool.help.text()
+    for point in points[:2]:
+        picture_click(tool, *point)
+    tool.undo_button.click()
+    assert "Row 2 of 6, 353/27" in tool.help.text()
+    picture_click(tool, *points[1])
+    tool.add.click()
+    assert "Row 3 of 6, 87/33" in tool.help.text()
+    for point in points[2:]:
+        picture_click(tool, *point)
+    picture_click(tool, 300, 300)  # there are no more rows
+    assert "All the rows" in tool.help.text() and len(tool.points["station"]) == 4
+    tool.add.click()
+    assert [len(item) for item in window.sets] == [6, 6]
+    np.testing.assert_allclose(window.sets[1].values, EXPECTED, atol=1e-6)
+    assert window.sets[0].system is None and window.sets[1].name == "map_planes, map"
+    assert "already" in tool.help.text() and not tool.add.isEnabled()
+
+
+def test_what_is_missing_for_the_button(window, map_tool):
+    """The instruction never asks for a button that is disabled."""
+    tool, points = map_tool
+    window.add_set(read_data(file("map_planes.csv"), "planes"))
+    choose(tool.mode, "set")
+    tool.margins.fields[2].clear()
+    for point in points:
+        picture_click(tool, *point)
+    assert "four margins" in tool.help.text() and not tool.add.isEnabled()
+    tool.margins.fields[2].setText(MARGINS[2])
+    assert "All the rows have a place" in tool.help.text() and tool.add.isEnabled()
+    tool.back.toggle()
+    assert "Back side of the map" in tool.help.text() and not tool.add.isEnabled()
+    tool.targets["corners"].setChecked(True)
+    assert "Back side of the map" in tool.message.text()
+    tool.back.toggle()
+    tool.targets["station"].setChecked(True)
+    assert "All the rows have a place" in tool.help.text() and tool.add.isEnabled()
+
+
+def test_undo_stations(window, map_tool):
+    tool, points = map_tool
+    for point in points[:2]:
+        picture_click(tool, *point)
+        tool.entry.setText("120/30")
+        tool.type_measurement()
+    picture_click(tool, *points[2])
+    for left, values in ((2, 2), (1, 1), (0, 0)):
+        tool.undo_button.click()
+        assert (len(tool.points["station"]), len(tool.values)) == (left, values)
+        assert not tool.missing
+    tool.undo_button.click()
+    assert tool.target == "corners" and not tool.add.isEnabled()
+
+
+def test_picture_of_the_clicks_under_the_map(window, map_tool):
+    tool, points = map_tool
+    picture_click(tool, *points[0])
+    tool.entry.setText("109/40")
+    tool.type_measurement()
+    tool.add.click()
+    tool.background.click()
+    picture = window.map_panel.options.picture
+    assert window.tabs.currentWidget() is window.map
+    # The black point of station 1 is under its symbol, also from the back side.
+    west, east, south, north = window.map_view.limits
+    rows, columns = picture.pixels.shape[:2]
+    x, y = window.sets[0].stations.x[0], window.sets[0].stations.y[0]
+    column = (x - west) / (east - west) * columns - 0.5
+    row = (north - y) / (north - south) * rows - 0.5
+    dark = picture.pixels[round(row), round(column)]
+    assert np.max(dark[:3]) < 0.1
+    assert "Picture" not in window.results.toPlainText()
+
+
+def map_event(window, name, x, y, button=1):
+    canvas = window.map.canvas
+    canvas.callbacks.process(name, MouseEvent(name, canvas, x, y, button=button))
+
+
+def test_diagrams_with_the_mouse(window):
+    for item in map_sets():
+        window.add_set(item)
+    assert window.tabs.currentWidget() is window.map
+    panel = window.map_panel
+    window.map.canvas.draw()
+    first = window.map_view.ax.transData.transform((-43.01, -22.51))
+    map_event(window, "button_press_event", *first)
+    assert not panel.options.diagrams  # only after the button
+    panel.place.click()
+    map_event(window, "button_press_event", *first)
+    diagram, = panel.options.diagrams
+    assert not panel.place.isChecked() and diagram.item is window.sets[0]
+    assert (diagram.x, diagram.y) == pytest.approx((-43.01, -22.51), abs=4e-4)  # a pixel
+    window.map.canvas.draw()
+    second = window.map_view.ax.transData.transform((-42.98, -22.49))
+    map_event(window, "button_press_event", *first)
+    between = window.map_view.ax.transData.transform((-42.995, -22.5))
+    for place in (between, second):  # it follows the mouse before the button is released
+        map_event(window, "motion_notify_event", *place, button=None)
+        window.map.canvas.draw()
+        box = window.map_view.diagrams[0][1].get_window_extent()
+        assert ((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2) == pytest.approx(
+            tuple(place), abs=2)
+    map_event(window, "motion_notify_event", -5, -5, button=None)  # it stays on the map
+    map_event(window, "button_release_event", -5, -5)
+    map_event(window, "motion_notify_event", *between, button=None)  # it is not held now
+    assert (diagram.x, diagram.y) == pytest.approx((-42.98, -22.49), abs=4e-4)
+    window.map.canvas.draw()
+    map_event(window, "button_press_event", *second, button=3)
+    assert not panel.options.diagrams
+    # A diagram of data that are closed goes away with them.
+    panel.new_diagram(-43.0, -22.5, "geographic")
+    window._select_set(window.sets[0])
+    window.close_set()
+    assert not panel.options.diagrams and not window.errors
+
+
+def test_click_a_station_selects_its_row(window):
+    for item in map_sets():
+        window.add_set(item)
+    window.map.canvas.draw()
+    stations = window.sets[0].stations
+    place = window.map_view.ax.transData.transform((stations.x[12], stations.y[12]))
+    map_event(window, "button_press_event", *place)
+    assert window.selected is window.sets[0] and window.view.currentIndex().row() == 12
+
+
+def test_margins_and_picture_in_the_panel(window):
+    window.add_set(map_sets()[0])
+    panel = window.map_panel
+    for field, text in zip(panel.margins.fields, MARGINS):
+        field.setText(text)
+        field.editingFinished.emit()
+    assert window.map_view.limits[0] == pytest.approx(-43 - 2 / 60)
+    assert "outside the margins" in window.results.toPlainText()
+    panel.automatic.click()
+    assert "outside" not in window.results.toPlainText() and panel.options.margins is None
+    window.map_view.ax.set(xlim=(-43.02, -42.98), ylim=(-22.51, -22.49))
+    window._use_zoom()
+    np.testing.assert_allclose(window.map_view.limits, (-43.02, -42.98, -22.51, -22.49),
+                               atol=1e-5)
+    panel.automatic.click()
+    window.open_background(file("map.png"))
+    assert "four margins" in window.results.toPlainText()
+    for field, text in zip(panel.picture_margins.fields, MARGINS):
+        field.setText(text)
+        field.editingFinished.emit()
+    assert window.map_view.ax.images and "Picture" not in window.results.toPlainText()
+    panel.remove_picture.click()
+    assert not window.map_view.ax.images
+    window.open_background(file("ellipses.csv"))
+    assert "ellipses.csv" in window.errors[-1]
+
+
+def test_stations_in_the_other_tabs(window):
+    planes, lines = map_sets()
+    window.add_set(planes)
+    for tab in (window.stereonet, window.rose, window.fabric):
+        window.tabs.setCurrentWidget(tab)
+        assert "24" in window.results.toPlainText() and not window.errors
+
+
+def test_new_stations_and_save_the_map(window, tmp_path, monkeypatch):
+    from PySide6 import QtWidgets
+    monkeypatch.setattr(QtWidgets.QInputDialog, "getText", lambda *_: ("UTM 23K", True))
+    window.new_located_set("planes", True)
+    item = window.selected
+    assert item.system == "UTM 23K" and "683200 7461300" in window.entry.placeholderText()
+    window.entry.setText("120/30 683200 7461300")
+    window.entry.returnPressed.emit()
+    assert len(item) == 1 and window.tabs.currentWidget() is window.map
+    assert window.map_view.system == "UTM 23K"
+    window.undo()
+    assert not len(item) and window.map_view is None
+    window.new_located_set("lines", False)
+    window._change(lambda item: item.add("210/25 22°57.1'S 43°10.5'W"))
+    assert window.map_view.system == "geographic"
+    window.save_figure(tmp_path / "map.pdf")
+    assert (tmp_path / "map.pdf").exists() and not window.errors

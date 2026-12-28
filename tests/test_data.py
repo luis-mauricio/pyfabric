@@ -14,8 +14,11 @@ sys.path.insert(0, str(DATA))
 from generate_data import (  # noqa: E402
     ANSWERS,
     STEREONET,
+    MAP,
     fold_picture,
     generate,
+    map_picture,
+    map_points,
     stereonet_picture,
     to_vector,
 )
@@ -194,3 +197,18 @@ def test_stereonet_picture():
 def test_fold_picture():
     picture = np.rint(plt.imread(DATA / "fold.png")[..., 0] * 255)
     assert np.array_equal(picture, fold_picture())
+
+
+def test_map_pictures():
+    """The numbered points are planes of stations.csv, also on the mirrored back side."""
+    stations = generate()["stations"][1]
+    for name, back in (("map", False), ("map_back", True)):
+        picture = np.rint(plt.imread(DATA / f"{name}.png")[..., 0] * 255)
+        assert np.array_equal(picture, map_picture(stations, back))
+        for x, y in map_points(stations):
+            x = MAP["size"][0] - 1 - x if back else x
+            assert picture[round(y), round(x)] == 0
+    planes = pd.read_csv(DATA / "map_planes.csv")
+    table = pd.read_csv(DATA / "stations.csv").iloc[list(MAP["rows"])]
+    assert (table.type == "plane").all()
+    assert np.array_equal(planes, table[["azimuth", "inclination"]])
