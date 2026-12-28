@@ -3,6 +3,7 @@
 from PySide6 import QtCore, QtWidgets
 
 from ..notation import parse_line, parse_number
+from . import fold_plots, strain_plots
 from .fault_plots import ON_NET, FaultOptions
 from .fold_plots import (
     DIAGRAMS, FoldOptions, choose_layer, diagram_with_data, find_layers,
@@ -50,6 +51,12 @@ class Options(QtWidgets.QWidget):
         box.currentIndexChanged.connect(lambda _: self._set(field, box.currentData()))
         self.form.addRow(tr(text), box)
         self.controls[field] = box
+
+    def offer(self, field, values):
+        """Enable only some of the choices of a list."""
+        box = self.controls[field]
+        for i in range(box.count()):
+            box.model().item(i).setEnabled(box.itemData(i) in values)
 
     def number(self, field, text, low, high, decimals=1, step=1):
         box = DecimalBox(
@@ -343,8 +350,9 @@ class FoldPanel(Options):
             for item in usable_folds(self._sets, self.options.diagram):
                 item.diagram = self.options.diagram
 
-    def show_sets(self, sets):
+    def show_sets(self, sets, selected=None):
         """List the layers and the boundaries, and choose a layer if there is none."""
+        self.offer("diagram", fold_plots.diagrams_for(sets, selected))
         options, recent, self._sets = self.options, self.recent, sets
         self.recent, self._layers = None, find_layers(sets)
         known = [item for item in sets if item.kind == "boundary" and item.visible]
@@ -421,6 +429,9 @@ class StrainPanel(Options):
 
     picture_wanted = QtCore.Signal()
     ellipse_typed = QtCore.Signal(object)  #: an ellipse, or None to start again
+    shear_wanted = QtCore.Signal()
+    cone_typed = QtCore.Signal(str, object)  #: "long" or "short" and an angle, or None
+    ellipsoid_wanted = QtCore.Signal()
 
     def __init__(self):
         super().__init__(StrainOptions())
@@ -429,16 +440,31 @@ class StrainPanel(Options):
         button.setToolTip(tr("Get the objects from a photo or a drawing"))
         button.clicked.connect(lambda _=False: self.picture_wanted.emit())
         self.form.addRow(button)
-        self.title("One data set at a time")
+        button = QtWidgets.QPushButton(tr("Shear box..."))
+        button.setToolTip(tr("Deform objects drawn with the mouse, or a picture"))
+        button.clicked.connect(lambda _=False: self.shear_wanted.emit())
+        self.form.addRow(button)
         self.choice("diagram", "Diagram", [
             ("Rf/φ (ellipses)", "rf_phi"), ("Fry (centres)", "fry"),
-            ("Projection (outlines)", "projection"), ("Wellman (line pairs)", "wellman")])
+            ("Projection (outlines)", "projection"), ("Wellman (line pairs)", "wellman"),
+            ("Flinn (ellipsoids)", "flinn"), ("Hsü (ellipsoids)", "hsu"),
+            ("Talbot (veins)", "talbot")])
+        first = self.form.rowCount()
+        self._groups = []  # rows of each group and the diagrams that use them
+
+        def group(*diagrams):
+            nonlocal first
+            self._groups.append((range(first, self.form.rowCount()), diagrams))
+            first = self.form.rowCount()
+
         self.title("Rf/φ")
         self.choice("level", "Symmetry test", [("5% level", 5), ("10% level", 10)])
+        group("rf_phi")
         self.title("Fry")
         self.check("normalised", "Normalised by the radii")
         self.number("limit", "Half width (0: automatic)", 0, 1e6, 2, 1)
         self.number("point_size", "Size of the points", 0.5, 20, 1, 0.5)
+        group("fry")
         self.title("Ellipse adjusted by hand")
         self.check("ellipse", "Show the ellipse")
         self.values = {}
@@ -454,6 +480,31 @@ class StrainPanel(Options):
         self.again = QtWidgets.QPushButton(tr("Start again with a circle"))
         self.again.clicked.connect(lambda _=False: self.ellipse_typed.emit(None))
         self.form.addRow(self.again)
+        group(*WITH_ELLIPSE)
+        self.title("Flinn")
+        self.check("logarithmic", "Logarithmic axes")
+        group("flinn")
+        self.title("Talbot")
+        self.choice("inside", "Veins inside the cone", [
+            ("Extension (orange)", "extension"), ("Shortening (blue)", "shortening")])
+        self.cone = {}
+        for name, text in (("long", "Long end of the cone (°)"),
+                           ("short", "Short end of the cone (°)")):
+            box = self.cone[name] = DecimalBox(minimum=0, maximum=89, decimals=1, singleStep=1)
+            box.setSpecialValueText("–")  # not placed yet
+            box.setToolTip(tr("Angle from the axis of the cone, in the middle of the group"))
+            box.setKeyboardTracking(False)
+            box.valueChanged.connect(lambda value, name=name: self._type_cone(name, value))
+            self.form.addRow(tr(text), box)
+        self.cone_again = QtWidgets.QPushButton(tr("Start again without the cone"))
+        self.cone_again.clicked.connect(lambda _=False: self.cone_typed.emit("", None))
+        self.form.addRow(self.cone_again)
+        self.ellipsoid = QtWidgets.QPushButton(tr("Add the ellipsoid to the data"))
+        self.ellipsoid.setToolTip(tr("For the Flinn and Hsü diagrams"))
+        self.ellipsoid.clicked.connect(lambda _=False: self.ellipsoid_wanted.emit())
+        self.form.addRow(self.ellipsoid)
+        group("talbot")
+        self.setMinimumWidth(self.minimumSizeHint().width())  # also of the hidden rows
         self._ellipse, self._following = None, False
         self.controls["diagram"].currentIndexChanged.connect(lambda _: self._remember())
         self.changed.connect(self._enable)
@@ -474,6 +525,7 @@ class StrainPanel(Options):
     def show_sets(self, sets):
         self.set, self.recent = choose_set(
             sets, self.options.diagram, self.set, self.recent), None
+        self.offer("diagram", strain_plots.diagrams_for(self.set))
         self._enable()
 
     def show_ellipse(self, ellipse):
@@ -487,6 +539,20 @@ class StrainPanel(Options):
                 box.blockSignals(False)
         self.again.setEnabled(ellipse is not None and ellipse.adjusted)
 
+    def show_cone(self, cone):
+        """Write the ends of the cone of the Talbot method, or disable them if it is None."""
+        for box, angle in zip(self.cone.values(), (None, None) if cone is None else cone.ends()):
+            box.setEnabled(cone is not None)
+            box.blockSignals(True)
+            box.setValue(angle or 0)
+            box.blockSignals(False)
+        self.cone_again.setEnabled(cone is not None and cone.angles != [None, None])
+        self.ellipsoid.setEnabled(cone is not None and cone.result is not None)
+
+    def _type_cone(self, name, value):
+        if value >= 1:
+            self.cone_typed.emit(name, value)
+
     def _type_ellipse(self, name):
         """Change only the typed value: the others may have more decimal places."""
         old = self._ellipse
@@ -496,6 +562,9 @@ class StrainPanel(Options):
 
     def _enable(self):
         diagram, controls = self.options.diagram, self.controls
+        for rows, diagrams in self._groups:
+            for row in rows:
+                self.form.setRowVisible(row, diagram in diagrams)
         controls["level"].setEnabled(diagram == "rf_phi")
         radii = diagram == "fry" and has_radii(self.set)
         controls["normalised"].setEnabled(radii or (diagram == "fry" and self.options.normalised))

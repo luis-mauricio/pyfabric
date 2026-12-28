@@ -2,21 +2,35 @@
 
 # pyfabric
 
-Código Python aberto para análise de dados de geologia estrutural, a partir dos métodos do Fabric8.
+Código Python aberto para análise de dados de geologia estrutural, a partir dos métodos do Fabric8. Pode ser usado com o mouse, em uma janela, ou escrevendo código Python.
 
-> **Em desenvolvimento.** Já disponível: leitura e gravação de dados, ângulos, interseções, rotações, estereogramas, estatística, rosetas, contornos de densidade, diagramas de forma da trama, teste de significância, agrupamentos, análise de falhas, análise de dobras, mapas estruturais, medidas a partir de imagens e strain (métodos Rf/φ, Fry, de projeção, de Wellman e de Talbot, diagramas de Flinn, Hsü e Mohr, caixa de cisalhamento). Veja o [plano](PRD.md).
+> **Em desenvolvimento.** Os métodos do Fabric8 previstos no plano já estão disponíveis no código. A janela tem a maior parte deles: ainda faltam nela o mapa estrutural e algumas medidas em imagens. A comparação com o programa original no Windows será feita no final do projeto. Veja o [plano](PRD.md).
 
-## Como usar
+## O que faz
 
-Requer Python 3.12 ou mais novo. Baixe o projeto, abra um terminal na pasta e execute:
+| Assunto | Métodos | Janela | Código |
+|---|---|---|---|
+| Orientações | Ângulos, interseções, plano por duas linhas, pitch, rotações | Sim | Sim |
+| Estereograma | Planos, polos, linhas, contornos de densidade, estatística, agrupamentos. Círculos menores em torno de qualquer eixo, só no código | Sim | Sim |
+| Roseta | Direções, com estatística circular | Sim | Sim |
+| Forma da trama | Woodcock, Vollmer, R%-G% e significância | Sim | Sim |
+| Falhas | Estrias, Hoeppener, diedros retos, razão de tensões, diagrama de Mohr | Sim | Sim |
+| Dobras | Diagrama de Fourier, isógonas de mergulho, espessura da camada | Sim | Sim |
+| Strain (deformação) | Rf/φ, Fry, projeção, Wellman, Flinn, Hsü, Talbot, diagrama de Mohr, caixa de cisalhamento | Sim | Sim |
+| Imagens | Dobras e objetos de strain clicados em uma imagem | Sim | Sim |
+| Imagens | Lineamentos, estações de um mapa e pontos de um estereograma clicados em uma imagem | Ainda não | Sim |
+| Mapa estrutural | Símbolos de planos e linhas nas suas estações | Ainda não | Sim |
+
+## Instalar
+
+É preciso ter o [Python](https://www.python.org/downloads/) 3.12 ou mais novo. Nesta página, escolha *Code > Download ZIP* e extraia o arquivo. Depois abra um terminal na pasta do projeto, a que contém o `requirements.txt`, e execute os comandos do seu sistema.
 
 **Mac e Linux**
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-python -m pytest
+pip install -r requirements.txt -r requirements-gui.txt
 ```
 
 **Windows (PowerShell)**
@@ -24,62 +38,88 @@ python -m pytest
 ```powershell
 py -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python -m pytest
+pip install -r requirements.txt -r requirements-gui.txt
 ```
 
-Se os testes passarem, está tudo pronto.
+Se o PowerShell não aceitar o segundo comando, execute `Set-ExecutionPolicy -Scope Process RemoteSigned` e tente de novo.
 
-## Exemplo
+**conda**, em qualquer sistema, no lugar dos comandos acima:
 
-Execute na pasta do projeto:
+```bash
+conda env create -f environment.yml
+conda activate pyfabric
+```
+
+São três arquivos porque a janela é opcional:
+
+| Arquivo | O que instala |
+|---|---|
+| `requirements.txt` | O necessário para o código, os notebooks e os testes |
+| `requirements-gui.txt` | O PySide6, uma biblioteca grande que só a janela usa. Deixe de fora se for apenas escrever código |
+| `environment.yml` | Tudo, para quem usa conda. Ele lê os dois arquivos acima |
+
+## Rodar
+
+A instalação é feita uma vez só. Depois, sempre que abrir um terminal novo, vá até a pasta do projeto e ative o ambiente:
+
+| Sistema | Comando |
+|---|---|
+| Mac e Linux | `source .venv/bin/activate` |
+| Windows | `.venv\Scripts\Activate.ps1` |
+| conda | `conda activate pyfabric` |
+
+Em seguida, escolha como trabalhar:
+
+| Para usar | Execute |
+|---|---|
+| A janela | `python -m pyfabric.gui` |
+| Os notebooks | `jupyter lab examples` |
+| O seu próprio código | `python meu_script.py`, com o arquivo salvo na pasta do projeto |
+
+Para conferir a instalação, execute `python -m pytest`. Leva um ou dois minutos, e todos os testes devem passar.
+
+## Janela
+
+Os textos da janela são em inglês.
+
+1. Abra a janela com `python -m pyfabric.gui`.
+2. Escolha *File > Open* e um dos arquivos de `data/`, como `foliation.csv`. São aceitos arquivos CSV e Excel, com ponto ou vírgula decimal.
+3. Os dados aparecem em uma tabela, onde podem ser corrigidos, e nos diagramas. Para tirar um conjunto de dados de um diagrama, desmarque-o na lista.
+4. Escolha o diagrama nas abas e as opções dele no painel da direita.
+5. Salve a figura em PNG, SVG ou PDF, e os dados em CSV ou Excel, no menu *File*.
+
+| Aba | Arquivos para experimentar | Com o mouse |
+|---|---|---|
+| *Stereonet*, *Rose diagram*, *Fabric shape* | `foliation.csv`, `lineation.csv`, `fractures.csv`, `joints.csv` | Clique no estereograma para ver uma orientação e o seu círculo máximo |
+| *Faults* | `faults.csv` | Clique na rede para posicionar σ1 e σ3, ou em uma falha do diagrama de Hoeppener para retirá-la dos cálculos |
+| *Folds* | `quarter_folds.csv`; `fold_upper.csv` com `fold_lower.csv` | Clique nos pontos de uma dobra em uma imagem, como `fold.png` |
+| *Strain* | `ellipses.csv`, `outlines.csv`, `centres.csv`, `markers.csv`, `ellipsoids.csv`, `veins.csv` | Clique nos objetos de uma imagem, como `objects.png` e `fossils.png`; arraste os quadrados vermelhos para ajustar a elipse ou o cone |
+
+O menu *Calculate* tem os cálculos entre planos e linhas, as rotações, a tensão em um plano, a deformação ao longo de uma linha e a caixa de cisalhamento (*Shear box*), que deforma desenhos e imagens.
+
+## Código
+
+Salve isto como `meu_script.py` na pasta do projeto e execute:
 
 ```python
-from pyfabric import Plane, intersection, read_planes
+from pyfabric import Plane, Stereonet, intersection, mean_orientation, read_planes
 
 print(intersection(Plane(120, 30), Plane(270, 60)))  # 187.4/12.5
 
 foliation = read_planes("data/foliation.csv")
-```
-
-Um estereograma:
-
-```python
-from pyfabric import Stereonet
-
-net = Stereonet()
-net.poles(foliation, label="Foliação")
-net.save("stereonet.png")
-```
-
-Contornos de densidade e uma roseta:
-
-```python
-from pyfabric import RoseDiagram, mean_orientation, read_directions
+print(mean_orientation(foliation))
 
 net = Stereonet()
 net.contours(foliation)
-print(mean_orientation(foliation))
-
-RoseDiagram(read_directions("data/fractures.csv")).save("rose.png")
+net.poles(foliation, label="Foliação")
+net.legend()
+net.save("stereonet.png")
 ```
 
-Agrupamentos e forma da trama:
+Falhas, com as direções de σ1 e σ3 e o fator de forma R:
 
 ```python
-from pyfabric import WoodcockDiagram, significance
-
-joints = read_planes("data/joints.csv")
-net = Stereonet()
-print(net.clusters(joints))
-print(significance(joints))
-WoodcockDiagram({"Foliação": foliation, "Juntas": joints}).save("woodcock.png")
-```
-
-Falhas: direções de σ1 e σ3 e fator de forma R:
-
-```python
-from pyfabric import read_faults, stress_ratio
+from pyfabric import Stereonet, read_faults, stress_ratio
 
 faults = read_faults("data/faults.csv")
 net = Stereonet()
@@ -89,112 +129,45 @@ print(stress_ratio(faults, axes.sigma1, axes.sigma3))
 net.save("dihedra.png")
 ```
 
-Dobras: forma, espessura da camada e isógonas de mergulho:
+Os notebooks explicam cada assunto passo a passo:
 
-```python
-from pyfabric import FourierDiagram, ThicknessDiagram, dip_isogons, read_folds, read_profile
+| | Notebook |
+|---|---|
+| 1 | [Planos e linhas](examples/01_planes_and_lines.pt-BR.ipynb) |
+| 2 | [Estereogramas](examples/02_stereonets.pt-BR.ipynb) |
+| 3 | [Estatística, rosetas e contornos](examples/03_statistics.pt-BR.ipynb) |
+| 4 | [Forma da trama, significância e agrupamentos](examples/04_clusters_and_fabric_shape.pt-BR.ipynb) |
+| 5 | [Falhas e tensões](examples/05_faults.pt-BR.ipynb) |
+| 6 | [Forma das dobras](examples/06_folds.pt-BR.ipynb) |
+| 7 | [Strain a partir de objetos](examples/07_strain_from_objects.pt-BR.ipynb) |
+| 8 | [Diagramas de Wellman, Flinn e Hsü e caixa de cisalhamento](examples/08_wellman_flinn_hsu_shear.pt-BR.ipynb) |
+| 9 | [Método de Talbot e diagrama de Mohr de strain](examples/09_talbot_and_strain_mohr.pt-BR.ipynb) |
+| 10 | [Mapa estrutural](examples/10_structural_map.pt-BR.ipynb) |
+| 11 | [Medidas a partir de imagens](examples/11_pictures.pt-BR.ipynb) |
 
-FourierDiagram(read_folds("data/quarter_folds.csv")).save("fourier.png")
-isogons = dip_isogons(read_profile("data/fold_upper.csv"), read_profile("data/fold_lower.csv"))
-print(isogons)
-diagram = ThicknessDiagram()
-diagram.add(*isogons.limb("right"))
-diagram.save("thickness.png")
-```
+## Seus dados
 
-Strain (deformação), a partir da forma, dos contornos ou dos centros de objetos:
-
-```python
-from pyfabric import (
-    FryDiagram, projection_strain, read_centres, read_ellipses, read_outlines, rf_phi,
-)
-
-print(rf_phi(*read_ellipses("data/ellipses.csv")))
-print(projection_strain(read_outlines("data/outlines.csv")))
-diagram = FryDiagram(*read_centres("data/centres.csv", radii=True))
-diagram.ellipse(ratio=2, angle=30, long_axis=4)
-diagram.save("fry.png")
-```
-
-Forma de elipsoides de deformação:
-
-```python
-from pyfabric import HsuDiagram, ellipsoid_shape, read_ellipsoids
-
-print(ellipsoid_shape(read_ellipsoids("data/ellipsoids.csv")))
-diagram = HsuDiagram()
-diagram.add(read_ellipsoids("data/ellipsoids.csv"))
-diagram.save("hsu.png")
-```
-
-Deformação em três dimensões, a partir de veios esticados e encurtados:
-
-```python
-from pyfabric import read_veins, talbot
-
-veins, extended = read_veins("data/veins.csv")
-strain = talbot(veins, extended, inside="extension", long_end=50, short_end=30)
-print(strain)
-net = Stereonet()
-net.veins(veins, extended)
-net.strain_cone(strain)
-net.save("talbot.png")
-```
-
-Mapa estrutural, com as medidas nos lugares onde foram feitas:
-
-```python
-from pyfabric import StructuralMap, read_stations
-
-planes, lines = read_stations("data/stations.csv", "both")
-area = StructuralMap()
-area.planes(planes, label="Foliação")
-area.lines(lines, label="Lineação")
-area.legend()
-area.save("map.png")
-```
-
-Medidas a partir da imagem de um estereograma. Os pontos são em pixels; para clicar neles, execute `python examples/click_on_a_picture.py`:
-
-```python
-from pyfabric import stereonet_points
-
-points = [(350, 117), (313, 369), (182, 235)]
-print(stereonet_points(points, west=(40, 260), east=(460, 260)))
-```
-
-Para guias passo a passo, execute `jupyter lab` e abra os notebooks de `examples/` que terminam em `pt-BR`.
-
-## Janela
-
-Para trabalhar com o mouse em vez de escrever código, instale mais uma biblioteca e abra a janela:
-
-```bash
-pip install -r requirements-gui.txt
-python -m pyfabric.gui
-```
-
-Use *File > Open* para ler um arquivo CSV ou Excel, como os de `data/`. É possível corrigir os valores na tabela e clicar no estereograma para ver uma orientação e o seu círculo máximo. A janela, com os textos em inglês, tem estereogramas, estatística, contornos de densidade, agrupamentos, rosetas e os diagramas de forma da trama (Woodcock, Vollmer, R%-G% e significância). O menu *Calculate* tem ângulos, interseções, plano por duas linhas, pitch, rotações, estrias teóricas e a tensão em um plano.
-
-Arquivos com falhas abrem na aba *Faults*: estrias, diagrama de Hoeppener, diedros retos, razão de tensões e diagrama de Mohr. σ1 e σ3 vêm dos diedros, de valores digitados ou de cliques na rede. No diagrama de Hoeppener, um clique em uma falha a retira dos cálculos, sem apagá-la.
-
-A aba *Folds* tem o diagrama de Fourier, as isógonas de mergulho e a espessura relativa. Os pontos vêm de arquivos, de valores digitados ou de cliques em uma imagem, como `data/fold.png`.
-
-A aba *Strain* tem os métodos Rf/φ, Fry, projeção e Wellman. Os objetos vêm de arquivos, de valores digitados ou de cliques em uma imagem, como `data/objects.png` e `data/fossils.png`. Nos diagramas de Fry e Wellman, arraste os quadrados vermelhos até a elipse se ajustar ou digite os valores dela.
-
-Sobre uma imagem, o ponteiro é uma cruz, e uma lupa mostra o lugar ampliado 4 vezes. Ela pode ser desligada.
-
-Por enquanto, os outros métodos estão disponíveis no código e nos notebooks.
+Os planos são escritos como direção de mergulho e mergulho (`120/30`), e as linhas, como sentido e caimento. A notação de quadrante, como `N30E/30SE`, também é aceita. As colunas de cada tipo de arquivo estão descritas em [`data/README.pt-BR.md`](data/README.pt-BR.md).
 
 ## Pastas
 
 | Pasta | Conteúdo |
 |---|---|
-| `pyfabric/` | Código |
-| `tests/` | Testes |
+| `pyfabric/` | Código; a janela fica em `pyfabric/gui/` |
 | `examples/` | Notebooks, em inglês e português, e um script para clicar em uma imagem |
 | `data/` | Dados sintéticos de exemplo |
-| `docs/` | [Erros encontrados no Fabric8](docs/fabric8_errors.pt-BR.md) e suas soluções; [procedimentos alterados](docs/changed_procedures.pt-BR.md); [testes para o Windows](docs/windows_checks.pt-BR.md); [o que foi lido e migrado](docs/coverage.pt-BR.md); [conferência com fontes independentes](docs/validation.pt-BR.md) |
+| `tests/` | Testes |
+| `docs/` | Registros do projeto |
+
+## Diferenças em relação ao Fabric8
+
+Os resultados devem ser iguais aos do Fabric8, exceto por arredondamentos e por erros encontrados nele. Os registros estão em `docs/`:
+
+- [Erros encontrados no Fabric8](docs/fabric8_errors.pt-BR.md) e suas soluções
+- [Procedimentos alterados](docs/changed_procedures.pt-BR.md)
+- [O que foi lido e migrado](docs/coverage.pt-BR.md)
+- [Conferência com fontes independentes](docs/validation.pt-BR.md)
+- [Testes para o Windows](docs/windows_checks.pt-BR.md)
 
 ## Crédito
 

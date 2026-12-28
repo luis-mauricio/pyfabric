@@ -465,7 +465,7 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - [x] **10C.2** Dobras. Aba *Folds*: Fourier, isógonas e espessura, com pontos digitados, de arquivo ou clicados em uma foto
 - [x] **10D.0** Ler as telas de strain, mapa e imagens do Fabric8 e apresentar a proposta
 - [x] **10D.1** Strain em 2D. Aba *Strain*: Rf/φ, Fry normal e normalizado, projeção e Wellman, com dados de arquivo, digitados ou clicados em uma foto; elipse arrastável.
-- [ ] **10D.2** Strain em 3D e simulação: Flinn, Hsü, Mohr de strain, Talbot com o cone marcado no estereograma e caixa de cisalhamento
+- [x] **10D.2** Strain em 3D e simulação: Flinn, Hsü, Mohr de strain, Talbot com o cone marcado no estereograma e caixa de cisalhamento.
 - [ ] **10D.3** Aba *Map*: planos, linhas ou números das estações, imagem de fundo, estereogramas e rosetas no mapa, estações clicadas em um mapa
 - [ ] **10D.4** Outras imagens: roseta de lineamentos clicados em imagem de satélite e leitura de um estereograma publicado
 

@@ -10,12 +10,14 @@ from matplotlib.backend_bases import MouseEvent
 from matplotlib.figure import Figure
 
 from pyfabric import (
-    FryDiagram, Line, Plane, VollmerDiagram, WellmanDiagram, WoodcockDiagram, angle_between,
-    circular_statistics, dip_isogons, fabric_indices, find_clusters, fold_shape, intersection,
-    line_from_pitch, mean_orientation, outline_centres, pitch, plane_from_lines, project,
-    projection_strain, read_ellipses, read_faults, read_folds, read_lines, read_markers,
-    read_outlines, read_planes, read_thicknesses, rf_phi, right_dihedra, rotate, significance,
-    stress_on_plane, stress_ratio, symmetry_plane, theoretical_striations,
+    FryDiagram, Line, Plane, StrainMohrDiagram, VollmerDiagram, WellmanDiagram,
+    WoodcockDiagram, angle_between, circular_statistics, dip_isogons, fabric_indices,
+    find_clusters, fold_shape, intersection, line_from_pitch, mean_orientation,
+    outline_centres, pitch, plane_from_lines, project, projection_strain, read_ellipses,
+    read_ellipsoids, read_faults, read_folds, read_lines, read_markers, read_outlines,
+    read_planes, read_thicknesses, read_veins, rf_phi, right_dihedra, rotate, significance,
+    strain_along_line, stress_on_plane, stress_ratio, symmetry_plane, talbot,
+    theoretical_striations,
 )
 from pyfabric.gui.calculate import OPERATIONS, calculate, group_sets, rotated_set
 from pyfabric.gui.data import DataSet, read_data
@@ -30,6 +32,8 @@ from pyfabric.gui.plots import (
     FABRIC_DIAGRAMS, FabricOptions, RoseOptions, StereonetOptions, draw_fabric, draw_rose,
     draw_stereonet,
 )
+from pyfabric.gui.ellipsoid_plots import draw_veins
+from pyfabric.gui.shear_box import ShearBox, Step, shape, strain_ellipse
 from pyfabric.gui.strain_plots import Ellipse, StrainOptions, draw_strain, has_radii
 
 DATA = os.path.join(os.path.dirname(__file__), "..", "data")
@@ -890,6 +894,8 @@ def test_decimal_point_in_any_system(app):
         boxes = window.findChildren(QtWidgets.QDoubleSpinBox)
         assert len(boxes) >= 4
         for box in boxes:
+            if box.text() == box.specialValueText() != "":  # no value yet
+                box.setValue(1)
             assert "," not in box.text() and ("." in box.text()) == (box.decimals() > 0)
         box = window.striation.ratio
         for text in ("0.35", "0,45"):
@@ -1298,7 +1304,8 @@ def test_several_layers(window):
 
 STRAIN_FILES = [
     ("ellipses.csv", "ellipses", 80), ("centres.csv", "centres", 121),
-    ("outlines.csv", "outlines", 60), ("markers.csv", "line pairs", 12)]
+    ("outlines.csv", "outlines", 60), ("markers.csv", "line pairs", 12),
+    ("ellipsoids.csv", "ellipsoids", 15), ("veins.csv", "veins", 120)]
 
 
 def strain_set(kind):
@@ -1335,11 +1342,12 @@ def test_centres_without_radii(app, tmp_path):
 @pytest.mark.parametrize("kind, good, bad", [
     ("ellipses", "2,5 30", "0.5 30"), ("centres", "10 20 5", "10 20"),
     ("centres", "10 20", "10 20 5"), ("outlines", "1 10 20", "10 20"),
-    ("line pairs", "30 -45", "30")])
+    ("line pairs", "30 -45", "30"), ("ellipsoids", "140 120 80", "80 120 140"),
+    ("veins", "120/30 extension", "120/30"), ("veins", "S30W/25 s", "120/30 other")])
 def test_typed_values_of_strain(kind, good, bad):
     item = DataSet("a", kind)
     item.add(good)
-    with pytest.raises(ValueError, match="ratio must|write it as"):
+    with pytest.raises(ValueError, match="ratio must|write it as|in order|strain must"):
         item.add(bad)
     assert len(item) == 1
     item.undo()
@@ -1378,7 +1386,7 @@ def test_strain_without_a_result():
     points = DataSet("a", "centres", [[0, 0], [5, 1], [2, 9]])
     text = draw_strain(figure, [points], points, StrainOptions("fry", normalised=True))[2]
     assert "needs the radius" in text and not figure.axes
-    for diagram in ("rf_phi", "fry", "projection", "wellman"):
+    for diagram in ("rf_phi", "fry", "projection", "wellman", "flinn", "hsu", "talbot"):
         assert "needs" in draw_strain(figure, [], None, StrainOptions(diagram))[2]
     points.visible = False
     assert "Check the data" in draw_strain(figure, [points], None, StrainOptions("fry"))[2]
@@ -1743,3 +1751,348 @@ def test_magnifier_shows_the_picture(window, strain_tool):
                 ratio = shown.devicePixelRatio()
                 middle = int(tool.magnifier.SIZE / 2 * ratio)
                 assert abs(shown.pixelColor(middle, middle).red() - around[2, 2]) <= 2
+
+
+# Strain in three dimensions
+
+
+def test_elongations_of_a_file_become_axes(app, tmp_path):
+    path = tmp_path / "a.csv"
+    path.write_text("e1,e2,e3\n40,20,-20\n10,0,-5\n")
+    dialog = OpenDialog(path)
+    dialog.accept()
+    assert dialog.result_set.kind == "ellipsoids"
+    np.testing.assert_allclose(dialog.result_set.values, [[140, 120, 80], [110, 100, 95]])
+
+
+def test_flinn_and_hsu_show_all_the_checked_sets(window):
+    window.add_set(strain_set("ellipsoids"))
+    window.add_set(DataSet("other", "ellipsoids", [[140, 120, 80], [100, 100, 100]]))
+    panel, axes = window.strain_panel, read_ellipsoids(file("ellipsoids.csv"))
+    assert panel.options.diagram == "flinn"
+
+    def drawn(name):
+        lines = window.strain.figure.axes[0].lines
+        return next(line for line in lines if line.get_label() == name)
+
+    points = drawn("ellipsoids"), drawn("other")
+    np.testing.assert_allclose(points[0].get_ydata(), axes[:, 0] / axes[:, 1])
+    np.testing.assert_allclose(points[1].get_xdata(), [1.5, 1])
+    assert "1.17\t1.50" in window.results.toPlainText()
+    panel.controls["logarithmic"].setChecked(True)
+    np.testing.assert_allclose(
+        drawn("ellipsoids").get_ydata(), np.log(axes[:, 0] / axes[:, 1]))
+    choose(panel.controls["diagram"], "hsu")
+    assert not window.strain.figure.axes[0].axison
+    assert not panel.controls["logarithmic"].isVisibleTo(panel)
+    window.list.item(1).setCheckState(QtCore.Qt.CheckState.Unchecked)
+    assert "other" not in window.results.toPlainText()
+
+
+def offered(panel):
+    box = panel.controls["diagram"]
+    return [box.itemData(i) for i in range(box.count()) if box.model().item(i).isEnabled()]
+
+
+def test_only_the_diagrams_of_the_data_are_offered(window):
+    panel = window.strain_panel
+    assert offered(panel) == []
+    for kind, diagrams in (("ellipses", ["rf_phi"]), ("outlines", ["fry", "projection"]),
+                           ("centres", ["fry"]), ("ellipsoids", ["flinn", "hsu"]),
+                           ("veins", ["talbot"])):
+        window.add_set(strain_set(kind))
+        assert offered(panel) == diagrams
+    window.list.setCurrentRow(1)
+    assert offered(panel) == ["fry", "projection"]
+    folds = window.folds_panel
+    for name, diagrams in (("quarter_folds", ["fourier"]),
+                           ("fold_upper", ["isogons", "thickness"])):
+        kind = "folds" if name == "quarter_folds" else "boundary"
+        window.add_set(read_data(file(f"{name}.csv"), kind))
+        assert offered(folds) == diagrams
+
+
+def test_the_table_follows_the_check_marks(window):
+    """Checking a data set again also selects it: the table and the diagram agree."""
+    window.add_set(strain_set("ellipsoids"))
+    window.add_set(strain_set("veins"))
+    state, entry = QtCore.Qt.CheckState, window.list.item(0)
+    entry.setCheckState(state.Unchecked)
+    assert (window.selected.kind, window.strain_panel.options.diagram) == ("veins", "talbot")
+    entry.setCheckState(state.Checked)
+    assert (window.selected.kind, window.strain_panel.options.diagram) == ("ellipsoids", "flinn")
+    assert window.table.rowCount() == 15
+    entry.setCheckState(state.Unchecked)  # the diagram and the table go to the other one
+    assert (window.selected.kind, window.strain_panel.options.diagram) == ("veins", "talbot")
+    window.list.item(1).setCheckState(state.Unchecked)
+    assert window.strain_panel.set is None and window.selected.kind == "veins"
+
+
+def test_no_horizontal_scroll_bar_in_the_panels(window):
+    window.show()
+    window.add_set(strain_set("veins"))
+    window.split.setSizes([300, 900, 1])
+    for i in range(window.tabs.count()):
+        window.tabs.setCurrentIndex(i)
+        QtWidgets.QApplication.processEvents()
+        assert window.panels.currentWidget().horizontalScrollBar().maximum() == 0
+
+
+def cone_click(window, line, name="button_press_event"):
+    net = window.handles.net
+    x, y = project(line, net.projection, net.hemisphere)
+    strain_mouse(window, name, float(x), float(y), 1)
+    if name == "button_press_event":
+        strain_mouse(window, "button_release_event", float(x), float(y), 1)
+
+
+def cone_end(window, i, angle, aside=0):
+    """Line at this angle from the axis of the cone, towards one of the other axes."""
+    a, b, handles = np.radians(angle), np.radians(aside), window.handles
+    return Line.from_vector(np.cos(a) * handles.centre + np.sin(a) * (
+        np.cos(b) * handles.towards[i] + np.sin(b) * handles.towards[1 - i]))
+
+
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)])
+def test_place_the_cone_of_talbot(window, order):
+    window.add_set(strain_set("veins"))
+    panel, angles = window.strain_panel, (50, 30)
+    assert panel.options.diagram == "talbot" and not panel.ellipsoid.isEnabled()
+    assert "Click on the edge" in window.results.toPlainText()
+    for i in order:  # the clicks are not exactly on the axes, but the angle is right
+        cone_click(window, cone_end(window, i, angles[i], aside=8))
+    veins, extended = read_veins(file("veins.csv"))
+    expected = talbot(veins, extended, "extension", 50, 30)
+    result = window.handles.result
+    assert (result.xy, result.yz) == pytest.approx((expected.xy, expected.yz), abs=1e-6)
+    assert str(expected) in window.results.toPlainText()
+    assert "or fewer on the wrong side: X/Y" in window.results.toPlainText()
+    assert [box.value() for box in panel.cone.values()] == [50, 30]
+    # Another click does nothing; the squares can be dragged.
+    cone_click(window, cone_end(window, 0, 75, aside=30))
+    assert window.handles.angles == pytest.approx([50, 30])
+    place = window.handles._places()[0][0]
+    strain_mouse(window, "button_press_event", *place, 1)
+    cone_click(window, cone_end(window, 0, 56), "motion_notify_event")
+    strain_mouse(window, "button_release_event", *place, 1)
+    assert window.handles.angles == pytest.approx([56, 30])
+    panel.cone["short"].setValue(27)
+    expected = talbot(veins, extended, "extension", 56, 27)
+    assert window.handles.result.xy == pytest.approx(expected.xy, abs=1e-6)
+    # Kept with the data, for each group inside the cone.
+    choose(panel.controls["inside"], "shortening")
+    assert window.handles.result is None
+    choose(panel.controls["inside"], "extension")
+    assert window.handles.result.xy == pytest.approx(expected.xy, abs=1e-6)
+    panel.ellipsoid.click()
+    item = window.selected
+    assert (item.kind, panel.options.diagram) == ("ellipsoids", "flinn")
+    assert item.values[0, 0] / item.values[0, 1] == pytest.approx(expected.xy, rel=1e-3)
+    window.list.setCurrentRow(0)
+    panel.cone_again.click()
+    assert window.handles.angles == [None, None] and not panel.cone_again.isEnabled()
+
+
+def test_cone_with_the_ends_on_the_same_diameter_or_too_wide(window):
+    window.add_set(strain_set("veins"))
+    for angle in (40, 45):
+        cone_click(window, cone_end(window, 0, angle))
+    assert window.handles.angles == [pytest.approx(45), None]
+    assert "on the same diameter" in window.results.toPlainText()
+    cone_click(window, cone_end(window, 1, 80))
+    window.strain_panel.cone["short"].setValue(70)
+    assert "too wide" in window.results.toPlainText()
+    assert not window.strain_panel.ellipsoid.isEnabled()
+    window.strain_panel.cone["long"].setValue(50)
+    window.strain_panel.cone["short"].setValue(30)
+    assert window.handles.result is not None
+
+
+def test_y_is_the_axis_of_the_long_end():
+    """The cone can be longer towards the axis with the smallest eigenvalue."""
+    item, options = strain_set("veins"), StrainOptions("talbot")
+    item.cones["extension"] = [30, 50]
+    _, handles = draw_veins(Figure(), item, options)
+    y, other = handles.result.axes[1], handles.result.axes[2]
+    assert abs(y.vector @ handles.towards[1]) == pytest.approx(1)
+    assert abs(other.vector @ handles.towards[0]) == pytest.approx(1)
+
+
+def test_few_veins(window):
+    window.add_set(DataSet("few", "veins", [[10, 20, 1], [30, 40, 0]]))
+    assert "at least 3 veins" in window.results.toPlainText()
+    window.add_set(DataSet("one group", "veins", [[10, 20, 0], [30, 40, 0], [90, 0, 0]]))
+    assert "at least 3 veins with extension" in window.results.toPlainText()
+    window.table.setData(window.table.index(0, 2), "extension")
+    assert window.selected.values[0, 2] == 1 and window.selected.text(0, 2) == "extension"
+
+
+def test_strain_along_a_line(window):
+    tool = window.strain_mohr
+    tool.open_beside()
+    for field, text in zip(tool.fields, ("20", "-30", "-23")):
+        field.setText(text)
+    expected = strain_along_line(0.2, -0.3, -23)
+    assert tool.message.text().lower() == str(expected).lower()
+    choose(tool.input, "axes")
+    for field, text in zip(tool.fields, ("12", "5", "0,5")):
+        field.setText(text)
+    expected = StrainMohrDiagram.from_axes(12, 5, ax=Figure().add_subplot()).angle(0.5)
+    assert tool.message.text().lower() == str(expected).lower()
+    tool.fields[1].setText("15")
+    assert "in order" in tool.message.text() and not tool.figure.axes
+
+
+@pytest.mark.parametrize("name, texts", [
+    ("strain_mohr", ("20", "-30", "-23")), ("mohr", ("100", "20", "30"))])
+def test_nothing_is_cut_in_the_mohr_diagrams(window, name, texts):
+    tool = getattr(window, name)
+    tool.open_beside()
+    for field, text in zip(tool.fields, texts):
+        field.setText(text)
+    for size in ((560, 560), (638, 594), (900, 500), (560, 900)):
+        tool.resize(*size)
+        QtWidgets.QApplication.processEvents()
+        tool.calculate()
+        tool.canvas.draw()  # only once, as after typing
+        ax, = tool.figure.axes
+        whole, parts = tool.figure.bbox, [ax.yaxis.label, ax.xaxis.label, ax.get_legend()]
+        for box in (part.get_window_extent() for part in parts):
+            assert box.x0 >= 0 and box.y0 >= 0 and box.x1 <= whole.x1 and box.y1 <= whole.y1
+        circle = ax.lines[0].get_window_extent()
+        assert circle.width == pytest.approx(circle.height, rel=0.01)
+
+
+@pytest.mark.parametrize("inside, angles", [
+    ("extension", (50, 30)), ("extension", (49, 21.6)), ("shortening", (70, 60))])
+def test_range_of_the_cones_that_separate_the_veins_as_well(inside, angles):
+    item = strain_set("veins")
+    item.cones[inside] = list(angles)
+    _, handles = draw_veins(Figure(), item, StrainOptions("talbot", inside=inside))
+    worst, found = len(handles.result.misplaced), [handles.result]
+    for long in range(1, 90):
+        for short in range(1, long + 1):
+            try:
+                found.append(talbot(*item.data, inside, long, short))
+            except ValueError:
+                pass
+    kept = [(one.xy, one.yz) for one in found if len(one.misplaced) <= worst]
+    (low, low2), (high, high2) = np.min(kept, axis=0), np.max(kept, axis=0)
+    assert (f"Cones with {worst} or fewer on the wrong side: X/Y {low:.2f} to {high:.2f}, "
+            f"Y/Z {low2:.2f} to {high2:.2f}") in handles.describe()
+
+
+# Shear box
+
+
+def test_shapes_of_the_shear_box():
+    circle = shape("circle", (10, 10), (50, 90))
+    np.testing.assert_allclose(np.hypot(*(circle - (30, 30)).T), 20)
+    square = shape("square", (50, 50), (20, 10))
+    assert square.min(axis=0).tolist() == [20, 20] and square.max(axis=0).tolist() == [50, 50]
+    assert shape("line", (0, 0), (10, 5)).shape == (41, 2)
+
+
+@pytest.mark.parametrize("step", [
+    Step(45), Step(-30, percent=60), Step(-30, percent=60, shear_first=False)])
+def test_circle_in_the_shear_box_is_the_strain_ellipse(step):
+    box = ShearBox(objects=[shape("circle", (100, 100), (200, 200))])
+    result = box.deformed(step)
+    points = result.objects[0]
+    centred = points[:-1] - points[:-1].mean(axis=0)
+    long = np.hypot(*centred.T)
+    ratio, angle = strain_ellipse(step.matrix)
+    assert long.max() / long.min() == pytest.approx(ratio, rel=4e-3)
+    x, y = centred[np.argmax(long)]
+    assert abs((np.degrees(np.arctan2(y, x)) - angle + 90) % 180 - 90) < 2
+    assert box.objects[0].max() == 200  # the original does not change
+    assert result.height == pytest.approx(300 * step.percent / 100)
+
+
+def test_strain_of_simple_shear():
+    """With γ = 1: R = 2.62 and tan(2φ) = 2/γ."""
+    ratio, angle = strain_ellipse(Step(45).matrix)
+    assert ratio == pytest.approx((3 + np.sqrt(5)) / 2)
+    assert np.tan(np.radians(2 * angle)) == pytest.approx(2)
+
+
+@pytest.mark.parametrize("step", [
+    Step(35), Step(-35), Step(-35, factor=20), Step(30, percent=50),
+    Step(-30, percent=50, shear_first=False)])
+def test_picture_and_objects_move_together(step):
+    """A black square of the picture stays inside the square drawn over it."""
+    pixels = np.full((200, 300), 255, dtype=np.uint8)
+    pixels[60:100, 120:160] = 0  # from 100 to 140 upwards
+    box = ShearBox.of_picture(pixels)
+    box.objects.append(shape("square", (120, 100), (160, 140)))
+    for _ in range(2):  # also in a second step
+        box = box.deformed(step)
+        left, right, bottom, top = box.extent
+        rows, columns = np.nonzero(box.picture < 128)
+        x = left + (columns + 0.5) * (right - left) / box.picture.shape[1]
+        y = top - (rows + 0.5) * (top - bottom) / box.picture.shape[0]
+        points = box.objects[0][:-1]
+        assert x.mean() == pytest.approx(points[:, 0].mean(), abs=0.01 * (right - left))
+        assert y.mean() == pytest.approx(points[:, 1].mean(), abs=1)
+        assert (right - left) == pytest.approx(np.ptp(box.frame[:, 0]), rel=0.01)
+
+
+def test_large_pictures_are_reduced():
+    box = ShearBox.of_picture(np.zeros((3000, 4000, 3), dtype=np.uint8))
+    assert box.picture.shape == (750, 1000, 3)
+    with pytest.raises(ValueError, match="too wide"):
+        for _ in range(3):
+            box = box.deformed(Step(percent=10))
+
+
+def shear_drag(tool, start, end, release=True):
+    tool.canvas.draw()
+    for name, place, button in (("button_press_event", start, 1),
+                                ("motion_notify_event", end, None),
+                                ("button_release_event", end, 1))[:3 if release else 2]:
+        x, y = tool.axes[0].transData.transform(place)
+        tool.canvas.callbacks.process(name, MouseEvent(name, tool.canvas, x, y, button=button))
+
+
+def test_draw_and_deform_in_the_shear_box(window):
+    window.strain_panel.shear_wanted.emit()
+    tool = window.shear
+    assert tool.isVisible() and not tool.next_button.isEnabled()
+    shear_drag(tool, (50, 50), (150, 150))
+    np.testing.assert_allclose(tool.start.objects[0].max(axis=0), [150, 150], atol=1e-6)
+    shear_drag(tool, (50, 50), (50.5, 50.5))  # only a click
+    choose(tool.shape, "line")
+    shear_drag(tool, (350, 250), (900, 900))  # out of the box: until its edge
+    assert len(tool.start.objects) == 2
+    np.testing.assert_allclose(tool.start.objects[1][-1], [400, 300], atol=1e-6)
+    tool.undo_button.click()
+    tool.angle.setValue(45)
+    assert "γ = 1.00" in tool.message.text() and "R = 2.62" in tool.message.text()
+    assert "at 32°" in tool.message.text()
+    # The same scale on both sides.
+    tool.canvas.draw()
+    scales = [ax.transData.transform([(0, 0), (100, 100)]) for ax in tool.axes]
+    np.testing.assert_allclose(*(np.diff(scale, axis=0) for scale in scales), rtol=0.01)
+    # Shear back in a second step: the circle returns.
+    tool.next_button.click()
+    assert tool.angle.value() == 0 and tool.back_button.isEnabled()
+    tool.angle.setValue(-45)
+    assert "it stays a circle" in tool.message.text()
+    np.testing.assert_allclose(tool.result.objects[0].max(axis=0), [150, 150], atol=1e-6)
+    tool.back_button.click()
+    assert tool.angle.value() == 45 and not tool.back_button.isEnabled()
+    tool.factor.setValue(10)
+    assert "not the same at every height" in tool.message.text()
+    tool.open_picture(file("objects.png"))
+    assert tool.start.picture.shape[:2] == (600, 800) and tool.angle.value() == 0
+    tool.percent.setValue(50)
+    assert tool.result.picture.shape[:2] == (300, 1600)
+    tool.open_picture(file("ellipses.csv"))  # not a picture
+    assert "ellipses.csv" in tool.message.text() and tool.start.picture is not None
+    tool.clear_button.click()
+    assert tool.start.picture is None and not tool.start.objects
+
+
+def test_save_the_shear_box(window, tmp_path):
+    window.shear.save_figure(tmp_path / "a.png")
+    assert (tmp_path / "a.png").exists()

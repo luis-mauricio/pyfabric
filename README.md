@@ -2,21 +2,35 @@
 
 # pyfabric
 
-Open Python code for structural geology data analysis, based on the methods of Fabric8.
+Open Python code for structural geology data analysis, based on the methods of Fabric8. Use it with the mouse, in a window, or by writing Python code.
 
-> **Work in progress.** Available now: reading and saving data, angles, intersections, rotations, stereonets, statistics, rose diagrams, density contours, fabric shape diagrams, significance test, clusters, fault analysis, fold analysis, structural maps, measurements from pictures and strain (Rf/φ, Fry, projection, Wellman and Talbot methods, Flinn, Hsü and Mohr diagrams, shear box). See the [plan](PRD.md) (in Portuguese).
+> **Work in progress.** The methods planned from Fabric8 are available in the code. The window has most of them: the structural map and some measurements from pictures are still missing there. The comparison with the original program on Windows will be made at the end of the project. See the [plan](PRD.md) (in Portuguese).
 
-## Getting started
+## What it does
 
-Requires Python 3.12 or newer. Download the project, open a terminal in its folder and run:
+| Subject | Methods | Window | Code |
+|---|---|---|---|
+| Orientations | Angles, intersections, planes through two lines, pitch, rotations | Yes | Yes |
+| Stereonet | Planes, poles, lines, density contours, statistics, clusters. Small circles around any axis only in the code | Yes | Yes |
+| Rose diagram | Directions, with circular statistics | Yes | Yes |
+| Shape of the fabric | Woodcock, Vollmer, R%-G% and significance | Yes | Yes |
+| Faults | Striations, Hoeppener, right dihedra, stress ratio, Mohr diagram | Yes | Yes |
+| Folds | Fourier diagram, dip isogons, layer thickness | Yes | Yes |
+| Strain | Rf/φ, Fry, projection, Wellman, Flinn, Hsü, Talbot, Mohr diagram, shear box | Yes | Yes |
+| Pictures | Folds and strain objects clicked on a picture | Yes | Yes |
+| Pictures | Lineaments, stations of a map and points of a stereonet clicked on a picture | Not yet | Yes |
+| Structural map | Symbols of planes and lines at their stations | Not yet | Yes |
+
+## Install
+
+You need [Python](https://www.python.org/downloads/) 3.12 or newer. On this page, choose *Code > Download ZIP* and extract the file. Then open a terminal in the project folder, the one with `requirements.txt`, and run the commands of your system.
 
 **Mac and Linux**
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-python -m pytest
+pip install -r requirements.txt -r requirements-gui.txt
 ```
 
 **Windows (PowerShell)**
@@ -24,62 +38,86 @@ python -m pytest
 ```powershell
 py -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python -m pytest
+pip install -r requirements.txt -r requirements-gui.txt
 ```
 
-If the tests pass, everything is ready.
+If PowerShell does not accept the second command, run `Set-ExecutionPolicy -Scope Process RemoteSigned` and try again.
 
-## Example
+**conda**, on any system, instead of the commands above:
 
-Run it from the project folder:
+```bash
+conda env create -f environment.yml
+conda activate pyfabric
+```
+
+There are three files because the window is optional:
+
+| File | What it installs |
+|---|---|
+| `requirements.txt` | What the code, the notebooks and the tests need |
+| `requirements-gui.txt` | PySide6, a large library that only the window needs. Leave it out if you will only write code |
+| `environment.yml` | Everything, for those who use conda. It reads the two files above |
+
+## Run
+
+Installing is done only once. After that, every time you open a new terminal, go to the project folder and activate the environment:
+
+| System | Command |
+|---|---|
+| Mac and Linux | `source .venv/bin/activate` |
+| Windows | `.venv\Scripts\Activate.ps1` |
+| conda | `conda activate pyfabric` |
+
+Then choose how to work:
+
+| To use | Run |
+|---|---|
+| The window | `python -m pyfabric.gui` |
+| The notebooks | `jupyter lab examples` |
+| Your own code | `python my_script.py`, with the file saved in the project folder |
+
+To check the installation, run `python -m pytest`. It takes one or two minutes, and all the tests should pass.
+
+## Window
+
+1. Open the window with `python -m pyfabric.gui`.
+2. Choose *File > Open* and one of the files in `data/`, such as `foliation.csv`. CSV and Excel files are accepted, with a decimal point or comma.
+3. The data appear in a table, where you can correct them, and in the diagrams. To leave a data set out of a diagram, uncheck it in the list.
+4. Choose the diagram in the tabs and its options in the panel on the right.
+5. Save the figure as PNG, SVG or PDF, and the data as CSV or Excel, in the *File* menu.
+
+| Tab | Files to try | With the mouse |
+|---|---|---|
+| *Stereonet*, *Rose diagram*, *Fabric shape* | `foliation.csv`, `lineation.csv`, `fractures.csv`, `joints.csv` | Click on the stereonet to see an orientation and its great circle |
+| *Faults* | `faults.csv` | Click on the net to place σ1 and σ3, or on a fault of the Hoeppener diagram to leave it out of the calculations |
+| *Folds* | `quarter_folds.csv`; `fold_upper.csv` with `fold_lower.csv` | Click on the points of a fold on a picture, such as `fold.png` |
+| *Strain* | `ellipses.csv`, `outlines.csv`, `centres.csv`, `markers.csv`, `ellipsoids.csv`, `veins.csv` | Click on objects on a picture, such as `objects.png` and `fossils.png`; drag the red squares to fit the ellipse or the cone |
+
+The *Calculate* menu has the calculations between planes and lines, rotations, stress on a plane, strain along a line and the shear box, which deforms drawings and pictures.
+
+## Code
+
+Save this as `my_script.py` in the project folder and run it:
 
 ```python
-from pyfabric import Plane, intersection, read_planes
+from pyfabric import Plane, Stereonet, intersection, mean_orientation, read_planes
 
 print(intersection(Plane(120, 30), Plane(270, 60)))  # 187.4/12.5
 
 foliation = read_planes("data/foliation.csv")
-```
-
-A stereonet:
-
-```python
-from pyfabric import Stereonet
-
-net = Stereonet()
-net.poles(foliation, label="Foliation")
-net.save("stereonet.png")
-```
-
-Density contours and a rose diagram:
-
-```python
-from pyfabric import RoseDiagram, mean_orientation, read_directions
+print(mean_orientation(foliation))
 
 net = Stereonet()
 net.contours(foliation)
-print(mean_orientation(foliation))
-
-RoseDiagram(read_directions("data/fractures.csv")).save("rose.png")
+net.poles(foliation, label="Foliation")
+net.legend()
+net.save("stereonet.png")
 ```
 
-Clusters and the shape of the fabric:
+Faults, with the directions of σ1 and σ3 and the stress ratio R:
 
 ```python
-from pyfabric import WoodcockDiagram, significance
-
-joints = read_planes("data/joints.csv")
-net = Stereonet()
-print(net.clusters(joints))
-print(significance(joints))
-WoodcockDiagram({"Foliation": foliation, "Joints": joints}).save("woodcock.png")
-```
-
-Faults: directions of σ1 and σ3, and the stress ratio R:
-
-```python
-from pyfabric import read_faults, stress_ratio
+from pyfabric import Stereonet, read_faults, stress_ratio
 
 faults = read_faults("data/faults.csv")
 net = Stereonet()
@@ -89,112 +127,45 @@ print(stress_ratio(faults, axes.sigma1, axes.sigma3))
 net.save("dihedra.png")
 ```
 
-Folds: shape, layer thickness and dip isogons:
+The notebooks explain each subject step by step:
 
-```python
-from pyfabric import FourierDiagram, ThicknessDiagram, dip_isogons, read_folds, read_profile
+| | Notebook |
+|---|---|
+| 1 | [Planes and lines](examples/01_planes_and_lines.en-US.ipynb) |
+| 2 | [Stereonets](examples/02_stereonets.en-US.ipynb) |
+| 3 | [Statistics, rose diagrams and contours](examples/03_statistics.en-US.ipynb) |
+| 4 | [Fabric shape, significance and clusters](examples/04_clusters_and_fabric_shape.en-US.ipynb) |
+| 5 | [Faults and stress](examples/05_faults.en-US.ipynb) |
+| 6 | [Shape of folds](examples/06_folds.en-US.ipynb) |
+| 7 | [Strain from objects](examples/07_strain_from_objects.en-US.ipynb) |
+| 8 | [Wellman, Flinn and Hsü diagrams, and shear box](examples/08_wellman_flinn_hsu_shear.en-US.ipynb) |
+| 9 | [Talbot method and Mohr diagram for strain](examples/09_talbot_and_strain_mohr.en-US.ipynb) |
+| 10 | [Structural map](examples/10_structural_map.en-US.ipynb) |
+| 11 | [Measurements from pictures](examples/11_pictures.en-US.ipynb) |
 
-FourierDiagram(read_folds("data/quarter_folds.csv")).save("fourier.png")
-isogons = dip_isogons(read_profile("data/fold_upper.csv"), read_profile("data/fold_lower.csv"))
-print(isogons)
-diagram = ThicknessDiagram()
-diagram.add(*isogons.limb("right"))
-diagram.save("thickness.png")
-```
+## Your data
 
-Strain, from the shape, the outlines or the centres of objects:
-
-```python
-from pyfabric import (
-    FryDiagram, projection_strain, read_centres, read_ellipses, read_outlines, rf_phi,
-)
-
-print(rf_phi(*read_ellipses("data/ellipses.csv")))
-print(projection_strain(read_outlines("data/outlines.csv")))
-diagram = FryDiagram(*read_centres("data/centres.csv", radii=True))
-diagram.ellipse(ratio=2, angle=30, long_axis=4)
-diagram.save("fry.png")
-```
-
-Shape of strain ellipsoids:
-
-```python
-from pyfabric import HsuDiagram, ellipsoid_shape, read_ellipsoids
-
-print(ellipsoid_shape(read_ellipsoids("data/ellipsoids.csv")))
-diagram = HsuDiagram()
-diagram.add(read_ellipsoids("data/ellipsoids.csv"))
-diagram.save("hsu.png")
-```
-
-Strain in three dimensions, from stretched and shortened veins:
-
-```python
-from pyfabric import read_veins, talbot
-
-veins, extended = read_veins("data/veins.csv")
-strain = talbot(veins, extended, inside="extension", long_end=50, short_end=30)
-print(strain)
-net = Stereonet()
-net.veins(veins, extended)
-net.strain_cone(strain)
-net.save("talbot.png")
-```
-
-Structural map, with the measurements at the places where they were taken:
-
-```python
-from pyfabric import StructuralMap, read_stations
-
-planes, lines = read_stations("data/stations.csv", "both")
-area = StructuralMap()
-area.planes(planes, label="Foliation")
-area.lines(lines, label="Lineation")
-area.legend()
-area.save("map.png")
-```
-
-Measurements from the picture of a stereonet. The points are in pixels; to click on them, run `python examples/click_on_a_picture.py`:
-
-```python
-from pyfabric import stereonet_points
-
-points = [(350, 117), (313, 369), (182, 235)]
-print(stereonet_points(points, west=(40, 260), east=(460, 260)))
-```
-
-For step-by-step guides, run `jupyter lab` and open the notebooks in `examples/` that end in `en-US`.
-
-## Window
-
-To work with the mouse instead of writing code, install one more library and open the window:
-
-```bash
-pip install -r requirements-gui.txt
-python -m pyfabric.gui
-```
-
-Use *File > Open* to read a CSV or Excel file, such as those in `data/`. You can correct the values in the table, and click on the stereonet to see an orientation and its great circle. The window has stereonets, statistics, density contours, clusters, rose diagrams and the diagrams of fabric shape (Woodcock, Vollmer, R%-G% and significance). The *Calculate* menu has angles, intersections, planes through two lines, pitch, rotations, theoretical striations and the stress on a plane.
-
-Files with faults open in the *Faults* tab: striations, Hoeppener diagram, right dihedra, stress ratio and Mohr diagram. σ1 and σ3 come from the dihedra, from typed values or from clicks on the net. In the Hoeppener diagram, a click on a fault leaves it out of the calculations, without deleting it.
-
-The *Folds* tab has the Fourier diagram, dip isogons and the relative thickness. The points come from files, from typed values or from clicks on a picture, such as `data/fold.png`.
-
-The *Strain* tab has the Rf/φ, Fry, projection and Wellman methods. The objects come from files, from typed values or from clicks on a picture, such as `data/objects.png` and `data/fossils.png`. In the Fry and Wellman diagrams, drag the red squares until the ellipse fits, or type its values.
-
-Over a picture, the pointer is a cross, and a magnifier shows the place around it 4 times larger. It can be turned off.
-
-For now, the other methods are available in the code and in the notebooks.
+Planes are written as dip direction and dip (`120/30`), and lines as trend and plunge. The compass notation, such as `N30E/30SE`, is also accepted. The columns of each type of file are described in [`data/README.md`](data/README.md).
 
 ## Folders
 
 | Folder | Content |
 |---|---|
-| `pyfabric/` | Code |
-| `tests/` | Tests |
+| `pyfabric/` | Code; the window is in `pyfabric/gui/` |
 | `examples/` | Notebooks, in English and Portuguese, and a script to click on a picture |
 | `data/` | Synthetic example data |
-| `docs/` | [Errors found in Fabric8](docs/fabric8_errors.en-US.md) and their solutions; [changed procedures](docs/changed_procedures.en-US.md); [checks to run on Windows](docs/windows_checks.en-US.md); [what was read and migrated](docs/coverage.en-US.md); [checks against independent sources](docs/validation.en-US.md) |
+| `tests/` | Tests |
+| `docs/` | Records of the project |
+
+## Differences from Fabric8
+
+The results should be the same as those of Fabric8, except for rounding and for errors found in it. The records are in `docs/`:
+
+- [Errors found in Fabric8](docs/fabric8_errors.en-US.md) and their solutions
+- [Changed procedures](docs/changed_procedures.en-US.md)
+- [What was read and migrated](docs/coverage.en-US.md)
+- [Checks against independent sources](docs/validation.en-US.md)
+- [Checks to run on Windows](docs/windows_checks.en-US.md)
 
 ## Credits
 

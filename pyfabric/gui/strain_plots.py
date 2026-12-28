@@ -11,20 +11,25 @@ from ..pictures import ellipse_axes, line_angles, picture_points
 from ..strain import (
     FryDiagram, WellmanDiagram, _ellipse, _wrap, outline_centres, projection_strain, rf_phi,
 )
+from .ellipsoid_plots import draw_ellipsoids, draw_veins
 from .fold_plots import _right
 from .plots import NOTHING_CHECKED, _try
 
 #: Diagram for each kind of data.
 DIAGRAMS = {"ellipses": "rf_phi", "centres": "fry", "outlines": "projection",
-            "line pairs": "wellman"}
+            "line pairs": "wellman", "ellipsoids": "flinn", "veins": "talbot"}
 #: Kinds of data that each diagram uses.
 _USES = {"rf_phi": ("ellipses",), "fry": ("centres", "outlines"), "projection": ("outlines",),
-         "wellman": ("line pairs",)}
+         "wellman": ("line pairs",), "flinn": ("ellipsoids",), "hsu": ("ellipsoids",),
+         "talbot": ("veins",)}
 _NEEDS = {
     "rf_phi": "The Rf/φ diagram needs ellipses: open a file, or click their axes on a picture.",
     "fry": "The Fry diagram needs centres or outlines: open a file, or click them on a picture.",
     "projection": "The projection method needs outlines: open a file, or click them on a picture.",
     "wellman": "The Wellman diagram needs line pairs: open a file, or click them on a picture.",
+    "flinn": "The Flinn diagram needs ellipsoids: open a file, or use File > New.",
+    "hsu": "The Hsü diagram needs ellipsoids: open a file, or use File > New.",
+    "talbot": "The Talbot method needs veins: open a file, or use File > New.",
 }
 #: Diagrams with an ellipse adjusted by hand.
 WITH_ELLIPSE = ("fry", "wellman")
@@ -39,6 +44,8 @@ class StrainOptions:
     limit: float = 0  #: half of the width of the Fry diagram, or 0 for the default
     point_size: float = 2
     ellipse: bool = True
+    logarithmic: bool = False  #: axes of the Flinn diagram
+    inside: str = "extension"  #: veins inside the cone of the Talbot method
 
 
 # Ellipse adjusted by hand
@@ -157,6 +164,11 @@ def usable(sets, diagram):
     return [item for item in sets if item.visible and len(item) and item.kind in _USES[diagram]]
 
 
+def diagrams_for(item):
+    """Diagrams that can show a data set."""
+    return [] if item is None else [name for name, kinds in _USES.items() if item.kind in kinds]
+
+
 def choose_set(sets, diagram, current=None, recent=None):
     """Data set for a diagram: the last one checked or selected, the same one or the last."""
     every = usable(sets, diagram)
@@ -202,7 +214,17 @@ def draw_strain(figure, sets, item, options):
     if item is None:
         waiting = any(len(one) and one.kind in _USES[options.diagram] for one in sets)
         return None, None, NOTHING_CHECKED if waiting else _NEEDS[options.diagram]
+    if options.diagram in ("flinn", "hsu"):  # all the checked sets together
+        plot, text = draw_ellipsoids(figure, usable(sets, options.diagram), options)
+        return plot, None, text
     head = f"{item.name} ({item.kind}, n = {item.count})"
+    if options.diagram == "talbot":
+        try:
+            plot, handles = draw_veins(figure, item, options)
+        except ValueError as error:
+            figure.clear()
+            return None, None, f"{head}\nNo result: {error}"
+        return plot, handles, f"{head}\n{handles.describe()}"
     draw = {"rf_phi": _draw_rf_phi, "projection": _draw_projection}.get(options.diagram)
     if draw is not None:
         result, text = _try("No result", lambda: draw(figure, item, options))

@@ -20,12 +20,14 @@ from .open_dialog import OpenDialog
 from .panels import (
     FabricPanel, FaultPanel, FoldPanel, RosePanel, StereonetPanel, StrainPanel,
 )
+from .ellipsoid_plots import ConeHandles
 from .picture_tool import PictureTool
 from .plots import ELSEWHERE, draw_fabric, draw_rose, draw_stereonet
+from .shear_tool import ShearTool
 from .strain_picture import StrainPicture
 from .strain_plots import describe_ellipse, draw_strain, ellipse_key
 from .texts import tr
-from .tools import Calculator, MohrTool, Rotation, StriationTool, Toolbar
+from .tools import Calculator, MohrTool, Rotation, StrainMohrTool, StriationTool, Toolbar
 
 Qt = QtCore.Qt
 DATA_FILES = "CSV, Excel (*.csv *.txt *.tsv *.xlsx *.xlsm)"
@@ -33,7 +35,7 @@ DATA_FILES = "CSV, Excel (*.csv *.txt *.tsv *.xlsx *.xlsm)"
 CLICK_ERROR = 2.0
 MARKERS = [("Circle", "o"), ("Triangle", "^"), ("Square", "s"), ("Diamond", "D")]
 _EXAMPLES = {"planes": "120/30 or N30E/30SE", "lines": "210/25 or S30W/25",
-             "faults": "120/60 110/58 normal", **NUMBERS}
+             "faults": "120/60 110/58 normal", "veins": "210/25 extension", **NUMBERS}
 
 
 class Table(QtCore.QAbstractTableModel):
@@ -99,9 +101,9 @@ class Table(QtCore.QAbstractTableModel):
                 text, explanation = self._deviation(row)
                 return {Qt.ItemDataRole.DisplayRole: text,
                         Qt.ItemDataRole.ToolTipRole: explanation}.get(role)
-            if self.set.columns[column] == "sense" and role in (
-                    Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.EditRole):
-                return self.set.text(row, column)
+        if self.set.columns[column] in ("sense", "strain") and role in (
+                Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.EditRole):
+            return self.set.text(row, column)
         value = self.set.values[row, column]
         if role == Qt.ItemDataRole.DisplayRole:
             return f"{round(value, 2):g}" if value < 1e5 else f"{value:.0f}"
@@ -172,6 +174,7 @@ class Window(QtWidgets.QMainWindow):
         split.setStretchFactor(1, 1)
         self.calculator, self.rotation = Calculator(self), Rotation(self)
         self.striation, self.mohr = StriationTool(self), MohrTool(self)
+        self.strain_mohr, self.shear = StrainMohrTool(self), ShearTool(self)
         self.rotation.wanted.connect(self.rotate)
         for tool in (self.calculator, self.striation):
             tool.wanted.connect(self.add_result)
@@ -183,6 +186,9 @@ class Window(QtWidgets.QMainWindow):
         self.strain_picture.objects_wanted.connect(self.add_objects)
         self.strain_panel.picture_wanted.connect(self.strain_picture.open_beside)
         self.strain_panel.ellipse_typed.connect(self._show_ellipse)
+        self.strain_panel.shear_wanted.connect(self.shear.open_beside)
+        self.strain_panel.cone_typed.connect(self._type_cone)
+        self.strain_panel.ellipsoid_wanted.connect(self.add_ellipsoid)
         self._menus()
         self.tabs.currentChanged.connect(self._change_tab)
         canvas = self.stereonet.canvas
@@ -245,10 +251,12 @@ class Window(QtWidgets.QMainWindow):
             area = QtWidgets.QScrollArea(widgetResizable=True)
             area.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
             area.setWidget(panel)
+            width = max(panel.minimumSizeHint().width(), panel.minimumWidth())
             area.setMinimumWidth(  # without a horizontal scroll bar
-                panel.minimumSizeHint().width() + area.verticalScrollBar().sizeHint().width())
+                width + area.verticalScrollBar().sizeHint().width())
             self.panels.addWidget(area)
         self.results = QtWidgets.QPlainTextEdit(readOnly=True)
+        self.results.setTabStopDistance(44)  # for the table of ellipsoids
         below = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(below)
         layout.addWidget(QtWidgets.QLabel(f"<b>{tr('Results')}</b>"))
@@ -298,6 +306,8 @@ class Window(QtWidgets.QMainWindow):
         calculate.addSeparator()
         action(calculate, "Theoretical striation...", self.striation.open_beside)
         action(calculate, "Stress on a plane...", self.mohr.open_beside)
+        action(calculate, "Strain along a line...", self.strain_mohr.open_beside)
+        action(calculate, "Shear box...", self.shear.open_beside)
         calculate.addSeparator()
         action(calculate, "Folds on a picture...", self.picture.open_beside)
         action(calculate, "Strain on a picture...", self.strain_picture.open_beside)
@@ -453,10 +463,24 @@ class Window(QtWidgets.QMainWindow):
     def _item_changed(self, entry):
         item = self.sets[self.list.row(entry)]
         item.visible = entry.checkState() == Qt.CheckState.Checked
-        self.folds_panel.recent = item if item.visible else None
-        self.folds_panel.follow(self.sets, self.folds_panel.recent)
-        self.strain_panel.follow(self.sets, item if item.visible else None)
+        if item.visible:  # the table and the diagram show the same data
+            self._select_set(item)
+            return
+        self.folds_panel.recent = None
+        self.folds_panel.follow(self.sets)
+        self.strain_panel.follow(self.sets)
         self.redraw()
+        shown = self.strain_panel.set
+        if (self.tabs.currentWidget() is self.strain and item is self.selected
+                and shown is not None):
+            self._select_set(shown)
+
+    def _select_set(self, item):
+        row = next(i for i, one in enumerate(self.sets) if one is item)
+        if row == self.list.currentRow():
+            self._select()
+        else:
+            self.list.setCurrentRow(row)
 
     def _select(self):
         """Show the selected data set in the table and in the plots."""
@@ -496,7 +520,8 @@ class Window(QtWidgets.QMainWindow):
         """Faults and folds have more columns: narrower, and with more space if there is any."""
         header = self.view.horizontalHeader()
         if kind not in ("faults", "folds"):
-            width = 58 if kind in ("centres", "outlines") else header.defaultSectionSize()
+            narrow = kind in ("centres", "outlines", "ellipsoids", "veins")
+            width = 58 if narrow else header.defaultSectionSize()
             for column in range(header.count()):
                 header.resizeSection(column, width)
             return
@@ -622,7 +647,7 @@ class Window(QtWidgets.QMainWindow):
     def redraw(self):
         """Draw the visible plot again."""
         self.rose_panel.show_sets([item for item in self.sets if item.visible])
-        self.folds_panel.show_sets(self.sets)
+        self.folds_panel.show_sets(self.sets, self.selected)
         self.strain_panel.show_sets(self.sets)
         plot = self.tabs.currentWidget()
         plot.toolbar.update()  # forgets the zoom of the previous drawing
@@ -646,7 +671,10 @@ class Window(QtWidgets.QMainWindow):
         elif plot is self.strain:
             _, self.handles, report = draw_strain(
                 plot.figure, self.sets, self.strain_panel.set, self.strain_panel.options)
-            self.strain_panel.show_ellipse(self.handles and self.handles.ellipse)
+            cone = self.handles if isinstance(self.handles, ConeHandles) else None
+            self.strain_panel.show_cone(cone)
+            self.strain_panel.show_ellipse(
+                None if self.handles is None or cone else self.handles.ellipse)
         else:
             _, report = draw_fabric(plot.figure, self.sets, self.fabric_panel.options)
         self.results.setPlainText(report)
@@ -707,7 +735,7 @@ class Window(QtWidgets.QMainWindow):
                 self.show_message(tr("Row {} unchecked" if used else "Row {} checked").format(
                     row + 1))
 
-    # Ellipse of the tab Strain
+    # Ellipse and cone of the tab Strain
 
     def _ellipse_part(self, event):
         """Part of the ellipse under the mouse, or None."""
@@ -721,6 +749,10 @@ class Window(QtWidgets.QMainWindow):
             part = self._ellipse_part(event)
             if part is not None:
                 self.handles.held = part
+            elif isinstance(self.handles, ConeHandles) and not self.strain.toolbar.mode \
+                    and event.inaxes is self.handles.ax:
+                self.handles.place(event.xdata, event.ydata)
+                self._show_cone()
 
     def _move_ellipse(self, event):
         if self.handles is None:
@@ -734,7 +766,10 @@ class Window(QtWidgets.QMainWindow):
                     Qt.CursorShape.OpenHandCursor)
         elif event.inaxes is self.handles.ax:
             self.handles.move(event.xdata, event.ydata)
-            self._show_ellipse(self.handles.ellipse)
+            if isinstance(self.handles, ConeHandles):
+                self._show_cone()
+            else:
+                self._show_ellipse(self.handles.ellipse)
 
     def _leave_ellipse(self, event):
         if self.handles is not None and event.button == 1:
@@ -755,6 +790,29 @@ class Window(QtWidgets.QMainWindow):
         head = self.results.toPlainText().split("\n")[0]
         self.results.setPlainText(f"{head}\n{describe_ellipse(ellipse, options)}")
         self.strain.canvas.draw_idle()
+
+    def _show_cone(self):
+        """Values and results of the cone, after one of its ends was placed."""
+        self.strain_panel.show_cone(self.handles)
+        head = self.results.toPlainText().split("\n")[0]
+        self.results.setPlainText(f"{head}\n{self.handles.describe()}")
+        self.strain.canvas.draw_idle()
+
+    def _type_cone(self, name, angle):
+        if angle is None:  # start again
+            self.handles.angles[:] = [None, None]
+            self.redraw()
+            return
+        self.handles.type_angle(name, angle)
+        self._show_cone()
+
+    def add_ellipsoid(self):
+        """Add the result of the Talbot method, for the Flinn and Hsü diagrams."""
+        item, strain = self.strain_panel.set, self.handles.result
+        result = DataSet(f"{item.name}, Talbot", "ellipsoids",
+                         [[round(100 * length, 2) for length in strain.lengths]])
+        result.changed = True
+        self.add_set(result)
 
     def _draw_click(self):
         """Clicked point, its values and its great circle, without redrawing the rest."""

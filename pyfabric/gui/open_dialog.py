@@ -44,6 +44,15 @@ FORMS = {
     ],
     "outlines": [("One corner in each row, with the number of the object", ("object", "x", "y"))],
     "line pairs": [("Angles of two lines that were perpendicular", ("phi_1", "phi_2"))],
+    "ellipsoids": [
+        ("Long, middle and short axes", ("long", "middle", "short")),
+        ("Elongations e1, e2 and e3, in %", ("e1", "e2", "e3")),
+    ],
+    "veins": [
+        ("Trend, plunge and strain", ("trend", "plunge", "strain")),
+        ("Strike, plunge, side and strain", ("strike", "plunge", "side", "strain")),
+        ("One column, such as 210/25 or S30W/25, and strain", ("orientation", "strain")),
+    ],
 }
 _NAMES = {
     "dip_direction": "Dip direction", "dip": "Dip", "strike": "Strike", "side": "Side of the dip",
@@ -53,17 +62,20 @@ _NAMES = {
     "x": "x", "y": "y", "thickness": "Thickness",
     "object": "Object", "radius": "Radius", "ratio": "Axial ratio", "phi": "Angle of the long axis",
     "phi_1": "Angle of line 1", "phi_2": "Angle of line 2",
+    "long": "Long axis", "middle": "Middle axis", "short": "Short axis",
+    "e1": "e1 (%)", "e2": "e2 (%)", "e3": "e3 (%)", "strain": "Strain (extension or shortening)",
 }
 #: Kinds without a choice of the unit of the angles.
-_PLAIN = (*FOLD_KINDS, *STRAIN_KINDS)
+_PLAIN = tuple(kind for kind in (*FOLD_KINDS, *STRAIN_KINDS) if kind != "veins")
 _OPTIONAL = ("side", "sense", "vergence")
 _KEYS = {"planes": (Plane,), "lines": (Line,), "directions": ("azimuth", "length"),
          "faults": (Plane, "striation"), "boundary": ("x", "y"), "thicknesses": ("layer",),
          "folds": (*((axis, i) for i in "123" for axis in "xy"), "vergence"),
          "ellipses": ("ratio", "phi"), "centres": ("x", "y", "radius"),
-         "outlines": ("object", "x", "y"), "line pairs": (("phi", "1"), ("phi", "2"))}
+         "outlines": ("object", "x", "y"), "line pairs": (("phi", "1"), ("phi", "2")),
+         "ellipsoids": ("ellipsoid",), "veins": (Line, "strain")}
 #: These have columns of other kinds too, and are tried first.
-_FIRST = (("faults", 0), ("outlines", 0), ("centres", 1))
+_FIRST = (("faults", 0), ("outlines", 0), ("centres", 1), ("ellipsoids", 0), ("veins", 0))
 
 
 def _known_columns(names, kind):

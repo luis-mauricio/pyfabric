@@ -1,0 +1,12 @@
+# For conda users: conda env create -f environment.yml
+# The libraries are listed only in the two requirements files.
+name: pyfabric
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.14
+  - pip
+  - pip:
+      - -r requirements.txt
+      - -r requirements-gui.txt

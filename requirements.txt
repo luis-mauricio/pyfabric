@@ -1,3 +1,4 @@
+# For the code, the notebooks and the tests
 numpy>=2.3.5
 pandas>=2.2.3
 openpyxl>=3.1

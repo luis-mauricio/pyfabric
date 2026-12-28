@@ -71,7 +71,7 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Flinn and Hsü: input | Whole numbers; one type of data at a time | Decimals are accepted; the elongations are converted to axes, as in Fabric8 | More precise, and without a limit of size | 63 |
 | Flinn and Hsü: sphere | Not considered | Drawn at the origin | It caused an error | 62 |
 | Shear box: flattening | Wrong height | The height is the percentage given | The area changed | 60 |
-| Shear box: objects | Lines, circles, rectangles and pictures drawn on the screen | Any points and pictures; shear to both sides | There is no interface yet | – |
+| Shear box: objects | Lines, circles, rectangles and pictures drawn on the screen | Any points and pictures; shear to both sides | It also works without the window | – |
 | Wellman: crossing of the lines | Clicked on the picture | Calculated from the directions of the two lines, typed or from clicks on their ends | It can be repeated | – |
 | Wellman: centre | Middle of the extreme points | Middle of the reference line | The ellipse was out of place | 64 |
 | Wellman: ellipse | Starts from the extreme points; its axes are moved with the mouse | Ratio and angle. By default, it passes through the two points of the reference line, as the strain ellipse does | One value less to adjust, and no error with 0° | 65, 66 |
@@ -108,3 +108,8 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Window: first ellipse of Wellman | Taken from the extent of the points; R can be below 1 | A circle through the two reference points, marked as not being a result | It does not suggest a value, and R is never below 1 | 65 |
 | Window: crossings of Wellman | The user clicks on each crossing of the lines | Calculated from the two lines of each object | Removes one click, and its error, from each object | – |
 | Window: first ellipse of Fry | Defined with four clicks | A circle, to be dragged | The same result with fewer clicks | – |
+| Window: cone of Talbot | Two clicks, first the long end and then the short one; to change them, start again | Two clicks in any order: each end goes to the closest axis. The ends can be dragged or typed | The angles stay right if a click is not exactly on the axis, and the values can be repeated | – |
+| Window: precision of Talbot | Not shown | The ratios of all the cones, in steps of 1°, with the same number of veins on the wrong side or fewer | Several cones separate the veins equally well: in `veins.csv`, those with 3 veins or fewer on the wrong side have X/Y from 2.4 to 4.9 | – |
+| Window: Flinn and Hsü | One type of data at a time | All the checked data together, also the result of Talbot | They can be compared | – |
+| Window: shear box | Each deformation replaces the objects on the screen | The original and the result side by side, with the same scale. Several deformations can be made one after the other, and undone | The original is not lost | – |
+| Window: strain in the shear box | Only γ | Also R and φ of the ellipse that a circle becomes, if the strain is the same at every height | It can be compared with the other methods | – |

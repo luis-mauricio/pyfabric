@@ -10,9 +10,9 @@ from ..folds import fold_shape
 from ..notation import parse_line, parse_number, parse_plane
 from ..orientation import Line, Plane
 from ..tables import (
-    _FOLD_PARTS, _SENSES, _load, read_centres, read_directions, read_ellipses, read_faults,
-    read_lines, read_markers, read_outlines, read_planes, read_profile, read_thicknesses,
-    write_data,
+    _FOLD_PARTS, _SENSES, _load, read_centres, read_directions, read_ellipses,
+    read_ellipsoids, read_faults, read_lines, read_markers, read_outlines, read_planes,
+    read_profile, read_thicknesses, read_veins, write_data,
 )
 
 #: Kinds of data and the names of their columns.
@@ -28,15 +28,19 @@ COLUMNS = {
     "centres": ("x", "y", "radius"),
     "outlines": ("object", "x", "y"),
     "line pairs": ("angle 1", "angle 2"),
+    "ellipsoids": ("long", "middle", "short"),
+    "veins": ("trend", "plunge", "strain"),
 }
 #: Kinds with only numbers, such as "30 0.9", and an example of each.
 NUMBERS = {"directions": "45", "folds": "33 75 67 130 100 150 0", "boundary": "10 20",
            "thicknesses": "30 0.9", "ellipses": "2.5 30", "centres": "10 20",
-           "outlines": "1 10 20", "line pairs": "30 -45"}
+           "outlines": "1 10 20", "line pairs": "30 -45", "ellipsoids": "140 120 80"}
 #: Kinds shown in the tab Folds.
 FOLD_KINDS = ("folds", "boundary", "thicknesses")
 #: Kinds shown in the tab Strain.
-STRAIN_KINDS = ("ellipses", "centres", "outlines", "line pairs")
+STRAIN_KINDS = ("ellipses", "centres", "outlines", "line pairs", "ellipsoids", "veins")
+#: Columns with one of two texts: for 1, and for the other number in the values.
+_TEXTS = {"sense": ("reverse", "normal"), "strain": ("extension", "shortening")}
 #: Kinds with an optional last column: lengths of directions and radii of centres.
 _OPTIONAL_LAST = ("directions", "centres")
 
@@ -46,6 +50,24 @@ def _sense(text):
         return _SENSES[str(text).strip().lower()]
     except KeyError:
         raise ValueError(f'the sense must be "normal" or "reverse", got {text!r}') from None
+
+
+def _strain(text):
+    """1 for a stretched vein and 0 for a shortened one."""
+    text = str(text).strip().lower()
+    for value, words in ((1, ("extension", "e", "1")), (0, ("shortening", "s", "0"))):
+        if text in words:
+            return value
+    raise ValueError(f'the strain must be "extension" or "shortening", got {text!r}')
+
+
+def _vein_row(text):
+    """Values of a vein such as "120/30 extension"."""
+    parts = text.replace(";", " ").split()
+    if len(parts) != 2:
+        raise ValueError("write it as 120/30 extension: line and strain (extension or shortening)")
+    line = parse_line(parts[0])
+    return [float(line._azimuth), float(line._inclination), _strain(parts[1])]
 
 
 def _fault_row(text):
@@ -85,6 +107,8 @@ class DataSet:
         self.diagram = None
         #: Ellipses adjusted by hand to this data, for each diagram of strain.
         self.ellipses = {}
+        #: Ends of the cone of the Talbot method, for each type of vein inside it.
+        self.cones = {}
         #: Picture and settings of the clicks, to add more of the same.
         self.source = None
         self._check(self.values)
@@ -115,8 +139,8 @@ class DataSet:
     def text(self, row, column):
         """One value, as shown in the table."""
         value = self.values[row, column]
-        if self.columns[column] == "sense":
-            return "reverse" if value > 0 else "normal"
+        if self.columns[column] in _TEXTS:
+            return _TEXTS[self.columns[column]][0 if value > 0 else 1]
         return f"{value:.10g}"
 
     @property
@@ -145,6 +169,8 @@ class DataSet:
             return [fold_shape(row[:6].reshape(3, 2), vergence=row[6]) for row in values]
         if self.kind == "outlines":
             return [values[values[:, 0] == one, 1:] for one in dict.fromkeys(values[:, 0])]
+        if self.kind == "veins":
+            return Line(*values[:, :2].T), values[:, 2] > 0
         if self.kind in (*FOLD_KINDS, *STRAIN_KINDS):
             return values
         return (Plane if self.kind == "planes" else Line)(*values.T)
@@ -161,6 +187,10 @@ class DataSet:
             raise ValueError("ratio must be at least 1: long axis divided by short axis")
         if self.kind == "centres" and not np.all(values[:, 2:] > 0):
             raise ValueError("radius must be greater than 0")
+        if self.kind == "ellipsoids" and not np.all(
+                (values[:, 0] >= values[:, 1]) & (values[:, 1] >= values[:, 2])
+                & (values[:, 2] > 0)):
+            raise ValueError("the axes must be in order, long >= middle >= short, and above 0")
         if self.kind != "directions":
             self._convert(values)
             return
@@ -186,8 +216,8 @@ class DataSet:
     def set_value(self, row, column, text):
         """Correct one value, with a decimal point or comma."""
         values = self.values.copy()
-        values[row, column] = (
-            _sense(text) if self.columns[column] == "sense" else parse_number(text))
+        parse = {"sense": _sense, "strain": _strain}.get(self.columns[column], parse_number)
+        values[row, column] = parse(text)
         if values[row, column] != self.values[row, column]:
             self._change(values)
 
@@ -207,6 +237,8 @@ class DataSet:
             row = [parse_number(part) for part in parts]
         elif self.kind == "faults":
             row = _fault_row(text)
+        elif self.kind == "veins":
+            row = _vein_row(text)
         else:
             item = (parse_plane if self.kind == "planes" else parse_line)(text)
             row = [float(item._azimuth), float(item._inclination)]
@@ -244,6 +276,10 @@ class DataSet:
         if self.kind in NUMBERS:
             columns = dict(zip((name.replace(" ", "_") for name in self.columns), self.values.T))
             write_data(path, decimal=decimal, overwrite=True, **columns)
+        elif self.kind == "veins":
+            lines, _ = self.data
+            strain = [self.text(row, 2) for row in range(len(self))]
+            write_data(path, lines, decimal=decimal, overwrite=True, strain=strain)
         else:
             write_data(path, self.data, decimal=decimal, overwrite=True)
         self.path, self.changed = Path(path), False
@@ -284,6 +320,11 @@ def read_data(path, kind, **options):
                             for number, outline in enumerate(outlines, start=1)])
     elif kind == "line pairs":
         values = np.column_stack(read_markers(path, **options))
+    elif kind == "ellipsoids":
+        values = read_ellipsoids(path, **options)
+    elif kind == "veins":
+        lines, extended = read_veins(path, **options)
+        values = np.column_stack([lines.trend, lines.plunge, extended])
     else:
         lengths = "length" in (options.get("columns") or {})
         data = read_directions(path, lengths=lengths, **options)

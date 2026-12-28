@@ -106,24 +106,40 @@ def vein_axes(veins, extended, inside):
 
 
 def _lengths(long_angle, short_angle, inside):
-    """Length of the axes, for a constant volume and a sphere of diameter 1.
-
-    With a, b and c = 1/length² of the axis of the cone, of Y and of the third axis, the
-    cone gives b = 1 + (1 - a) p and c = 1 + (1 - a) q, where p and q are the squared
-    cotangents of its angles. As a b c = 1, this leaves a quadratic equation for 1 - a.
-    """
-    p, q = (1 / np.tan(np.radians(angle)) ** 2 for angle in (long_angle, short_angle))
-    excess = p + q - 1
-    if (excess <= 1e-9) if inside == "extension" else (excess >= -1e-9):
+    """Length of the axes, for a constant volume and a sphere of diameter 1, or an error."""
+    if not _possible(long_angle, short_angle, inside):
         size, other = (("wide", "shortening") if inside == "extension"
                        else ("narrow", "extension"))
         raise ValueError(
             f"a cone of {long_angle:.0f}° and {short_angle:.0f}° is too {size} for {inside} "
             f'inside it, if the volume did not change: check the ends, or try inside="{other}"')
+    centre, middle, last = _cone_lengths(long_angle, short_angle)
+    return (centre, middle, last) if inside == "extension" else (last, middle, centre)
+
+
+def _cotangents(long_angle, short_angle):
+    return (1 / np.tan(np.radians(angle)) ** 2 for angle in (long_angle, short_angle))
+
+
+def _possible(long_angle, short_angle, inside):
+    """Whether a cone has a solution with a constant volume. Also for arrays."""
+    p, q = _cotangents(long_angle, short_angle)
+    excess = p + q - 1
+    return excess > 1e-9 if inside == "extension" else excess < -1e-9
+
+
+def _cone_lengths(long_angle, short_angle):
+    """Length of the axis of the cone, of Y and of the third axis. Also for arrays.
+
+    With a, b and c = 1/length² of the axis of the cone, of Y and of the third axis, the
+    cone gives b = 1 + (1 - a) p and c = 1 + (1 - a) q, where p and q are the squared
+    cotangents of its angles. As a b c = 1, this leaves a quadratic equation for 1 - a.
+    """
+    p, q = _cotangents(long_angle, short_angle)
+    excess = p + q - 1
     half = p * q - p - q
     u = (half + np.sqrt(half**2 + 4 * p * q * excess)) / (2 * p * q)
-    centre, middle, last = 1 / np.sqrt([1 - u, 1 + u * p, 1 + u * q])
-    return (centre, middle, last) if inside == "extension" else (last, middle, centre)
+    return 1 / np.sqrt([1 - u, 1 + u * p, 1 + u * q])
 
 
 def _end(end, centre, name):

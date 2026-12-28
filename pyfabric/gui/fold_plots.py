@@ -52,6 +52,14 @@ def draw_folds(figure, sets, options):
     return _draw_thickness(figure, sets, options, isogons, text)
 
 
+def diagrams_for(sets, selected=None):
+    """Diagrams of the selected data set or, if it has none, of all the checked ones."""
+    shown = [item for item in sets if item.visible and item.kind in DIAGRAMS]
+    if any(selected is item for item in shown):
+        shown = [selected]
+    return [name for name, kinds in _USES.items() if any(item.kind in kinds for item in shown)]
+
+
 def _boundaries(sets):
     return [item for item in sets if item.kind == "boundary" and len(item)]
 

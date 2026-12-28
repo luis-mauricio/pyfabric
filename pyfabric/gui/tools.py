@@ -8,7 +8,7 @@ from matplotlib.figure import Figure
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from ..faults import resolved_stress, stress_axes, theoretical_striations
-from ..mohr import MohrDiagram
+from ..mohr import MohrDiagram, StrainMohrDiagram
 from ..notation import parse_line, parse_number
 from ..orientation import Plane
 from .calculate import OPERATIONS, PARSERS, calculate, fault_set
@@ -360,6 +360,14 @@ class StriationTool(Tool):
         self.add.setEnabled(self.result is not None)
 
 
+def _fit(ax):
+    """Fill the figure with a Mohr diagram, and put its legend above."""
+    ax.set_aspect("equal", adjustable="datalim")
+    ax.margins(0.15)
+    ax.autoscale()
+    ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1))
+
+
 class MohrTool(Tool):
     """Normal and shear stress on a plane, in two dimensions."""
 
@@ -394,8 +402,77 @@ class MohrTool(Tool):
                 sigma1, sigma2, angle = map(parse_number, texts)
                 mohr = MohrDiagram(sigma1, sigma2, ax=self.figure.add_subplot())
                 normal, shear = mohr.angle(angle)
+                _fit(mohr.ax)
                 self.message.setText(tr("Normal stress: {:.1f}    Shear stress: {:.1f}").format(
                     normal, shear))
+            except ValueError as error:
+                self.figure.clear()
+                self.message.setText(str(error))
+        self.canvas.draw_idle()
+
+
+class StrainMohrTool(Tool):
+    """Elongation and shear strain of a line, in two dimensions."""
+
+    _INPUTS = {
+        "elongations": ("Elongations, in %", "Long axis e1 (%)", "Short axis e2 (%)",
+                        ("20", "-30")),
+        "axes": ("Axes of an ellipse that was a circle, with the same area", "Long axis",
+                 "Short axis", ("12", "5")),
+    }
+
+    def __init__(self, window):
+        super().__init__(window, "Strain along a line")
+        self.resize(560, 560)
+        self.input = QtWidgets.QComboBox()
+        for key, (text, *_) in self._INPUTS.items():
+            self.input.addItem(tr(text), key)
+        self.labels = QtWidgets.QLabel(), QtWidgets.QLabel()
+        self.fields = [QtWidgets.QLineEdit() for _ in range(3)]
+        self.fields[2].setPlaceholderText("-23")
+        form = QtWidgets.QFormLayout()
+        form.addRow(tr("Known values"), self.input)
+        for label, field in zip(self.labels, self.fields):
+            form.addRow(label, field)
+        form.addRow(tr("Angle from the long axis to the line (°)"), self.fields[2])
+        self.figure = Figure(layout="constrained")
+        self.canvas = FigureCanvasQTAgg(self.figure)
+        buttons = QtWidgets.QHBoxLayout()
+        buttons.addStretch(1)
+        buttons.addWidget(self.close_button)
+        layout = QtWidgets.QVBoxLayout(self)
+        layout.addLayout(form)
+        layout.addWidget(self.canvas, 1)
+        layout.addWidget(self.message)
+        layout.addLayout(buttons)
+        self._choose_default()
+        self.input.currentIndexChanged.connect(lambda _: self._change_input())
+        for field in self.fields:
+            field.textChanged.connect(lambda _: self.calculate())
+        self._change_input()
+
+    def _change_input(self):
+        _, *names, examples = self._INPUTS[self.input.currentData()]
+        for label, field, name, example in zip(self.labels, self.fields, names, examples):
+            label.setText(tr(name))
+            field.setPlaceholderText(example)
+        self.calculate()
+
+    def calculate(self):
+        self.figure.clear()
+        self.message.clear()
+        texts = [field.text().strip() for field in self.fields]
+        if all(texts):
+            try:
+                first, second, angle = map(parse_number, texts)
+                ax = self.figure.add_subplot()
+                if self.input.currentData() == "axes":
+                    mohr = StrainMohrDiagram.from_axes(first, second, ax=ax)
+                else:
+                    mohr = StrainMohrDiagram(first / 100, second / 100, ax=ax)
+                result = str(mohr.angle(angle))
+                _fit(ax)
+                self.message.setText(result[0].upper() + result[1:])
             except ValueError as error:
                 self.figure.clear()
                 self.message.setText(str(error))

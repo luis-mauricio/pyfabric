@@ -1,1 +1,2 @@
+# Only for the window (python -m pyfabric.gui)
 PySide6-Essentials>=6.10

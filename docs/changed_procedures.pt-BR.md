@@ -71,7 +71,7 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Flinn e Hsü: entrada | Números inteiros; um tipo de dado por vez | Aceita decimais; os alongamentos são convertidos em eixos, como no Fabric8 | Mais preciso e sem limite de tamanho | 63 |
 | Flinn e Hsü: esfera | Não considerada | Desenhada na origem | Causava erro | 62 |
 | Caixa de cisalhamento: achatamento | Altura errada | A altura é a porcentagem informada | A área mudava | 60 |
-| Caixa de cisalhamento: objetos | Linhas, círculos, retângulos e imagens na tela | Quaisquer pontos e imagens; cisalhamento para os dois lados | Ainda não há interface | – |
+| Caixa de cisalhamento: objetos | Linhas, círculos, retângulos e imagens na tela | Quaisquer pontos e imagens; cisalhamento para os dois lados | Também pode ser usado sem a janela | – |
 | Wellman: cruzamento das linhas | Clicado na imagem | Calculado pelas direções das duas linhas, digitadas ou obtidas com cliques nas pontas | Pode ser repetido | – |
 | Wellman: centro | Meio dos pontos extremos | Meio da linha de referência | A elipse saía do lugar | 64 |
 | Wellman: elipse | Começa pelos pontos extremos; os eixos são movidos com o mouse | Razão e ângulo. Por padrão, passa pelos dois pontos da linha de referência, como a elipse de deformação | Um valor a menos para ajustar, e sem erro com 0° | 65, 66 |
@@ -108,3 +108,8 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Janela: primeira elipse de Wellman | Tirada da extensão dos pontos; R pode ficar abaixo de 1 | Um círculo que passa pelos dois pontos de referência, com aviso de que não é resultado | Não sugere um valor, e R nunca fica abaixo de 1 | 65 |
 | Janela: cruzamentos de Wellman | O usuário clica em cada cruzamento das linhas | Calculados a partir das duas linhas de cada objeto | Retira um clique, e o erro dele, de cada objeto | – |
 | Janela: primeira elipse de Fry | Definida com quatro cliques | Um círculo, para arrastar | O mesmo resultado com menos cliques | – |
+| Janela: cone de Talbot | Dois cliques, primeiro a ponta longa e depois a curta; para mudar, é preciso recomeçar | Dois cliques em qualquer ordem: cada ponta vai para o eixo mais próximo. As pontas podem ser arrastadas ou digitadas | Os ângulos ficam certos mesmo se o clique não cair exatamente no eixo, e os valores podem ser repetidos | – |
+| Janela: precisão do Talbot | Não é mostrada | As razões de todos os cones, de 1° em 1°, com o mesmo número de veios do lado errado ou menos | Vários cones separam os veios igualmente bem: em `veins.csv`, os que deixam até 3 veios do lado errado têm X/Y de 2,4 a 4,9 | – |
+| Janela: Flinn e Hsü | Um tipo de dado por vez | Todos os dados marcados juntos, também o resultado do Talbot | Podem ser comparados | – |
+| Janela: caixa de cisalhamento | Cada deformação substitui os objetos da tela | O original e o resultado lado a lado, na mesma escala. Várias deformações podem ser feitas em sequência e desfeitas | O original não se perde | – |
+| Janela: strain na caixa de cisalhamento | Só γ | Também R e φ da elipse em que um círculo se transforma, se o strain é igual em todas as alturas | Pode ser comparado com os outros métodos | – |
