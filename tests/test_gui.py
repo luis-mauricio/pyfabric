@@ -45,8 +45,8 @@ DATA = os.path.join(os.path.dirname(__file__), "..", "data")
 
 sys.path.insert(0, DATA)
 from generate_data import (  # noqa: E402
-    FOLD, FOSSILS, MAP, OBJECTS, generate, map_points, strained_fossils, strained_objects,
-    strained_picture,
+    FOLD, FOSSILS, LINEAMENTS, MAP, OBJECTS, STEREONET, generate, lineament_ends, map_points,
+    strained_fossils, strained_objects, strained_picture,
 )
 
 
@@ -2502,3 +2502,199 @@ def test_new_stations_and_save_the_map(window, tmp_path, monkeypatch):
     assert window.map_view.system == "geographic"
     window.save_figure(tmp_path / "map.pdf")
     assert (tmp_path / "map.pdf").exists() and not window.errors
+
+
+# Lineaments and stereonets on a picture
+
+TRUE_LINES = np.array(LINEAMENTS["lines"], dtype=float)
+
+
+def open_lineaments(window, north=True):
+    tool = window.lineament_picture
+    window.rose_panel.picture_wanted.emit()
+    assert tool.isVisible() and tool.help.text() == "Open a picture"
+    tool.open_picture(file("lineaments.png"))
+    assert "Without the north" in tool.help.text() and not tool.add.isEnabled()
+    *lines, arrow = lineament_ends()
+    if north:
+        tool.targets["north"].setChecked(True)
+        assert "1 of 2" in tool.help.text()
+        for end in arrow:
+            picture_click(tool, *end)
+        assert tool.target == "lineament" and tool.turned == pytest.approx(-12)
+        assert "Without the north" not in tool.help.text()
+    return tool, lines
+
+
+def test_click_lineaments(window):
+    tool, lines = open_lineaments(window)
+    for i, line in enumerate(lines[:5], start=1):
+        assert f"Lineament {i}, 1 of 2" in tool.help.text()
+        first, second = line[::(-1) ** i]  # from any end
+        picture_click(tool, *first)
+        picture_click(tool, *first)  # the same place again is not a line
+        picture_click(tool, *second)
+        picture_click(tool, *second, double=True)
+    picture_click(tool, *lines[5][0])  # not complete: it goes on after adding
+    tool.add.click()
+    item, = window.sets
+    assert window.tabs.currentWidget() is window.rose and item.columns == ("azimuth", "length")
+    assert not window.rose_panel.options.polar and "Lineament 6, 2 of 2" in tool.help.text()
+    assert not tool.add.isEnabled()
+    picture_click(tool, *lines[5][1])
+    for line in lines[6:]:
+        for end in line:
+            picture_click(tool, *end)
+    tool.add.click()
+    assert len(window.sets) == 1 and not window.errors
+    np.testing.assert_allclose(item.values, TRUE_LINES, atol=0.02)
+    columns = {"azimuth": "azimuth", "length": "length"}
+    saved = read_data(file("lineaments.csv"), "directions", columns=columns)
+    np.testing.assert_array_equal(saved.values, TRUE_LINES)
+
+
+def test_lineaments_with_a_sense_and_without_north(window):
+    tool, lines = open_lineaments(window, north=False)
+    choose(tool.mode, "senses")
+    assert "its start" in tool.help.text()
+    for line in (lines[0], lines[0][::-1]):
+        for end in line:
+            picture_click(tool, *end)
+    assert "azimuth 223" in tool.message.text()
+    tool.add.click()
+    np.testing.assert_allclose(window.sets[0].values, [[43, 150], [223, 150]], atol=0.02)
+    assert window.rose_panel.options.polar
+    choose(tool.mode, "axes")  # other settings, other data
+    for end in lines[0][::-1]:
+        picture_click(tool, *end)
+    tool.add.click()
+    assert [len(item) for item in window.sets] == [2, 1]
+    assert window.sets[1].values[0, 0] == pytest.approx(43, abs=0.02)
+
+
+@pytest.mark.parametrize("north", range(0, 360, 45))
+def test_north_of_the_picture(window, north):
+    """The arrow is shown pointing up, in any direction that it has on the picture."""
+    tool, _ = open_lineaments(window, north=False)
+    a = np.radians(north)
+    tool.targets["north"].setChecked(True)
+    ends = np.array([(400, 300), (400 + 100 * np.sin(a), 300 - 100 * np.cos(a))])
+    for end in ends:
+        picture_click(tool, *end)
+    start, tip = tool.view.transform(ends)
+    np.testing.assert_allclose(tip - start, (0, -100), atol=1e-6)
+    b = a + np.radians(70)
+    for end in ((400, 300), (400 + 90 * np.sin(b), 300 - 90 * np.cos(b))):
+        picture_click(tool, *end)
+    tool.add.click()
+    np.testing.assert_allclose(window.sets[0].values, [[70, 90]], atol=0.02)
+    tool.undo_button.click()
+    assert tool.target == "north" and not tool.turned
+
+
+def test_wrong_north(window):
+    tool, lines = open_lineaments(window, north=False)
+    tool.targets["north"].setChecked(True)
+    for _ in range(2):
+        picture_click(tool, 100, 100)
+    for end in lines[0]:
+        picture_click(tool, *end)
+    assert "the same" in tool.help.text() and not tool.add.isEnabled()
+
+
+NET_LINES = np.array(STEREONET["lines"], dtype=float)
+
+
+def net_pixels(lines, west, east, projection="equal_area", hemisphere="lower"):
+    """Pixels of lines on a picture of a stereonet, also if it is not level."""
+    west, east = np.array(west, dtype=float), np.array(east, dtype=float)
+    half = (east - west) / 2
+    x, y = project(lines, projection, hemisphere)
+    return (west + east) / 2 + np.outer(x, half) + np.outer(y, (half[1], -half[0]))
+
+
+def open_stereonet(window):
+    tool = window.stereonet_picture
+    window.stereonet_panel.picture_wanted.emit()
+    tool.open_picture(file("stereonet.png"))
+    assert tool.target == "diameter" and "west end" in tool.help.text()
+    return tool
+
+
+@pytest.mark.parametrize("mode", ["lines", "poles"])
+def test_read_a_stereonet(window, mode):
+    tool = open_stereonet(window)
+    choose(tool.mode, mode)
+    for end in (STEREONET["west"], STEREONET["east"]):
+        picture_click(tool, *end)
+    assert tool.target == "point" and "dashed circle" in tool.help.text()
+    lines = Line(*NET_LINES.T)
+    points = net_pixels(lines, STEREONET["west"], STEREONET["east"])
+    picture_click(tool, 30, 30)
+    assert "outside the circle" in tool.message.text() and not tool.points["point"]
+    for number, point in enumerate(points[:4], start=1):
+        picture_click(tool, *point)
+        assert f"Point {number}:" in tool.message.text()
+    tool.add.click()
+    assert "Point 5" in tool.help.text() and not tool.add.isEnabled()
+    for point in points[4:]:
+        picture_click(tool, *point)
+    tool.add.click()
+    item, = window.sets
+    assert window.tabs.currentWidget() is window.stereonet and not window.errors
+    assert item.kind == ("lines" if mode == "lines" else "planes")
+    expected = lines if mode == "lines" else Plane.from_vector(lines.vector)
+    assert (len(item), angle_between(item.data, expected).max() < 0.01) == (10, True)
+
+
+@pytest.mark.parametrize("projection, hemisphere", [
+    ("equal_angle", "lower"), ("equal_area", "upper"), ("orthographic", "upper"),
+    ("kavraiskii", "lower")])
+def test_read_other_nets(window, projection, hemisphere):
+    """Also on a picture that is not level."""
+    tool, lines = open_stereonet(window), Line(*NET_LINES.T)
+    choose(tool.projection, projection)
+    choose(tool.hemisphere, hemisphere)
+    west, east = (60, 230), (440, 290)
+    for point in (west, east, *net_pixels(lines, west, east, projection, hemisphere)):
+        picture_click(tool, *point)
+    assert "Picture turned" in tool.message.text()
+    level = tool.view.transform([west, east])
+    assert level[0, 1] == pytest.approx(level[1, 1])
+    tool.add.click()
+    assert angle_between(window.sets[0].data, lines).max() < 0.05
+
+
+def test_ends_of_the_diameter(window):
+    tool = open_stereonet(window)
+    picture_click(tool, *STEREONET["east"])
+    tool.targets["point"].setChecked(True)
+    picture_click(tool, 250, 250)  # the diameter comes first
+    assert "diameter first" in tool.help.text() and not tool.points["point"]
+    tool.targets["diameter"].setChecked(True)
+    picture_click(tool, *STEREONET["west"])
+    picture_click(tool, 250, 250)
+    assert "west end, on the left" in tool.help.text() and not tool.points["point"]
+    tool.targets["diameter"].setChecked(True)
+    for end in (STEREONET["west"], STEREONET["east"]):
+        picture_click(tool, *end)
+    picture_click(tool, 250, 260)
+    assert "Point 1: " in tool.message.text() and tool.add.isEnabled()
+    tool.targets["diameter"].setChecked(True)  # a smaller circle, without the point
+    for end in ((300, 260), (400, 260)):
+        picture_click(tool, *end)
+    assert "outside" in tool.help.text() and not tool.add.isEnabled()
+
+
+@pytest.mark.parametrize("name", ["lineament_picture", "stereonet_picture"])
+def test_reading_starts_again(window, name):
+    tool = getattr(window, name)
+    tool.open_beside()
+    tool.open_picture(file("stereonet.png"))
+    for _ in range(2):
+        for point in ((40, 260), (460, 260), (200, 200), (300, 200)):
+            picture_click(tool, *point)
+        tool.add.click()
+        tool.clear_button.click()
+        assert not tool.add.isEnabled() and not tool._done
+    assert [len(item) for item in window.sets] == [2, 2]

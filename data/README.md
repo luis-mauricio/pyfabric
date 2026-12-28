@@ -22,10 +22,12 @@
 | `veins.csv` | 120 veins in any direction (error of 2°). `strain` is 1 for stretched veins (22) and 0 for shortened ones (98) | X 060/20, Y 150/00, X/Y = 3 and Y/Z = 1.5, constant volume |
 | `stations.csv` | 24 planes and 8 lines, with latitude and longitude, on a fold in an imaginary area (noise of 4°). In planes, `azimuth` is the dip direction | Axis 040/20 |
 | `map_planes.csv` | The 6 planes of the picture `map.png`, in the order of its numbers and without coordinates | Rows 1, 3, 4, 6, 7 and 10 of `stations.csv` |
+| `lineaments.csv` | Azimuth and length, in pixels, of the 12 lineaments of the picture `lineaments.png`, in the order of its numbers | Two sets, near 030 and 110 |
 | `fold.png` | Picture of a folded layer, turned 10° counterclockwise. The crosses are the inflection points of the upper boundary | Sine curve: b1 = 1.26 and b3 = 0. Similar fold: relative thickness equal to the cosine of the dip |
 | `objects.png` | Picture of 140 elliptical objects, 30 to 38 pixels wide before the strain, with an axial ratio of up to 2 | Strain ratio 2, long axis at 30° |
 | `fossils.png` | Picture of 12 fossils, each with two lines that were perpendicular before the strain | The same strain |
 | `map.png`, `map_back.png` | Picture of a map with 6 numbered stations, and of its back side, which is mirrored. Frame: 43°02'W to 42°58'W and 22°31.5'S to 22°28.5'S | Places of the same rows of `stations.csv` |
+| `lineaments.png` | Imitation of a satellite image, with 12 numbered lineaments. The north arrow leans 12° to the right | Values of `lineaments.csv` |
 | `stereonet.png` | Picture of an equal-area stereonet with 10 lines. The ends of the east-west diameter are at (40, 260) and (460, 260), in pixels | 8 lines around 040/20, and 150/40 and 290/62 |
 
 Because of the scatter, the mean of the measurements is close to this value, but not identical. The mean plane of `foliation.csv`, for example, is 124/29, in Fabric8 as well as in pyfabric.

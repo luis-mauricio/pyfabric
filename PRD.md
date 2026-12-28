@@ -70,7 +70,7 @@ Depois da Sprint 5, o código das Sprints 1 a 5 foi relido para completar esses 
 | **10A** | Interface gráfica: dados, estereograma com clique, estatística, contornos e roseta | Concluída |
 | **10B** | Interface gráfica: ângulos, interseções, rotações, agrupamentos e diagramas de autovalores | Concluída |
 | **10C** | Interface gráfica: falhas e dobras | Concluída |
-| **10D** | Interface gráfica: strain, mapa e imagens | Em andamento |
+| **10D** | Interface gráfica: strain, mapa e imagens | Concluída |
 
 Cada sprint inclui os testes dos seus próprios métodos. A Sprint 9 é uma revisão geral, não o primeiro momento de validação.
 
@@ -467,7 +467,7 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - [x] **10D.1** Strain em 2D. Aba *Strain*: Rf/φ, Fry normal e normalizado, projeção e Wellman, com dados de arquivo, digitados ou clicados em uma foto; elipse arrastável.
 - [x] **10D.2** Strain em 3D e simulação: Flinn, Hsü, Mohr de strain, Talbot com o cone marcado no estereograma e caixa de cisalhamento.
 - [x] **10D.3** Aba *Map*: planos, linhas ou números das estações, imagem de fundo, estereogramas e rosetas no mapa, estações clicadas em um mapa.
-- [ ] **10D.4** Outras imagens: roseta de lineamentos clicados em imagem de satélite e leitura de um estereograma publicado
+- [x] **10D.4** Outras imagens: roseta de lineamentos clicados em imagem de satélite e leitura de um estereograma publicado
 
 **Pendente:** testar a janela em Windows e Linux com o mouse de verdade.
 

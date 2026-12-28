@@ -25,6 +25,7 @@ from .panels import (
     FabricPanel, FaultPanel, FoldPanel, MapPanel, RosePanel, StereonetPanel, StrainPanel,
 )
 from .ellipsoid_plots import ConeHandles
+from .orientation_picture import LineamentPicture, StereonetPicture
 from .picture_tool import PICTURES, PictureTool
 from .plots import ELSEWHERE, draw_fabric, draw_rose, draw_stereonet
 from .shear_tool import ShearTool
@@ -199,6 +200,12 @@ class Window(QtWidgets.QMainWindow):
         self.strain_panel.shear_wanted.connect(self.shear.open_beside)
         self.strain_panel.cone_typed.connect(self._type_cone)
         self.strain_panel.ellipsoid_wanted.connect(self.add_ellipsoid)
+        self.lineament_picture = LineamentPicture(self)
+        self.lineament_picture.objects_wanted.connect(self.add_lineaments)
+        self.rose_panel.picture_wanted.connect(self.lineament_picture.open_beside)
+        self.stereonet_picture = StereonetPicture(self)
+        self.stereonet_picture.objects_wanted.connect(self.add_objects)
+        self.stereonet_panel.picture_wanted.connect(self.stereonet_picture.open_beside)
         self.map_picture = MapPicture(self)
         self.map_picture.stations_wanted.connect(self.add_objects)
         self.map_picture.background_wanted.connect(self._use_background)
@@ -338,6 +345,8 @@ class Window(QtWidgets.QMainWindow):
         calculate.addSeparator()
         action(calculate, "Folds on a picture...", self.picture.open_beside)
         action(calculate, "Strain on a picture...", self.strain_picture.open_beside)
+        action(calculate, "Lineaments on a picture...", self.lineament_picture.open_beside)
+        action(calculate, "Stereonet on a picture...", self.stereonet_picture.open_beside)
         action(calculate, "Stations on the picture of a map...", self.map_picture.open_beside)
 
     # Data sets
@@ -405,7 +414,9 @@ class Window(QtWidgets.QMainWindow):
 
     def add_objects(self, source, kind, rows, system=None):
         """Add objects clicked on a picture, to those of the same picture and settings."""
-        self.tabs.setCurrentWidget(self.strain if system is None else self.map)
+        self.tabs.setCurrentWidget(
+            self.map if system is not None else self.strain if kind in STRAIN_KINDS
+            else self.rose if kind == "directions" else self.stereonet)
         for i, item in enumerate(self.sets):
             if item.source == source:
                 if kind == "outlines" and len(item):
@@ -420,6 +431,12 @@ class Window(QtWidgets.QMainWindow):
         item = DataSet(name, kind, rows, system=system)
         item.changed, item.source = True, source
         self.add_set(item)
+
+    def add_lineaments(self, source, kind, rows):
+        """Lines clicked with a sense are shown with it."""
+        if source[2] == "senses":
+            self.rose_panel.controls["polar"].setChecked(True)
+        self.add_objects(source, kind, rows)
 
     def rotate(self, item, axis, angle):
         try:

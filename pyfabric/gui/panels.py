@@ -67,15 +67,25 @@ class Options(QtWidgets.QWidget):
         self.form.addRow(tr(text), box)
         self.controls[field] = box
 
+    def button(self, text, function, tip=""):
+        button = QtWidgets.QPushButton(tr(text))
+        button.setToolTip(tr(tip))
+        button.clicked.connect(lambda _=False: function())
+        self.form.addRow(button)
+        return button
+
     def title(self, text):
         self.form.addRow(QtWidgets.QLabel(f"<b>{tr(text)}</b>"))
 
 
 class StereonetPanel(Options):
     groups_wanted = QtCore.Signal()
+    picture_wanted = QtCore.Signal()
 
     def __init__(self):
         super().__init__(StereonetOptions())
+        self.button("Read a stereonet on a picture...", self.picture_wanted.emit,
+                    "Get the measurements from the points of a published stereonet")
         self.title("All checked data")
         self.check("poles", "Poles of planes")
         self.check("great_circles", "Great circles")
@@ -138,8 +148,12 @@ class StereonetPanel(Options):
 
 
 class RosePanel(Options):
+    picture_wanted = QtCore.Signal()
+
     def __init__(self):
         super().__init__(RoseOptions())
+        self.button("Click lineaments on a picture...", self.picture_wanted.emit,
+                    "Get the azimuths and lengths from a satellite image or an aerial photo")
         self.title("All checked data")
         self.choice("style", "Style", [("Blocks", "block"), ("Star", "star"),
                                        ("Floating", "floating")])
@@ -661,13 +675,6 @@ class MapPanel(Options):
         self.changed.connect(self._enable)
         self.controls["diagram"].currentIndexChanged.connect(lambda _: self._fill())
         self._enable()
-
-    def button(self, text, function, tip=""):
-        button = QtWidgets.QPushButton(tr(text))
-        button.setToolTip(tr(tip))
-        button.clicked.connect(lambda _=False: function())
-        self.form.addRow(button)
-        return button
 
     def show_sets(self, sets):
         """List the data for the diagrams, and forget those of closed data."""

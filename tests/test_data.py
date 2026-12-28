@@ -17,6 +17,8 @@ from generate_data import (  # noqa: E402
     MAP,
     fold_picture,
     generate,
+    lineament_ends,
+    lineament_picture,
     map_picture,
     map_points,
     stereonet_picture,
@@ -192,6 +194,19 @@ def test_stereonet_picture():
         near = angle_between(found, line) < 1.2
         assert near.sum() >= 20
     assert all(angle_between(lines, line).min() < 2.5 for line in found)
+
+
+def test_lineament_picture():
+    """The lineaments are dark along their whole length, and end where they should."""
+    picture = np.rint(plt.imread(DATA / "lineaments.png")[..., 0] * 255)
+    # The colour map can change a grey level by 1.
+    assert abs(picture - lineament_picture()).max() <= 1
+    for first, second in lineament_ends():
+        along = (second - first) / np.hypot(*(second - first))
+        columns, rows = np.rint(np.linspace(first, second, 50)).astype(int).T
+        assert picture[rows, columns].max() <= 31
+        for x, y in (first - 5 * along, second + 5 * along):
+            assert picture[round(y), round(x)] > 100
 
 
 def test_fold_picture():

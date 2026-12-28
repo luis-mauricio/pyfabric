@@ -103,12 +103,72 @@ OBJECTS = {"size": (800, 600), "radius": (15, 19), "initial": (1, 2), "seed": 5}
 FOSSILS = {"size": (800, 600), "columns": 4, "rows": 3, "radius": 52, "seed": 6}
 
 
+# Imitation of a satellite image: relief in grey levels, and dark lineaments in two sets. The
+# arrow of the north leans to the right. Angles from the north; lengths in pixels.
+LINEAMENTS = {"size": (800, 680), "north": 12, "arrow": (90, 640), "seed": 7,
+              "lines": ((31, 150), (104, 120), (25, 90), (38, 170), (112, 80), (29, 130),
+                        (34, 60), (118, 140), (22, 110), (36, 100), (98, 160), (109, 70))}
+
+
+def lineament_ends():
+    """Pixels of the two ends of each lineament, and then of the start and tip of the arrow."""
+    a = LINEAMENTS
+    lines = [((100 + 200 * (i % 4), 100 + 200 * (i // 4)), *line)
+             for i, line in enumerate(a["lines"])] + [(a["arrow"], 0, 60)]
+    ends = []
+    for centre, azimuth, length in lines:
+        angle = np.radians(azimuth + a["north"])
+        half = length / 2 * np.array([np.sin(angle), -np.cos(angle)])
+        ends.append((centre - half, centre + half))
+    return np.array(ends)
+
+
+def lineament_picture():
+    """Grey levels of the picture. Each lineament has its number."""
+    a, rng = LINEAMENTS, np.random.default_rng(LINEAMENTS["seed"])
+    width, height = a["size"]
+    y, x = np.mgrid[:height, :width]
+    relief = np.zeros(x.shape)
+    for _ in range(40):  # waves of several sizes, in any direction
+        size, angle, phase = rng.uniform((40, 0, 0), (300, np.pi, 2 * np.pi))
+        relief += size * np.sin(
+            2 * np.pi * (x * np.cos(angle) + y * np.sin(angle)) / size + phase)
+    relief = (relief - relief.min()) / (relief.max() - relief.min())
+    picture = 150 + 90 * relief + rng.normal(0, 4, x.shape)
+    picture[600:] = 255  # margin with the arrow
+    *lines, (start, tip) = lineament_ends()
+    marks = [(line, 1.5, 30) for line in lines] + [((start, tip), 1.2, 0)]
+    for side in (-25, 25):  # head of the arrow
+        turn = np.radians(a["north"] + 180 + side)
+        marks.append(((tip, tip + 16 * np.array([np.sin(turn), -np.cos(turn)])), 1.2, 0))
+    for (first, second), half, grey in marks:
+        along = second - first
+        length = np.hypot(*along)
+        t = ((x - first[0]) * along[0] + (y - first[1]) * along[1]) / length**2
+        t = np.clip(t, 0, 1)
+        distance = np.hypot(x - first[0] - t * along[0], y - first[1] - t * along[1])
+        picture[distance <= half] = grey
+    for number, (first, second) in enumerate(lines, start=1):
+        down = np.prod(second - first) > 0  # to the right
+        place = (first + second) / 2 + ((-22, 10) if down else (18, 4))
+        left, top = np.round(place).astype(int)  # beside the line, not on it
+        picture[top - 2:top + 16, left - 2:left + 8 * len(str(number))] = 255
+        for column, digit in enumerate(str(number)):
+            shape = np.array(list(_DIGITS[int(digit) - 1]), dtype=int)  # 0 is the last one
+            shape = shape.reshape(7, 3).repeat(2, 0).repeat(2, 1) > 0
+            i, j = top, left + 8 * column
+            picture[i:i + 14, j:j + 6][shape] = 0
+    return np.clip(picture, 0, 255).astype(np.uint8)
+
+
 # Picture of a map with six planes of stations.csv, and of its back side, which is mirrored.
 # "margins" in minutes: west, east, south and north. Corners of the frame in pixels.
 MAP = {"size": (820, 680), "northwest": (40, 40), "southeast": (780, 640),
        "margins": (-2582, -2578, -1351.5, -1348.5), "rows": (0, 2, 3, 5, 6, 9)}
 _DIGITS = ("010110010010010010111", "110001001010100100111", "110001001010001001110",
-           "101101101111001001001", "111100100110001001110", "011100100110101101010")
+           "101101101111001001001", "111100100110001001110", "011100100110101101010",
+           "111001001010010010010", "010101101010101101010", "010101101011001001110",
+           "010101101101101101010")
 
 
 def map_points(stations):
@@ -408,6 +468,7 @@ def generate():
         (minutes(latitude + y, "NS"), minutes(longitude + x, "EW"), kind, f"{az:.0f}", f"{dip:.0f}")
         for x, y, kind, az, dip in zip(east, north, types, azimuth, inclination)]))
     rows = data["stations"][1][list(MAP["rows"])]
+    data["lineaments"] = ("azimuth,length", np.array(LINEAMENTS["lines"], dtype=float))
     data["map_planes"] = ("dip_direction,dip", rows[:, 3:].astype(float))
     return data
 
@@ -423,6 +484,7 @@ if __name__ == "__main__":
     stations = generate()["stations"][1]
     for name, picture in (
         ("map", map_picture(stations)), ("map_back", map_picture(stations, back=True)),
+        ("lineaments", lineament_picture()),
         ("objects", strained_picture(OBJECTS["size"], strained_objects())),
         ("fossils", strained_picture(FOSSILS["size"], strained_fossils(), lines=True)),
     ):
