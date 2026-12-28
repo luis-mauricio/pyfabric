@@ -98,6 +98,67 @@ def fold_picture():
     return np.where(dark, 0, picture).astype(np.uint8)
 
 
+#: Pictures of strained objects. The strain is that of "ellipses", in ANSWERS.
+OBJECTS = {"size": (800, 600), "radius": (15, 19), "initial": (1, 2), "seed": 5}
+FOSSILS = {"size": (800, 600), "columns": 4, "rows": 3, "radius": 52, "seed": 6}
+
+
+def strained_objects():
+    """Centre and shape of each object of the picture, with x to the right and y up.
+
+    The shape is a matrix that turns a circle with a radius of 1 into the object.
+    """
+    a, rng = OBJECTS, np.random.default_rng(OBJECTS["seed"])
+    strain = stretch(ANSWERS["ellipses"]["ratio"], ANSWERS["ellipses"]["angle"])
+    kept = np.empty((0, 4))
+    for _ in range(12000):
+        x, y, r = rng.uniform((-800, -800, a["radius"][0]), (800, 800, a["radius"][1]))
+        long = r * np.sqrt(rng.uniform(*a["initial"]))
+        if (np.hypot(kept[:, 0] - x, kept[:, 1] - y) > 1.05 * (kept[:, 3] + long)).all():
+            kept = np.vstack([kept, (x, y, r, long)])
+    result = []
+    for x, y, r, long in kept:
+        shape = r * strain @ stretch((long / r) ** 2, rng.uniform(0, 180))
+        centre, half = strain @ [x, y], np.hypot(*shape.T)
+        if (np.abs(centre) + half < np.array(a["size"]) / 2 - 3).all():
+            result.append((centre, shape))
+    return result
+
+
+def strained_fossils():
+    """Centre of each fossil and the matrix that strained it from its own position."""
+    a, rng = FOSSILS, np.random.default_rng(FOSSILS["seed"])
+    strain = stretch(ANSWERS["markers"]["ratio"], ANSWERS["markers"]["angle"])
+    width, height = a["size"][0] / a["columns"], a["size"][1] / a["rows"]
+    result = []
+    for i in range(a["columns"] * a["rows"]):
+        centre = ((i % a["columns"] + 0.5) * width - a["size"][0] / 2,
+                  a["size"][1] / 2 - (i // a["columns"] + 0.5) * height)
+        t = rng.uniform(0, 2 * np.pi)
+        turn = np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]])
+        result.append((np.array(centre), a["radius"] * strain @ turn))
+    return result
+
+
+def strained_picture(size, objects, lines=False):
+    """Grey levels of a picture of strained circles, with two lines in each one or not."""
+    rows, columns = np.mgrid[: size[1], : size[0]]
+    places = np.stack([columns - size[0] / 2, size[1] / 2 - rows], axis=-1)
+    picture = np.full(rows.shape, 255)
+    for centre, shape in objects:
+        own = (places - centre) @ np.linalg.inv(shape).T  # where the object is a circle
+        distance = np.hypot(own[..., 0], own[..., 1])
+        # Approximate distance to the edge, in pixels.
+        edge = np.abs(distance - 1) * np.sqrt(abs(np.linalg.det(shape)))
+        picture[distance <= 1] = 205
+        picture[edge <= 1] = 60
+        if lines:  # hinge line, along a diameter, and median line, from its middle
+            for along, across, low in ((0, 1, -1), (1, 0, 0)):
+                away = np.abs(own[..., across]) * np.hypot(*shape[:, across])
+                picture[(away <= 1.3) & (own[..., along] >= low) & (own[..., along] <= 1)] = 0
+    return picture.astype(np.uint8)
+
+
 def stretch(ratio, angle):
     """Strain in a plane, without a change of area: long axis at an angle from x."""
     a = np.radians(angle)
@@ -317,3 +378,8 @@ if __name__ == "__main__":
         print(f"{path.name}: {len(values)} measurements")
     plt.imsave(FOLDER / "stereonet.png", stereonet_picture(), cmap="gray", vmin=0, vmax=255)
     plt.imsave(FOLDER / "fold.png", fold_picture(), cmap="gray", vmin=0, vmax=255)
+    for name, picture in (
+        ("objects", strained_picture(OBJECTS["size"], strained_objects())),
+        ("fossils", strained_picture(FOSSILS["size"], strained_fossils(), lines=True)),
+    ):
+        plt.imsave(FOLDER / f"{name}.png", picture, cmap="gray", vmin=0, vmax=255)

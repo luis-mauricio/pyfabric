@@ -13,13 +13,17 @@ from ..orientation import Plane
 from ..projection import project, unproject
 from ..stereonet import _COLOURS
 from .calculate import group_sets, rotated_set
-from .data import FOLD_KINDS, NUMBERS, DataSet
+from .data import FOLD_KINDS, NUMBERS, STRAIN_KINDS, DataSet
 from .fault_plots import draw_faults, fault_at, solve_stress
 from .fold_plots import draw_folds
 from .open_dialog import OpenDialog
-from .panels import FabricPanel, FaultPanel, FoldPanel, RosePanel, StereonetPanel
+from .panels import (
+    FabricPanel, FaultPanel, FoldPanel, RosePanel, StereonetPanel, StrainPanel,
+)
 from .picture_tool import PictureTool
 from .plots import ELSEWHERE, draw_fabric, draw_rose, draw_stereonet
+from .strain_picture import StrainPicture
+from .strain_plots import describe_ellipse, draw_strain, ellipse_key
 from .texts import tr
 from .tools import Calculator, MohrTool, Rotation, StriationTool, Toolbar
 
@@ -154,12 +158,14 @@ class Window(QtWidgets.QMainWindow):
         self.tabs = QtWidgets.QTabWidget()
         self.fault_net = None
         self.stereonet, self.rose, self.fabric = Plot(), Plot(), Plot()
-        self.faults, self.folds = Plot(), Plot()
+        self.faults, self.folds, self.strain = Plot(), Plot(), Plot()
+        self.handles = None  # ellipse of the tab Strain
         self.tabs.addTab(self.stereonet, tr("Stereonet"))
         self.tabs.addTab(self.rose, tr("Rose diagram"))
         self.tabs.addTab(self.fabric, tr("Fabric shape"))
         self.tabs.addTab(self.faults, tr("Faults"))
         self.tabs.addTab(self.folds, tr("Folds"))
+        self.tabs.addTab(self.strain, tr("Strain"))
         split.addWidget(self.tabs)
         split.addWidget(self._right_panel())
         split.setSizes([270, 680, 330])
@@ -173,6 +179,10 @@ class Window(QtWidgets.QMainWindow):
         self.picture.fold_wanted.connect(self.add_fold)
         self.picture.layer_wanted.connect(self.add_layer)
         self.folds_panel.picture_wanted.connect(self.picture.open_beside)
+        self.strain_picture = StrainPicture(self)
+        self.strain_picture.objects_wanted.connect(self.add_objects)
+        self.strain_panel.picture_wanted.connect(self.strain_picture.open_beside)
+        self.strain_panel.ellipse_typed.connect(self._show_ellipse)
         self._menus()
         self.tabs.currentChanged.connect(self._change_tab)
         canvas = self.stereonet.canvas
@@ -180,6 +190,10 @@ class Window(QtWidgets.QMainWindow):
         canvas.mpl_connect("button_press_event", self._mouse_clicked)
         self.faults.canvas.mpl_connect("motion_notify_event", self._mouse_moved)
         self.faults.canvas.mpl_connect("button_press_event", self._faults_clicked)
+        for name, function in (("button_press_event", self._hold_ellipse),
+                               ("motion_notify_event", self._move_ellipse),
+                               ("button_release_event", self._leave_ellipse)):
+            self.strain.canvas.mpl_connect(name, function)
         for plot in (self.stereonet, self.faults):
             plot.canvas.mpl_connect("axes_leave_event", lambda _: self.position.clear())
         self.position = QtWidgets.QLabel()
@@ -222,15 +236,17 @@ class Window(QtWidgets.QMainWindow):
     def _right_panel(self):
         self.stereonet_panel, self.rose_panel = StereonetPanel(), RosePanel()
         self.fabric_panel, self.faults_panel = FabricPanel(), FaultPanel()
-        self.folds_panel = FoldPanel()
+        self.folds_panel, self.strain_panel = FoldPanel(), StrainPanel()
         self.stereonet_panel.groups_wanted.connect(self.separate_groups)
         self.panels = QtWidgets.QStackedWidget()
         for panel in (self.stereonet_panel, self.rose_panel, self.fabric_panel,
-                      self.faults_panel, self.folds_panel):
+                      self.faults_panel, self.folds_panel, self.strain_panel):
             panel.changed.connect(self.redraw)
             area = QtWidgets.QScrollArea(widgetResizable=True)
             area.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
             area.setWidget(panel)
+            area.setMinimumWidth(  # without a horizontal scroll bar
+                panel.minimumSizeHint().width() + area.verticalScrollBar().sizeHint().width())
             self.panels.addWidget(area)
         self.results = QtWidgets.QPlainTextEdit(readOnly=True)
         below = QtWidgets.QWidget()
@@ -256,7 +272,7 @@ class Window(QtWidgets.QMainWindow):
         file = self.menuBar().addMenu(tr("File"))
         action(file, "Open...", self.choose_files, keys.Open)
         new = file.addMenu(tr("New"))
-        for kind in ("planes", "lines", "directions", "faults", *FOLD_KINDS):
+        for kind in ("planes", "lines", "directions", "faults", *FOLD_KINDS, *STRAIN_KINDS):
             action(new, kind.capitalize(), lambda kind=kind: self.new_set(kind))
         file.addSeparator()
         self.save_action = action(file, "Save data as...", self.choose_data_file, keys.SaveAs)
@@ -284,6 +300,7 @@ class Window(QtWidgets.QMainWindow):
         action(calculate, "Stress on a plane...", self.mohr.open_beside)
         calculate.addSeparator()
         action(calculate, "Folds on a picture...", self.picture.open_beside)
+        action(calculate, "Strain on a picture...", self.strain_picture.open_beside)
 
     # Data sets
 
@@ -313,6 +330,8 @@ class Window(QtWidgets.QMainWindow):
         if item.kind in FOLD_KINDS:
             self.folds_panel.show_kind(item.kind)
             self.tabs.setCurrentWidget(self.folds)
+        if item.kind in STRAIN_KINDS:
+            self.tabs.setCurrentWidget(self.strain)
         self.list.setCurrentRow(len(self.sets) - 1)
 
     def add_result(self, item):
@@ -343,6 +362,24 @@ class Window(QtWidgets.QMainWindow):
             item = DataSet(f"{name} {number}, {side}", "boundary", points)
             item.changed, item.tilt, item.tolerance = True, tilt, CLICK_ERROR
             self.add_set(item)
+
+    def add_objects(self, source, kind, rows):
+        """Add objects clicked on a picture, to those of the same picture and settings."""
+        self.tabs.setCurrentWidget(self.strain)
+        for i, item in enumerate(self.sets):
+            if item.source == source:
+                if kind == "outlines" and len(item):
+                    rows[:, 0] += item.values[:, 0].max()
+                self.list.setCurrentRow(i)
+                self._change(lambda item: item.append(rows))
+                return
+        name, number = source[0], 1
+        while any(item.name == name and item.kind == kind for item in self.sets):
+            number += 1
+            name = f"{source[0]} {number}"
+        item = DataSet(name, kind, rows)
+        item.changed, item.source = True, source
+        self.add_set(item)
 
     def rotate(self, item, axis, angle):
         try:
@@ -396,6 +433,7 @@ class Window(QtWidgets.QMainWindow):
         self.list.setCurrentRow(min(row, len(self.sets) - 1))
         self.list.blockSignals(False)
         self.folds_panel.follow(self.sets)
+        self.strain_panel.follow(self.sets)
         self._select()
 
     def _describe(self, row):
@@ -403,7 +441,7 @@ class Window(QtWidgets.QMainWindow):
         item, entry = self.sets[row], self.list.item(row)
         self.list.blockSignals(True)
         mark = " *" if item.changed else ""
-        count = len(item) if item.used.all() else f"{item.used.sum()}/{len(item)}"
+        count = item.count if item.used.all() else f"{item.used.sum()}/{len(item)}"
         entry.setText(f"{item.name} ({tr(item.kind)}, {count}){mark}")
         state = Qt.CheckState
         entry.setCheckState(state.Checked if item.visible else state.Unchecked)
@@ -417,6 +455,7 @@ class Window(QtWidgets.QMainWindow):
         item.visible = entry.checkState() == Qt.CheckState.Checked
         self.folds_panel.recent = item if item.visible else None
         self.folds_panel.follow(self.sets, self.folds_panel.recent)
+        self.strain_panel.follow(self.sets, item if item.visible else None)
         self.redraw()
 
     def _select(self):
@@ -425,6 +464,7 @@ class Window(QtWidgets.QMainWindow):
         if item is not None and item.visible:
             self.folds_panel.recent = item
             self.folds_panel.follow(self.sets, item)
+            self.strain_panel.follow(self.sets, item)
         self.table.show(item)
         self._fit_table(None if item is None else item.kind)
         self.view.setEnabled(item is not None)
@@ -433,6 +473,8 @@ class Window(QtWidgets.QMainWindow):
         example = "" if item is None else _EXAMPLES[item.kind]
         if item is not None and item.lengths is not None:
             example = "45 120"
+        if item is not None and item.kind == "centres" and len(item.columns) == 3:
+            example = "10 20 5"
         self.entry.setPlaceholderText(
             tr("Add: {}").format(example) if example else "")
         if item is not None:
@@ -454,8 +496,9 @@ class Window(QtWidgets.QMainWindow):
         """Faults and folds have more columns: narrower, and with more space if there is any."""
         header = self.view.horizontalHeader()
         if kind not in ("faults", "folds"):
+            width = 58 if kind in ("centres", "outlines") else header.defaultSectionSize()
             for column in range(header.count()):
-                header.resizeSection(column, header.defaultSectionSize())
+                header.resizeSection(column, width)
             return
         for column in range(header.count()):
             width = {0: 88, 5: 66}.get(column, 54) if kind == "faults" else 54
@@ -557,11 +600,16 @@ class Window(QtWidgets.QMainWindow):
 
     def save_figure(self, path):
         figure = self.tabs.currentWidget().figure
+        if self.handles is not None:
+            self.handles.set_editable(False)
         try:
             figure.savefig(path, dpi=300, bbox_inches="tight")
         except (ValueError, OSError) as error:
             self.show_error(str(error))
             return
+        finally:
+            if self.handles is not None:
+                self.handles.set_editable(True)
         self.tabs.currentWidget().canvas.draw_idle()
         self.show_message(tr("Saved: {}").format(path))
 
@@ -575,6 +623,7 @@ class Window(QtWidgets.QMainWindow):
         """Draw the visible plot again."""
         self.rose_panel.show_sets([item for item in self.sets if item.visible])
         self.folds_panel.show_sets(self.sets)
+        self.strain_panel.show_sets(self.sets)
         plot = self.tabs.currentWidget()
         plot.toolbar.update()  # forgets the zoom of the previous drawing
         stress = None
@@ -594,6 +643,10 @@ class Window(QtWidgets.QMainWindow):
                 plot.figure, self.selected, self.faults_panel.options, stress)
         elif plot is self.folds:
             _, report = draw_folds(plot.figure, self.sets, self.folds_panel.options)
+        elif plot is self.strain:
+            _, self.handles, report = draw_strain(
+                plot.figure, self.sets, self.strain_panel.set, self.strain_panel.options)
+            self.strain_panel.show_ellipse(self.handles and self.handles.ellipse)
         else:
             _, report = draw_fabric(plot.figure, self.sets, self.fabric_panel.options)
         self.results.setPlainText(report)
@@ -653,6 +706,55 @@ class Window(QtWidgets.QMainWindow):
                 self.view.selectRow(row)
                 self.show_message(tr("Row {} unchecked" if used else "Row {} checked").format(
                     row + 1))
+
+    # Ellipse of the tab Strain
+
+    def _ellipse_part(self, event):
+        """Part of the ellipse under the mouse, or None."""
+        if self.handles is None or event.inaxes is not self.handles.ax \
+                or self.strain.toolbar.mode:
+            return None
+        return self.handles.part_at(event.x, event.y)
+
+    def _hold_ellipse(self, event):
+        if event.button == 1:
+            part = self._ellipse_part(event)
+            if part is not None:
+                self.handles.held = part
+
+    def _move_ellipse(self, event):
+        if self.handles is None:
+            return
+        if self.handles.held is None:
+            part = self._ellipse_part(event)
+            if not self.strain.toolbar.mode:
+                self.strain.canvas.setCursor(
+                    Qt.CursorShape.ArrowCursor if part is None else
+                    Qt.CursorShape.SizeAllCursor if part == "size" else
+                    Qt.CursorShape.OpenHandCursor)
+        elif event.inaxes is self.handles.ax:
+            self.handles.move(event.xdata, event.ydata)
+            self._show_ellipse(self.handles.ellipse)
+
+    def _leave_ellipse(self, event):
+        if self.handles is not None and event.button == 1:
+            self.handles.held = None
+
+    def _show_ellipse(self, ellipse):
+        """Keep an ellipse dragged or typed, and show it without drawing the points again."""
+        item, options = self.strain_panel.set, self.strain_panel.options
+        if self.handles is None or item is None:
+            return
+        if ellipse is None:  # start again
+            del item.ellipses[ellipse_key(options)]
+            self.redraw()
+            return
+        item.ellipses[ellipse_key(options)] = ellipse
+        self.handles.show(ellipse)
+        self.strain_panel.show_ellipse(ellipse)
+        head = self.results.toPlainText().split("\n")[0]
+        self.results.setPlainText(f"{head}\n{describe_ellipse(ellipse, options)}")
+        self.strain.canvas.draw_idle()
 
     def _draw_click(self):
         """Clicked point, its values and its great circle, without redrawing the rest."""

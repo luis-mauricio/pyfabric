@@ -10,8 +10,9 @@ from ..folds import fold_shape
 from ..notation import parse_line, parse_number, parse_plane
 from ..orientation import Line, Plane
 from ..tables import (
-    _FOLD_PARTS, _SENSES, _load, read_directions, read_faults, read_lines, read_planes,
-    read_profile, read_thicknesses, write_data,
+    _FOLD_PARTS, _SENSES, _load, read_centres, read_directions, read_ellipses, read_faults,
+    read_lines, read_markers, read_outlines, read_planes, read_profile, read_thicknesses,
+    write_data,
 )
 
 #: Kinds of data and the names of their columns.
@@ -23,12 +24,21 @@ COLUMNS = {
     "folds": ("x 1", "y 1", "x 2", "y 2", "x 3", "y 3", "vergence"),
     "boundary": ("x", "y"),
     "thicknesses": ("dip", "thickness"),
+    "ellipses": ("ratio", "angle"),
+    "centres": ("x", "y", "radius"),
+    "outlines": ("object", "x", "y"),
+    "line pairs": ("angle 1", "angle 2"),
 }
 #: Kinds with only numbers, such as "30 0.9", and an example of each.
 NUMBERS = {"directions": "45", "folds": "33 75 67 130 100 150 0", "boundary": "10 20",
-           "thicknesses": "30 0.9"}
+           "thicknesses": "30 0.9", "ellipses": "2.5 30", "centres": "10 20",
+           "outlines": "1 10 20", "line pairs": "30 -45"}
 #: Kinds shown in the tab Folds.
 FOLD_KINDS = ("folds", "boundary", "thicknesses")
+#: Kinds shown in the tab Strain.
+STRAIN_KINDS = ("ellipses", "centres", "outlines", "line pairs")
+#: Kinds with an optional last column: lengths of directions and radii of centres.
+_OPTIONAL_LAST = ("directions", "centres")
 
 
 def _sense(text):
@@ -54,14 +64,15 @@ def _fault_row(text):
 class DataSet:
     """Measurements of one kind, which can be corrected and undone.
 
-    values: one row for each measurement. Directions without lengths have one column.
+    values: one row for each measurement. Directions without lengths have one column, and
+        centres without radii have two.
     """
 
     def __init__(self, name, kind, values=None, path=None, color="#0072B2", marker="o"):
         if kind not in COLUMNS:
             raise ValueError(f"kind must be one of {tuple(COLUMNS)}, got {kind!r}")
         if values is None:
-            values = np.empty((0, 1 if kind == "directions" else len(COLUMNS[kind])))
+            values = np.empty((0, len(COLUMNS[kind]) - (kind in _OPTIONAL_LAST)))
         self.name, self.kind, self.path = name, kind, path
         self.color, self.marker, self.visible = color, marker, True
         self.changed = False
@@ -70,11 +81,22 @@ class DataSet:
         self.used = np.ones(len(self.values), dtype=bool)
         #: Only for the upper boundary of a layer: options of dip_isogons.
         self.tilt, self.tolerance = 0.0, 0.0
+        #: Diagram that the user chose for this data, or None for that of its kind.
+        self.diagram = None
+        #: Ellipses adjusted by hand to this data, for each diagram of strain.
+        self.ellipses = {}
+        #: Picture and settings of the clicks, to add more of the same.
+        self.source = None
         self._check(self.values)
         self._past = []
 
     def __len__(self):
         return len(self.values)
+
+    @property
+    def count(self):
+        """Number of measurements. An outline has several rows."""
+        return len(np.unique(self.values[:, 0])) if self.kind == "outlines" else len(self)
 
     @property
     def columns(self):
@@ -121,18 +143,24 @@ class DataSet:
                 return Fault(Plane(*values[:, :2].T), Line(*values[:, 2:4].T), values[:, 4])
         if self.kind == "folds":
             return [fold_shape(row[:6].reshape(3, 2), vergence=row[6]) for row in values]
-        if self.kind in FOLD_KINDS:
+        if self.kind == "outlines":
+            return [values[values[:, 0] == one, 1:] for one in dict.fromkeys(values[:, 0])]
+        if self.kind in (*FOLD_KINDS, *STRAIN_KINDS):
             return values
         return (Plane if self.kind == "planes" else Line)(*values.T)
 
     def _check(self, values):
-        if self.kind in FOLD_KINDS and not np.isfinite(values).all():
+        if self.kind in (*FOLD_KINDS, *STRAIN_KINDS) and not np.isfinite(values).all():
             raise ValueError("the values must be numbers")
         if self.kind == "thicknesses":
             if not np.all((values[:, 0] >= 0) & (values[:, 0] <= 90)):
                 raise ValueError("dip must be between 0 and 90")
             if not np.all(values[:, 1] > 0):
                 raise ValueError("thickness must be greater than 0")
+        if self.kind == "ellipses" and not np.all(values[:, 0] >= 1):
+            raise ValueError("ratio must be at least 1: long axis divided by short axis")
+        if self.kind == "centres" and not np.all(values[:, 2:] > 0):
+            raise ValueError("radius must be greater than 0")
         if self.kind != "directions":
             self._convert(values)
             return
@@ -169,8 +197,12 @@ class DataSet:
             parts = text.replace(";", " ").split()
             if self.kind == "folds" and len(parts) == 6:
                 parts.append("0")  # the vergence is optional
-            if len(parts) != self.values.shape[1]:
-                example = NUMBERS[self.kind] if self.lengths is None else "45 120"
+            # The first centre tells if the others also have a radius.
+            first = self.kind == "centres" and not len(self) and len(parts) == 3
+            if len(parts) != self.values.shape[1] and not first:
+                example = NUMBERS[self.kind]
+                if self.kind in _OPTIONAL_LAST and self.columns == COLUMNS[self.kind]:
+                    example += {"directions": " 120", "centres": " 5"}[self.kind]
                 raise ValueError(f"write it as {example} ({', '.join(self.columns)})")
             row = [parse_number(part) for part in parts]
         elif self.kind == "faults":
@@ -181,8 +213,10 @@ class DataSet:
         self.append(row)
 
     def append(self, row):
-        """Add a row of values."""
-        self._change(np.vstack([self.values, row]), np.append(self.used, True))
+        """Add a row of values, or several rows."""
+        row = np.atleast_2d(np.asarray(row, dtype=float))
+        values = np.vstack([self.values, row]) if len(self) else row
+        self._change(values, np.append(self.used, np.full(len(row), True)))
 
     def remove(self, rows):
         """Remove measurements, given by their positions."""
@@ -238,6 +272,18 @@ def read_data(path, kind, **options):
         values = read_profile(path, **options)
     elif kind == "thicknesses":
         values = np.column_stack(read_thicknesses(path, **options))
+    elif kind == "ellipses":
+        values = np.column_stack(read_ellipses(path, **options))
+    elif kind == "centres":
+        radii = "radius" in (options.get("columns") or {})
+        data = read_centres(path, radii=radii, **options)
+        values = np.column_stack(data) if radii else data
+    elif kind == "outlines":
+        outlines = read_outlines(path, **options)
+        values = np.vstack([np.insert(outline, 0, number, axis=1)
+                            for number, outline in enumerate(outlines, start=1)])
+    elif kind == "line pairs":
+        values = np.column_stack(read_markers(path, **options))
     else:
         lengths = "length" in (options.get("columns") or {})
         data = read_directions(path, lengths=lengths, **options)

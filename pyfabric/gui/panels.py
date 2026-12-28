@@ -6,8 +6,12 @@ from ..notation import parse_line, parse_number
 from .fault_plots import ON_NET, FaultOptions
 from .fold_plots import (
     DIAGRAMS, FoldOptions, choose_layer, diagram_with_data, find_layers,
+    usable_folds,
 )
 from .plots import FabricOptions, RoseOptions, StereonetOptions
+from .strain_plots import (
+    WITH_ELLIPSE, Ellipse, StrainOptions, choose_set, follow_sets, has_radii,
+)
 from .texts import tr
 from .tools import DecimalBox, typed_text
 
@@ -292,7 +296,7 @@ class FoldPanel(Options):
             ("Thickness (Ramsay)", "thickness")])
         self.check("numbers", "Row numbers")
         self.title("Folded layer")
-        self._layers, self._manual, self.recent = [], False, None
+        self._sets, self._layers, self._manual, self.recent = [], [], False, None
         self.layer = QtWidgets.QComboBox()
         self.layer.setToolTip(tr("Layers with the upper and the lower boundary checked"))
         self.layer.currentIndexChanged.connect(self._choose_layer)
@@ -315,6 +319,8 @@ class FoldPanel(Options):
             self.controls[field].valueChanged.connect(
                 lambda value, field=field: self._keep(field, value))
         self.check("limbs", "Thickness from the isogons")
+        self._following = False
+        self.controls["diagram"].currentIndexChanged.connect(lambda _: self._remember())
         self.changed.connect(self._enable)
         self._enable()
 
@@ -327,12 +333,19 @@ class FoldPanel(Options):
         self._show_diagram(diagram_with_data(sets, self.options.diagram, checked))
 
     def _show_diagram(self, diagram):
-        box = self.controls["diagram"]
+        box, self._following = self.controls["diagram"], True
         box.setCurrentIndex(box.findData(diagram))
+        self._following = False
+
+    def _remember(self):
+        """Keep the diagram that the user chose, for the data that it shows."""
+        if not self._following:
+            for item in usable_folds(self._sets, self.options.diagram):
+                item.diagram = self.options.diagram
 
     def show_sets(self, sets):
         """List the layers and the boundaries, and choose a layer if there is none."""
-        options, recent = self.options, self.recent
+        options, recent, self._sets = self.options, self.recent, sets
         self.recent, self._layers = None, find_layers(sets)
         known = [item for item in sets if item.kind == "boundary" and item.visible]
         pair = (options.upper, options.lower)
@@ -401,3 +414,93 @@ class FoldPanel(Options):
         for control in (self.layer, *(self.controls[field] for field in (
                 "upper", "lower", "step", "tilt", "tolerance"))):
             control.setEnabled(diagram != "fourier")
+
+
+class StrainPanel(Options):
+    """Options of the tab Strain. `set` is the data set in the diagram, or None."""
+
+    picture_wanted = QtCore.Signal()
+    ellipse_typed = QtCore.Signal(object)  #: an ellipse, or None to start again
+
+    def __init__(self):
+        super().__init__(StrainOptions())
+        self.set, self.recent = None, None
+        button = QtWidgets.QPushButton(tr("Click on a picture..."))
+        button.setToolTip(tr("Get the objects from a photo or a drawing"))
+        button.clicked.connect(lambda _=False: self.picture_wanted.emit())
+        self.form.addRow(button)
+        self.title("One data set at a time")
+        self.choice("diagram", "Diagram", [
+            ("Rf/φ (ellipses)", "rf_phi"), ("Fry (centres)", "fry"),
+            ("Projection (outlines)", "projection"), ("Wellman (line pairs)", "wellman")])
+        self.title("Rf/φ")
+        self.choice("level", "Symmetry test", [("5% level", 5), ("10% level", 10)])
+        self.title("Fry")
+        self.check("normalised", "Normalised by the radii")
+        self.number("limit", "Half width (0: automatic)", 0, 1e6, 2, 1)
+        self.number("point_size", "Size of the points", 0.5, 20, 1, 0.5)
+        self.title("Ellipse adjusted by hand")
+        self.check("ellipse", "Show the ellipse")
+        self.values = {}
+        for name, text, low, high, step in (
+                ("ratio", "Strain ratio R", 1, 100, 0.05),
+                ("angle", "Long axis φ (°)", -90, 90, 1),
+                ("long_axis", "Length of the long axis", 0.01, 1e6, 0.1)):
+            box = self.values[name] = DecimalBox(
+                minimum=low, maximum=high, decimals=1 if name == "angle" else 2, singleStep=step)
+            box.setKeyboardTracking(False)
+            box.valueChanged.connect(lambda _, name=name: self._type_ellipse(name))
+            self.form.addRow(tr(text), box)
+        self.again = QtWidgets.QPushButton(tr("Start again with a circle"))
+        self.again.clicked.connect(lambda _=False: self.ellipse_typed.emit(None))
+        self.form.addRow(self.again)
+        self._ellipse, self._following = None, False
+        self.controls["diagram"].currentIndexChanged.connect(lambda _: self._remember())
+        self.changed.connect(self._enable)
+        self._enable()
+
+    def follow(self, sets, checked=None):
+        """Show the data set just checked, or leave a diagram that lost all its data."""
+        diagram, self.recent = follow_sets(sets, self.options.diagram, self.set, checked)
+        box, self._following = self.controls["diagram"], True
+        box.setCurrentIndex(box.findData(diagram))
+        self._following = False
+
+    def _remember(self):
+        """Keep the diagram that the user chose, for the data set that it shows."""
+        if not self._following and self.set is not None:
+            self.set.diagram = self.options.diagram
+
+    def show_sets(self, sets):
+        self.set, self.recent = choose_set(
+            sets, self.options.diagram, self.set, self.recent), None
+        self._enable()
+
+    def show_ellipse(self, ellipse):
+        """Write the values of the ellipse, or disable them if there is none."""
+        self._ellipse = ellipse
+        for name, box in self.values.items():
+            box.setEnabled(ellipse is not None)
+            if ellipse is not None:
+                box.blockSignals(True)
+                box.setValue(ellipse.direction if name == "angle" else getattr(ellipse, name))
+                box.blockSignals(False)
+        self.again.setEnabled(ellipse is not None and ellipse.adjusted)
+
+    def _type_ellipse(self, name):
+        """Change only the typed value: the others may have more decimal places."""
+        old = self._ellipse
+        values = {"ratio": old.ratio, "angle": old.direction, "long_axis": old.long_axis,
+                  name: self.values[name].value()}
+        self.ellipse_typed.emit(Ellipse.of(**values))
+
+    def _enable(self):
+        diagram, controls = self.options.diagram, self.controls
+        controls["level"].setEnabled(diagram == "rf_phi")
+        radii = diagram == "fry" and has_radii(self.set)
+        controls["normalised"].setEnabled(radii or (diagram == "fry" and self.options.normalised))
+        controls["normalised"].setToolTip("" if radii else tr(
+            "Needs the radius of each object, or outlines"))
+        controls["limit"].setEnabled(diagram == "fry")
+        controls["point_size"].setEnabled(diagram == "fry")
+        controls["ellipse"].setEnabled(diagram in WITH_ELLIPSE)

@@ -22,6 +22,8 @@
 | `veins.csv` | 120 veins in any direction (error of 2°). `strain` is 1 for stretched veins (22) and 0 for shortened ones (98) | X 060/20, Y 150/00, X/Y = 3 and Y/Z = 1.5, constant volume |
 | `stations.csv` | 24 planes and 8 lines, with latitude and longitude, on a fold in an imaginary area (noise of 4°). In planes, `azimuth` is the dip direction | Axis 040/20 |
 | `fold.png` | Picture of a folded layer, turned 10° counterclockwise. The crosses are the inflection points of the upper boundary | Sine curve: b1 = 1.26 and b3 = 0. Similar fold: relative thickness equal to the cosine of the dip |
+| `objects.png` | Picture of 140 elliptical objects, 30 to 38 pixels wide before the strain, with an axial ratio of up to 2 | Strain ratio 2, long axis at 30° |
+| `fossils.png` | Picture of 12 fossils, each with two lines that were perpendicular before the strain | The same strain |
 | `stereonet.png` | Picture of an equal-area stereonet with 10 lines. The ends of the east-west diameter are at (40, 260) and (460, 260), in pixels | 8 lines around 040/20, and 150/40 and 290/62 |
 
 Because of the scatter, the mean of the measurements is close to this value, but not identical. The mean plane of `foliation.csv`, for example, is 124/29, in Fabric8 as well as in pyfabric.

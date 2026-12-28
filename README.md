@@ -180,6 +180,10 @@ Files with faults open in the *Faults* tab: striations, Hoeppener diagram, right
 
 The *Folds* tab has the Fourier diagram, dip isogons and the relative thickness. The points come from files, from typed values or from clicks on a picture, such as `data/fold.png`.
 
+The *Strain* tab has the Rf/φ, Fry, projection and Wellman methods. The objects come from files, from typed values or from clicks on a picture, such as `data/objects.png` and `data/fossils.png`. In the Fry and Wellman diagrams, drag the red squares until the ellipse fits, or type its values.
+
+Over a picture, the pointer is a cross, and a magnifier shows the place around it 4 times larger. It can be turned off.
+
 For now, the other methods are available in the code and in the notebooks.
 
 ## Folders

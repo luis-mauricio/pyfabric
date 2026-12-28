@@ -70,7 +70,7 @@ Depois da Sprint 5, o código das Sprints 1 a 5 foi relido para completar esses 
 | **10A** | Interface gráfica: dados, estereograma com clique, estatística, contornos e roseta | Concluída |
 | **10B** | Interface gráfica: ângulos, interseções, rotações, agrupamentos e diagramas de autovalores | Concluída |
 | **10C** | Interface gráfica: falhas e dobras | Concluída |
-| **10D** | Interface gráfica: strain, mapa e imagens | Planejada |
+| **10D** | Interface gráfica: strain, mapa e imagens | Em andamento |
 
 Cada sprint inclui os testes dos seus próprios métodos. A Sprint 9 é uma revisão geral, não o primeiro momento de validação.
 
@@ -440,6 +440,11 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - **Idioma:** inglês. Todos os textos passam por `gui/texts.py`, para uma tradução futura.
 - **Dados:** toda correção pode ser desfeita. O arquivo original não é substituído sem aviso.
 - **Falhas retiradas com o mouse (10C):** ficam desmarcadas, sem ser apagadas.
+- **Elipses de strain (10D):** em Fry e Wellman, o usuário arrasta as pontas dos eixos ou digita R, φ e o tamanho. A elipse começa como um círculo, que não é um resultado. Os cruzamentos de Wellman são calculados.
+- **Mapa (10D):** cortar o mapa só esconde as estações de fora, sem apagar. Os diagramas no mapa são desenhados a partir dos dados.
+- **Cliques em imagens (10D):** antes de cada entrega, simular erros de 1 a 3 pixels e medir o efeito no resultado.
+- **Ponteiro e lupa (10D):** nas janelas de cliques em imagens, ponteiro em cruz, lupa de 4 vezes e marcas vazadas. Arrastar um ponto já clicado fica como possibilidade.
+- **De fora:** a elipse de Fry calculada pelo Fabric8 (erro 53: ela mede a forma da foto).
 - **De fora:** escrever textos no gráfico. A figura pode ser salva em SVG e editada em outro programa.
 - **Avaliação:** ao fim de cada etapa, o usuário testa a janela antes da próxima.
 
@@ -458,7 +463,11 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - [x] **10C.0** Ler as telas de falhas e dobras do Fabric8 e apresentar a proposta
 - [x] **10C.1** Falhas. Aba *Faults*: estrias, Hoeppener, diedros, R e Mohr; σ1 e σ3 pelos diedros, digitados ou clicados; R por três métodos ou digitado; falhas desmarcadas por clique, sem apagar; desvio de cada falha; salvar as marcadas e as desmarcadas. Menu *Calculate*: estria teórica e tensão em um plano
 - [x] **10C.2** Dobras. Aba *Folds*: Fourier, isógonas e espessura, com pontos digitados, de arquivo ou clicados em uma foto
-- [ ] **10D** Strain, com elipses arrastáveis, mapa e imagens
+- [x] **10D.0** Ler as telas de strain, mapa e imagens do Fabric8 e apresentar a proposta
+- [x] **10D.1** Strain em 2D. Aba *Strain*: Rf/φ, Fry normal e normalizado, projeção e Wellman, com dados de arquivo, digitados ou clicados em uma foto; elipse arrastável.
+- [ ] **10D.2** Strain em 3D e simulação: Flinn, Hsü, Mohr de strain, Talbot com o cone marcado no estereograma e caixa de cisalhamento
+- [ ] **10D.3** Aba *Map*: planos, linhas ou números das estações, imagem de fundo, estereogramas e rosetas no mapa, estações clicadas em um mapa
+- [ ] **10D.4** Outras imagens: roseta de lineamentos clicados em imagem de satélite e leitura de um estereograma publicado
 
 **Pendente:** testar a janela em Windows e Linux com o mouse de verdade.
 

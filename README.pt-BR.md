@@ -180,6 +180,10 @@ Arquivos com falhas abrem na aba *Faults*: estrias, diagrama de Hoeppener, diedr
 
 A aba *Folds* tem o diagrama de Fourier, as isógonas de mergulho e a espessura relativa. Os pontos vêm de arquivos, de valores digitados ou de cliques em uma imagem, como `data/fold.png`.
 
+A aba *Strain* tem os métodos Rf/φ, Fry, projeção e Wellman. Os objetos vêm de arquivos, de valores digitados ou de cliques em uma imagem, como `data/objects.png` e `data/fossils.png`. Nos diagramas de Fry e Wellman, arraste os quadrados vermelhos até a elipse se ajustar ou digite os valores dela.
+
+Sobre uma imagem, o ponteiro é uma cruz, e uma lupa mostra o lugar ampliado 4 vezes. Ela pode ser desligada.
+
 Por enquanto, os outros métodos estão disponíveis no código e nos notebooks.
 
 ## Pastas

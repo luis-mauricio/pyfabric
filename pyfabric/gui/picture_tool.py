@@ -1,15 +1,16 @@
-"""Small window to click the points of folds on a picture."""
+"""Small windows to click on a picture. This file has the common part and the folds."""
 
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
+from matplotlib.patheffects import withStroke
 from matplotlib.transforms import Affine2D
 from PySide6 import QtCore, QtWidgets
 
 from ..folds import fold_shape
+from .aim import Magnifier, PictureCanvas
 from .fold_plots import axial_angle, fold_guides, layer_boundaries, level_angle, quarter_fold
 from .texts import tr
 from .tools import Tool, Toolbar
@@ -23,7 +24,8 @@ TARGETS = {
     "upper": ("Upper boundary", None, "#D55E00"),
     "lower": ("Lower boundary", None, "#0072B2"),
 }
-_MODES = {"folds": ("fold",), "layer": ("upper", "lower")}
+_MODES = {"folds": ("Quarter folds, for the Fourier diagram", ("fold",)),
+          "layer": ("Folded layer, for isogons and thickness", ("upper", "lower"))}
 _HELP = {
     "level": ("Horizontal line, 1 of 2: click an inflection point",
               "Horizontal line, 2 of 2: click the other inflection point"),
@@ -37,26 +39,27 @@ _HELP = {
 }
 
 
-class PictureTool(Tool):
-    """Clicks on a picture become quarter folds, or the two boundaries of a layer."""
+class Picture(Tool):
+    """Picture with clicks of several kinds, called targets.
 
-    fold_wanted = QtCore.Signal(str, object)  #: name of the picture and values of the fold
-    layer_wanted = QtCore.Signal(str, object, object, float)
+    A class of this kind has TITLE; TARGETS, as above; LINES, the targets that are optional
+    and available in every mode; and MODES, with the text and the targets of each mode.
+    """
 
     def __init__(self, window):
-        super().__init__(window, "Folds on a picture")
+        super().__init__(window, self.TITLE)
         self.resize(900, 700)
         self.setWindowFlag(QtCore.Qt.WindowType.WindowMaximizeButtonHint)
         self.name, self.ax, self._artists, self._done = "", None, [], []
         self.image, self.view, self.turned = None, Affine2D(), 0
         self._order = []  # target of each click, for undo
-        self.points = {target: [] for target in TARGETS}
+        self.points = {target: [] for target in self.TARGETS}
 
         self.open_button = QtWidgets.QPushButton(tr("Open picture..."))
         self.open_button.clicked.connect(lambda _=False: self.choose_picture())
         self.mode = QtWidgets.QComboBox()
-        self.mode.addItem(tr("Quarter folds, for the Fourier diagram"), "folds")
-        self.mode.addItem(tr("Folded layer, for isogons and thickness"), "layer")
+        for mode, (text, _) in self.MODES.items():
+            self.mode.addItem(tr(text), mode)
         self.mode.currentIndexChanged.connect(lambda _: self._change_mode())
         top = QtWidgets.QHBoxLayout()
         top.addWidget(self.open_button)
@@ -65,19 +68,25 @@ class PictureTool(Tool):
         self.targets = {}
         group, row = QtWidgets.QButtonGroup(self), QtWidgets.QHBoxLayout()
         row.addWidget(QtWidgets.QLabel(tr("Click now:")))
-        for target, (text, _, _) in TARGETS.items():
+        for target, (text, _, _) in self.TARGETS.items():
             button = self.targets[target] = QtWidgets.QRadioButton(tr(text))
             button.toggled.connect(lambda on: self._show() if on else None)
             group.addButton(button)
             row.addWidget(button)
         row.addStretch(1)
 
-        self.help = QtWidgets.QLabel()
+        self.help = QtWidgets.QLabel(wordWrap=True)
         self.help.setStyleSheet("font-weight: bold")
         self.figure = Figure(layout="constrained")
-        self.canvas = FigureCanvasQTAgg(self.figure)
+        self.canvas = PictureCanvas(self.figure)
         self.toolbar = Toolbar(self.canvas, self, coordinates=False)
         self.canvas.mpl_connect("button_press_event", self._clicked)
+        self.canvas.mpl_connect("motion_notify_event", self._aim)
+        self.canvas.mpl_connect("figure_leave_event", lambda _: self.magnifier.hide())
+        self.magnifier = Magnifier(self.canvas)
+        self.magnify = QtWidgets.QCheckBox(tr("Magnifier"), checked=True)
+        self.magnify.setToolTip(tr("Shows the place of the pointer, 4 times larger"))
+        top.addWidget(self.magnify)
 
         self.undo_button = QtWidgets.QPushButton(tr("Undo last click"))
         self.undo_button.setToolTip(tr("The right button of the mouse does the same"))
@@ -88,7 +97,7 @@ class PictureTool(Tool):
         self.clear_button.clicked.connect(lambda _=False: self.clear())
         self.add = QtWidgets.QPushButton(tr("Add to the data"))
         self.add.clicked.connect(lambda _=False: self.add_points())
-        buttons = QtWidgets.QHBoxLayout()
+        self.buttons = buttons = QtWidgets.QHBoxLayout()
         buttons.addWidget(self.undo_button)
         buttons.addWidget(self.clear_button)
         buttons.addStretch(1)
@@ -110,10 +119,15 @@ class PictureTool(Tool):
     def target(self):
         return next(name for name, button in self.targets.items() if button.isChecked())
 
+    @property
+    def wanted(self):
+        """Targets of the mode, without the optional lines."""
+        return self.MODES[self.mode.currentData()][1]
+
     def _change_mode(self):
-        wanted = _MODES[self.mode.currentData()]
-        for target in ("fold", "upper", "lower"):
-            self.targets[target].setVisible(target in wanted)
+        wanted = self.wanted
+        for target, button in self.targets.items():
+            button.setVisible(target in (*self.LINES, *wanted))
         self.targets[wanted[0]].setChecked(True)
         self._show()
 
@@ -138,6 +152,7 @@ class PictureTool(Tool):
         self.image = self.ax.imshow(pixels, cmap="gray")
         self.ax.set_axis_off()
         self._turn(0)
+        self.magnifier.set_picture(self.ax, self.image)
         self.clear()
 
     def _turn(self, angle):
@@ -154,6 +169,17 @@ class PictureTool(Tool):
 
     # Clicks
 
+    def _aim(self, event):
+        """A cross as the pointer, and the magnifier, where a click marks a point."""
+        ready = self.ax is not None and event.inaxes is self.ax and not self.toolbar.mode
+        self.canvas.aim(ready, bool(self.toolbar.mode))
+        if ready and self.magnify.isChecked():
+            # event.x and event.y have no decimal places.
+            place = self.ax.transData.transform((event.xdata, event.ydata))
+            self.magnifier.follow(*place, self.view)
+        else:
+            self.magnifier.hide()
+
     def _clicked(self, event):
         if self.ax is None or event.inaxes is not self.ax or self.toolbar.mode:
             return
@@ -161,22 +187,25 @@ class PictureTool(Tool):
             self.undo()
         elif event.button == 1:
             target = self.target
-            points, count = self.points[target], TARGETS[target][1]
+            points, count = self.points[target], self.TARGETS[target][1]
             if len(points) == count:
-                if target == "fold":  # it has to be added or cleared first
+                if target not in self.LINES:  # it has to be added or cleared first
                     return
                 points.clear()  # a new line
                 self._order = [other for other in self._order if other != target]
             place = self.view.inverted().transform((event.xdata, event.ydata))
-            points.append(tuple(map(float, place)))
-            self._order.append(target)
-            if target in ("level", "axial") and len(points) == 2:
-                self.targets[_MODES[self.mode.currentData()][0]].setChecked(True)
+            self._add_click(target, tuple(map(float, place)))
+            if target in self.LINES and len(points) == 2:
+                self.targets[self.wanted[0]].setChecked(True)
             self._show()
+
+    def _add_click(self, target, place):
+        self.points[target].append(place)
+        self._order.append(target)
 
     def undo(self):
         """Remove the last click, also if it was of another line."""
-        wanted = ("level", "axial", *_MODES[self.mode.currentData()])
+        wanted = (*self.LINES, *self.wanted)
         for i in reversed(range(len(self._order))):
             if self._order[i] in wanted:
                 target = self._order.pop(i)
@@ -187,7 +216,7 @@ class PictureTool(Tool):
 
     def clear(self):
         """Remove all the marks, and show the picture as it is in the file."""
-        self.points = {target: [] for target in TARGETS}
+        self.points = {target: [] for target in self.TARGETS}
         self._order, self._done = [], []
         self._change_mode()
 
@@ -197,10 +226,30 @@ class PictureTool(Tool):
             self.clear()
         super().open_beside()
 
-    # Results
+    def _refresh(self):
+        self.magnifier.view = self.view
+        self.magnifier.update()
+        self.canvas.draw_idle()
 
     def _line(self, target):
         return self.points[target] if len(self.points[target]) == 2 else None
+
+    def _plot(self, points, color, line, **options):
+        """Marks are empty circles, so that the clicked place can be seen."""
+        points = self.view.transform(points)
+        self._artists += self.ax.plot(*points.T, **{
+            "color": color, "marker": "o", "markersize": 5, "markerfacecolor": "none",
+            "markeredgewidth": 1, "linewidth": 1, "linestyle": line,
+            "path_effects": [withStroke(linewidth=2.2, foreground="white")], **options})
+
+
+class PictureTool(Picture):
+    """Clicks on a picture become quarter folds, or the two boundaries of a layer."""
+
+    TITLE, TARGETS, MODES, LINES = "Folds on a picture", TARGETS, _MODES, ("level", "axial")
+
+    fold_wanted = QtCore.Signal(str, object)  #: name of the picture and values of the fold
+    layer_wanted = QtCore.Signal(str, object, object, float)
 
     def _angle(self):
         axial = self._line("axial")
@@ -281,9 +330,9 @@ class PictureTool(Tool):
             artist.remove()
         self._artists = []
         if self.ax is None:
-            self.canvas.draw_idle()
+            self._refresh()
             return
-        shown = ("level", "axial", *_MODES[self.mode.currentData()])
+        shown = (*self.LINES, *self.wanted)
         for target in shown:
             if self.points[target]:
                 color, line = TARGETS[target][2], "none" if target == "fold" else "-"
@@ -295,12 +344,7 @@ class PictureTool(Tool):
                     str(number), self.view.transform(points[1]), (6, 6),
                     textcoords="offset points", color="0.3"))
             self._draw_guides()
-        self.canvas.draw_idle()
-
-    def _plot(self, points, color, line):
-        points = self.view.transform(points)
-        self._artists += self.ax.plot(*points.T, color=color, marker="o",
-                                      markersize=5, markeredgecolor="white", linestyle=line)
+        self._refresh()
 
     def _draw_guides(self):
         """Number the points of the fold, and show where the next ones are."""

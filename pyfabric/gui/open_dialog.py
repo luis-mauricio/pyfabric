@@ -8,7 +8,7 @@ from PySide6 import QtCore, QtWidgets
 
 from ..orientation import Line, Plane
 from ..tables import _find_columns, _letters, _locate, _read
-from .data import FOLD_KINDS, read_data
+from .data import FOLD_KINDS, STRAIN_KINDS, read_data
 from .texts import tr
 
 #: Ways of writing each kind of measurement: text and columns.
@@ -37,6 +37,13 @@ FORMS = {
                ("x_1", "y_1", "x_2", "y_2", "x_3", "y_3", "vergence"))],
     "boundary": [("Points along one side of a folded layer", ("x", "y"))],
     "thicknesses": [("Thickness at each dip, from the hinge (0)", ("dip", "thickness"))],
+    "ellipses": [("Axial ratio, and angle of the long axis", ("ratio", "phi"))],
+    "centres": [
+        ("Centres of the objects", ("x", "y")),
+        ("Centres, and shortest radius of each object", ("x", "y", "radius")),
+    ],
+    "outlines": [("One corner in each row, with the number of the object", ("object", "x", "y"))],
+    "line pairs": [("Angles of two lines that were perpendicular", ("phi_1", "phi_2"))],
 }
 _NAMES = {
     "dip_direction": "Dip direction", "dip": "Dip", "strike": "Strike", "side": "Side of the dip",
@@ -44,11 +51,19 @@ _NAMES = {
     "length": "Length", "sense": "Movement (normal or reverse)",
     **{f"{axis}_{i}": f"{axis} {i}" for i in "123" for axis in "xy"}, "vergence": "Vergence",
     "x": "x", "y": "y", "thickness": "Thickness",
+    "object": "Object", "radius": "Radius", "ratio": "Axial ratio", "phi": "Angle of the long axis",
+    "phi_1": "Angle of line 1", "phi_2": "Angle of line 2",
 }
+#: Kinds without a choice of the unit of the angles.
+_PLAIN = (*FOLD_KINDS, *STRAIN_KINDS)
 _OPTIONAL = ("side", "sense", "vergence")
 _KEYS = {"planes": (Plane,), "lines": (Line,), "directions": ("azimuth", "length"),
          "faults": (Plane, "striation"), "boundary": ("x", "y"), "thicknesses": ("layer",),
-         "folds": (*((axis, i) for i in "123" for axis in "xy"), "vergence")}
+         "folds": (*((axis, i) for i in "123" for axis in "xy"), "vergence"),
+         "ellipses": ("ratio", "phi"), "centres": ("x", "y", "radius"),
+         "outlines": ("object", "x", "y"), "line pairs": (("phi", "1"), ("phi", "2"))}
+#: These have columns of other kinds too, and are tried first.
+_FIRST = (("faults", 0), ("outlines", 0), ("centres", 1))
 
 
 def _known_columns(names, kind):
@@ -66,10 +81,10 @@ def _known_columns(names, kind):
 
 def guess(names):
     """Kind, form and columns that fit the names of the columns."""
-    for kind in ("faults", *FORMS):  # faults first: their files also have planes and lines
-        forms = FORMS[kind]
+    first = [(kind, list(enumerate(FORMS[kind]))[lowest:]) for kind, lowest in _FIRST]
+    for kind, forms in (*first, *((kind, list(enumerate(FORMS[kind]))) for kind in FORMS)):
         found = _known_columns(names, kind)
-        for index, (_, keys) in reversed(list(enumerate(forms))):
+        for index, (_, keys) in reversed(forms):
             if all(key in found for key in keys if key not in _OPTIONAL):
                 return kind, index
     return "planes", 0
@@ -192,7 +207,7 @@ class OpenDialog(QtWidgets.QDialog):
         keys = self.written.currentData() or ()
         for key, box in self.columns.items():
             self.form.setRowVisible(box, key in keys)
-        self.form.setRowVisible(self.unit, self.kind.currentData() not in FOLD_KINDS)
+        self.form.setRowVisible(self.unit, self.kind.currentData() not in _PLAIN)
         self._show_right_hand()
 
     def _show_right_hand(self):
@@ -222,7 +237,7 @@ class OpenDialog(QtWidgets.QDialog):
                 raise ValueError(f"choose the column for {_NAMES[key].lower()}")
         options = {"columns": columns, **self._source(),
                    "on_error": "skip" if self.skip.isChecked() else "raise"}
-        if self.kind.currentData() not in FOLD_KINDS:
+        if self.kind.currentData() not in _PLAIN:
             options["unit"] = self.unit.currentData()
         if self.right_hand.isVisibleTo(self):
             options["right_hand_rule"] = self.right_hand.isChecked()

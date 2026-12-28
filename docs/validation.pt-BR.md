@@ -145,6 +145,8 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 - A precisão é a dos cliques. Em um estereograma com raio de 200 pixels, 1 pixel equivale a cerca de 0,4° no centro. Na borda de uma rede ortográfica, a precisão é muito pior. Use uma imagem grande.
 - Pontos sobrepostos em um estereograma contam como um só; por isso, a estatística de uma reconstrução pode ser diferente da dos dados originais.
 - A imagem deve ter a mesma escala nas duas direções. As fotos devem ser tiradas perpendicularmente ao plano medido; o pyfabric não corrige a perspectiva.
+- Efeito dos cliques no strain, em 300 simulações para cada caso, com R verdadeiro de 2 a 30°. As faixas têm 90% dos resultados. Com 15 objetos de `data/objects.png` e erro de 2 pixels, R ficou entre 1,7 e 2,2 com elipses e entre 1,7 e 2,1 com contornos, e φ entre 24° e 36°. Com erro de 1 pixel, a faixa é quase a mesma: ela vem do pequeno número de objetos. Com os 12 fósseis de `data/fossils.png` e erro de 2 pixels, R ficou entre 1,8 e 2,2.
+- Os contornos só precisam de 6 a 8 cantos. Em objetos com 30 pixels de diâmetro e erro de 2 pixels, um R verdadeiro de 2 virou 1,9 com 8 cantos e 1,6 com 20, porque os erros aumentam o contorno em todas as direções.
 - A janela foi testada em um Mac, com cliques simulados. Não foi testada em Windows nem em Linux.
 
 ## Fontes

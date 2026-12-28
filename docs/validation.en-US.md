@@ -145,6 +145,8 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 - The precision is that of the clicks. On a stereonet with a radius of 200 pixels, 1 pixel is about 0.4° in the centre. At the edge of an orthographic net it is much worse. Use a large picture.
 - Points that overlap on a stereonet count as one, so statistics from a reconstruction can differ from those of the original data.
 - The picture must have the same scale in both directions. Photos must be taken perpendicular to the plane that is measured; pyfabric does not correct perspective.
+- Effect of the clicks on strain, in 300 simulations for each case, with a true R of 2 at 30°. The ranges have 90% of the results. With 15 objects of `data/objects.png` and an error of 2 pixels, R was 1.7 to 2.2 with ellipses and 1.7 to 2.1 with outlines, and φ was 24° to 36°. With an error of 1 pixel the range is almost the same: it comes from the small number of objects. With the 12 fossils of `data/fossils.png` and an error of 2 pixels, R was 1.8 to 2.2.
+- Outlines need only 6 to 8 corners. In objects with a diameter of 30 pixels and an error of 2 pixels, a true R of 2 became 1.9 with 8 corners and 1.6 with 20, because the errors make the outline larger in every direction.
 - The window was tested on a Mac, with simulated clicks. It was not tested on Windows or Linux.
 
 ## Sources

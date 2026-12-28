@@ -80,14 +80,19 @@ def _draw_boundaries(figure, sets):
         ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.05), ncols=2, frameon=False)
 
 
+def usable_folds(sets, diagram):
+    return [item for item in sets if item.visible and item.kind in _USES[diagram]]
+
+
 def diagram_with_data(sets, diagram, checked=None):
     """The diagram to show after a change in the check marks.
 
-    It is the one of the data set that was just checked. Otherwise it is the same or, if
-    none of its data are checked, one that has checked data.
+    It is the one of the data set that was just checked: the last one that the user chose for
+    it, or that of its kind. Otherwise it is the same or, if none of its data are checked,
+    one that has checked data.
     """
     if checked is not None and checked.kind in DIAGRAMS:
-        return diagram if checked.kind in _USES[diagram] else DIAGRAMS[checked.kind]
+        return checked.diagram or DIAGRAMS[checked.kind]
     kinds = {item.kind for item in sets if item.visible and len(item)}
     if kinds.intersection(_USES[diagram]):
         return diagram

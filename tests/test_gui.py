@@ -10,10 +10,11 @@ from matplotlib.backend_bases import MouseEvent
 from matplotlib.figure import Figure
 
 from pyfabric import (
-    Line, Plane, VollmerDiagram, WoodcockDiagram, angle_between, circular_statistics,
-    dip_isogons, fabric_indices, find_clusters, fold_shape, intersection, line_from_pitch,
-    mean_orientation, pitch, plane_from_lines, project, read_faults, read_folds,
-    read_lines, read_planes, read_thicknesses, right_dihedra, rotate, significance,
+    FryDiagram, Line, Plane, VollmerDiagram, WellmanDiagram, WoodcockDiagram, angle_between,
+    circular_statistics, dip_isogons, fabric_indices, find_clusters, fold_shape, intersection,
+    line_from_pitch, mean_orientation, outline_centres, pitch, plane_from_lines, project,
+    projection_strain, read_ellipses, read_faults, read_folds, read_lines, read_markers,
+    read_outlines, read_planes, read_thicknesses, rf_phi, right_dihedra, rotate, significance,
     stress_on_plane, stress_ratio, symmetry_plane, theoretical_striations,
 )
 from pyfabric.gui.calculate import OPERATIONS, calculate, group_sets, rotated_set
@@ -29,12 +30,16 @@ from pyfabric.gui.plots import (
     FABRIC_DIAGRAMS, FabricOptions, RoseOptions, StereonetOptions, draw_fabric, draw_rose,
     draw_stereonet,
 )
+from pyfabric.gui.strain_plots import Ellipse, StrainOptions, draw_strain, has_radii
 
 DATA = os.path.join(os.path.dirname(__file__), "..", "data")
 
 
 sys.path.insert(0, DATA)
-from generate_data import FOLD  # noqa: E402
+from generate_data import (  # noqa: E402
+    FOLD, FOSSILS, OBJECTS, strained_fossils, strained_objects,
+    strained_picture,
+)
 
 
 def file(name):
@@ -242,7 +247,7 @@ def test_fabric_diagrams_with_few_data(key, n):
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6 import QtCore, QtWidgets  # noqa: E402
+from PySide6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
 from pyfabric.gui.open_dialog import OpenDialog, guess  # noqa: E402
 from pyfabric.gui.window import Window  # noqa: E402
@@ -1052,12 +1057,12 @@ def test_folds_tab(window):
         window.tabs.setCurrentWidget(tab)
 
 
-def picture_click(tool, x, y, button=1):
+def picture_click(tool, x, y, button=1, double=False):
     """Click on a pixel of the picture, wherever it is on the screen."""
     tool.canvas.draw()
     place = tool.ax.transData.transform(tool.view.transform((x, y)))
     tool.canvas.callbacks.process("button_press_event", MouseEvent(
-        "button_press_event", tool.canvas, *place, button=button))
+        "button_press_event", tool.canvas, *place, button=button, dblclick=double))
 
 
 def fold_pixel(x, y):
@@ -1192,7 +1197,10 @@ def test_check_marks_in_the_folds_tab(window):
         check(row, False)
     assert options.diagram == "fourier"
     check(1, True)
-    assert options.diagram == "isogons" and shown() == ["fold_upper"]
+    assert options.diagram == "thickness"  # chosen before for this boundary
+    choose(window.folds_panel.controls["diagram"], "isogons")
+    assert shown() == ["fold_upper"]
+    window.sets[2].diagram = None
     check(2, True)
     assert options.diagram == "isogons" and shown() > 2
     check(2, False)
@@ -1284,3 +1292,454 @@ def test_several_layers(window):
     assert shown() == ["photo 3, upper", "photo 2, lower"]
     panel.layer.setCurrentIndex(panel.layer.findText("photo 3"))
     assert shown() == ["photo 3, upper", "photo 3, lower"]
+
+
+# Strain
+
+STRAIN_FILES = [
+    ("ellipses.csv", "ellipses", 80), ("centres.csv", "centres", 121),
+    ("outlines.csv", "outlines", 60), ("markers.csv", "line pairs", 12)]
+
+
+def strain_set(kind):
+    name = next(name for name, one, _ in STRAIN_FILES if one == kind)
+    columns = {"columns": {"x": "x", "y": "y", "radius": "radius"}} if kind == "centres" else {}
+    return read_data(file(name), kind, **columns)
+
+
+@pytest.mark.parametrize("name, kind, n", STRAIN_FILES)
+def test_open_save_and_read_strain_again(app, tmp_path, name, kind, n):
+    dialog = OpenDialog(file(name))
+    dialog.accept()
+    item = dialog.result_set
+    assert (item.kind, item.count) == (kind, n) and not dialog.notes
+    path = tmp_path / "again.csv"
+    item.save(path, ",")
+    dialog = OpenDialog(path)
+    dialog.accept()
+    assert dialog.result_set.kind == kind
+    np.testing.assert_allclose(dialog.result_set.values, item.values)
+
+
+def test_centres_without_radii(app, tmp_path):
+    path = tmp_path / "a.csv"
+    path.write_text("x,y\n1,2\n3,4\n5,9\n")
+    dialog = OpenDialog(path)
+    assert dialog.kind.currentData() == "boundary"  # the same names: the user chooses
+    choose(dialog.kind, "centres")
+    dialog.accept()
+    assert dialog.result_set.kind == "centres" and dialog.result_set.values.shape == (3, 2)
+    assert not has_radii(dialog.result_set)
+
+
+@pytest.mark.parametrize("kind, good, bad", [
+    ("ellipses", "2,5 30", "0.5 30"), ("centres", "10 20 5", "10 20"),
+    ("centres", "10 20", "10 20 5"), ("outlines", "1 10 20", "10 20"),
+    ("line pairs", "30 -45", "30")])
+def test_typed_values_of_strain(kind, good, bad):
+    item = DataSet("a", kind)
+    item.add(good)
+    with pytest.raises(ValueError, match="ratio must|write it as"):
+        item.add(bad)
+    assert len(item) == 1
+    item.undo()
+    assert len(item) == 0
+
+
+def test_strain_diagrams_are_those_of_the_library():
+    figure, options = Figure(), StrainOptions()
+    item = strain_set("ellipses")
+    result, handles, text = draw_strain(figure, [item], item, options)
+    expected = rf_phi(*read_ellipses(file("ellipses.csv")))
+    assert handles is None and str(expected) in text
+    options.level = 10
+    assert draw_strain(figure, [item], item, options)[0].level == 10
+    item, options.diagram = strain_set("outlines"), "projection"
+    outlines = read_outlines(file("outlines.csv"))
+    result, _, text = draw_strain(figure, [item], item, options)
+    assert str(result) == str(projection_strain(outlines)) and str(result) in text
+    options.diagram, options.normalised = "fry", True
+    plot, handles, _ = draw_strain(figure, [item], item, options)
+    np.testing.assert_allclose(
+        plot.offsets, FryDiagram(*outline_centres(outlines), ax=Figure().add_subplot()).offsets)
+    assert handles.ellipse.ratio == 1 and not handles.ellipse.adjusted
+    item, options.diagram = strain_set("line pairs"), "wellman"
+    plot, handles, text = draw_strain(figure, [item], item, options)
+    pairs = read_markers(file("markers.csv"))
+    np.testing.assert_allclose(
+        plot.points, WellmanDiagram(*pairs, ax=Figure().add_subplot()).points)
+    assert "not a result" in text
+
+
+def test_strain_without_a_result():
+    figure = Figure()
+    few = DataSet("few", "ellipses", [[2, 30]])
+    assert "at least 5 objects" in draw_strain(figure, [few], few, StrainOptions())[2]
+    points = DataSet("a", "centres", [[0, 0], [5, 1], [2, 9]])
+    text = draw_strain(figure, [points], points, StrainOptions("fry", normalised=True))[2]
+    assert "needs the radius" in text and not figure.axes
+    for diagram in ("rf_phi", "fry", "projection", "wellman"):
+        assert "needs" in draw_strain(figure, [], None, StrainOptions(diagram))[2]
+    points.visible = False
+    assert "Check the data" in draw_strain(figure, [points], None, StrainOptions("fry"))[2]
+
+
+def test_move_an_ellipse():
+    circle = Ellipse(2.0, 2.0)
+    a = np.radians(30)
+    one = circle.moved("first", 2 * np.cos(a), 2 * np.sin(a))
+    assert (one.ratio, one.direction, one.long_axis) == pytest.approx((2, 30, 4))
+    # The short axis can become the long one, without a jump.
+    other = one.moved("second", -3 * np.sin(a), 3 * np.cos(a))
+    assert (other.ratio, other.direction, other.long_axis) == pytest.approx((1.5, -60, 6))
+    larger = one.moved("size", 4 * np.cos(a), 4 * np.sin(a))
+    assert (larger.ratio, larger.direction, larger.long_axis) == pytest.approx((2, 30, 8))
+    for handle in ("first", "second", "size"):
+        moved = one.moved(handle, 0, 0)
+        assert np.isfinite(moved.ratio) and moved.ratio <= 200
+    np.testing.assert_allclose(Ellipse.of(2, 30, 4).ends(), one.ends())
+
+
+def strain_mouse(window, name, x, y, button=None):
+    canvas = window.strain.canvas
+    canvas.draw()
+    place = window.handles.ax.transData.transform((x, y))
+    canvas.callbacks.process(name, MouseEvent(name, canvas, *place, button=button))
+
+
+def drag(window, start, end):
+    strain_mouse(window, "button_press_event", *start, 1)
+    for part in (0.5, 1):
+        strain_mouse(window, "motion_notify_event",
+                     *(np.array(start) * (1 - part) + np.array(end) * part))
+    strain_mouse(window, "button_release_event", *end, 1)
+
+
+def test_drag_the_ellipse_of_the_window(window, tmp_path):
+    item = strain_set("line pairs")
+    window.add_set(item)
+    panel, a = window.strain_panel, np.radians(30)
+    assert window.tabs.currentWidget() is window.strain
+    assert panel.options.diagram == "wellman" and not panel.again.isEnabled()
+    long = 2 * np.hypot(np.cos(a), 2 * np.sin(a))  # through the two reference points
+    drag(window, (1, 0), (long / 2 * np.cos(a), long / 2 * np.sin(a)))
+    drag(window, window.handles.ellipse.ends()[2], (-long / 4 * np.sin(a), long / 4 * np.cos(a)))
+    ellipse = window.handles.ellipse
+    assert (ellipse.ratio, ellipse.direction) == pytest.approx((2, 30), abs=1e-6)
+    assert panel.values["ratio"].value() == 2 and "R = 2.00" in window.results.toPlainText()
+    # The strain of the file: the points are on this ellipse.
+    points = WellmanDiagram(*item.values.T, ax=Figure().add_subplot()).points
+    along, across = ellipse._own_axes(*points.T)
+    distance = np.hypot(2 * along / ellipse.first, 2 * across / ellipse.second)
+    np.testing.assert_allclose(distance, 1, atol=0.1)
+    # Far from the ellipse and with the zoom on, nothing moves.
+    drag(window, (0.1, 0.1), (0.5, 0.5))
+    window.strain.toolbar.zoom()
+    drag(window, ellipse.ends()[0], (1, 1))
+    window.strain.toolbar.zoom()
+    assert window.handles.ellipse == ellipse
+    panel.values["ratio"].setValue(3)
+    assert window.handles.ellipse.ratio == pytest.approx(3)
+    assert window.handles.ellipse.long_axis == pytest.approx(long)
+    # It is kept with its data, and not saved with the squares.
+    window.add_set(strain_set("ellipses"))
+    assert window.handles is None
+    assert panel.options.diagram == "rf_phi" and not panel.values["ratio"].isEnabled()
+    window.list.setCurrentRow(0)
+    assert window.handles.ellipse.ratio == pytest.approx(3)
+    window.save_figure(tmp_path / "a.png")
+    assert (tmp_path / "a.png").exists() and window.handles.squares.get_visible()
+    panel.again.click()
+    assert window.handles.ellipse.ratio == 1 and not panel.again.isEnabled()
+    panel.controls["ellipse"].setChecked(False)
+    assert window.handles is None
+
+
+def test_check_marks_in_the_strain_tab(window):
+    panel, checked = window.strain_panel, QtCore.Qt.CheckState
+    for kind in ("ellipses", "centres", "outlines"):
+        window.add_set(strain_set(kind))
+    window.add_set(DataSet("second", "ellipses", strain_set("ellipses").values[:20]))
+    ellipses, centres, outlines, second = window.sets
+    assert panel.set is second
+    window.list.item(3).setCheckState(checked.Unchecked)
+    assert panel.set is ellipses
+    window.list.item(0).setCheckState(checked.Unchecked)
+    assert panel.options.diagram == "projection" and panel.set is outlines
+    window.list.item(2).setCheckState(checked.Unchecked)
+    assert panel.set is centres
+    window.list.item(0).setCheckState(checked.Checked)
+    assert panel.options.diagram == "rf_phi" and panel.set is ellipses
+    choose(panel.controls["diagram"], "projection")
+    assert panel.set is None and "Check the data" in window.results.toPlainText()
+    for row in (0, 1):
+        window.list.item(row).setCheckState(checked.Unchecked)
+    assert "Check the data" in window.results.toPlainText()
+    for tab in (window.stereonet, window.rose, window.fabric, window.folds, window.faults):
+        window.tabs.setCurrentWidget(tab)
+
+
+def test_each_data_set_goes_back_to_its_diagram(window):
+    panel = window.strain_panel
+    for kind in ("ellipses", "outlines", "centres"):
+        window.add_set(strain_set(kind))
+    for row, diagram in ((2, "fry"), (1, "projection"), (0, "rf_phi"), (2, "fry"),
+                         (1, "projection")):
+        window.list.setCurrentRow(row)
+        assert (panel.options.diagram, panel.set) == (diagram, window.sets[row])
+    choose(panel.controls["diagram"], "fry")  # chosen for the outlines: it is kept
+    assert panel.set is window.sets[1]
+    window.list.setCurrentRow(0)
+    window.list.setCurrentRow(1)
+    assert (panel.options.diagram, panel.set) == ("fry", window.sets[1])
+    choose(panel.controls["diagram"], "projection")
+    window.list.setCurrentRow(2)
+    window.close_set()
+    assert panel.options.diagram == "projection"
+
+    folds = window.folds_panel
+    window.add_set(read_data(file("fold_upper.csv"), "boundary"))
+    window.add_set(DataSet("t", "thicknesses", [[0, 1], [30, 0.9]]))
+    assert folds.options.diagram == "thickness"
+    window.list.setCurrentRow(2)
+    assert folds.options.diagram == "isogons"
+    choose(folds.controls["diagram"], "thickness")
+    window.list.setCurrentRow(0)
+    window.list.setCurrentRow(2)
+    assert folds.options.diagram == "thickness"
+
+
+def test_panels_fit_without_a_horizontal_scroll_bar(window):
+    for i in range(window.panels.count()):
+        window.tabs.setCurrentIndex(i)
+        QtWidgets.QApplication.processEvents()
+        assert window.panels.widget(i).horizontalScrollBar().maximum() == 0
+
+
+# Position of the objects of data/objects.png and data/fossils.png
+
+
+def pixels(centre, shape, places, size):
+    x, y = (np.array(centre)[:, None] + shape @ np.array(places, dtype=float).T)
+    return np.column_stack([size[0] / 2 + x, size[1] / 2 - y])
+
+
+def axes_of(shape):
+    """Ends of the two axes, as places of the circle that became the object."""
+    _, _, turn = np.linalg.svd(shape)
+    return [turn[0], -turn[0], turn[1], -turn[1]]
+
+
+def corners(n):
+    t = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    return np.column_stack([np.cos(t), np.sin(t)])
+
+
+@pytest.fixture
+def strain_tool(window):
+    window.strain_panel.picture_wanted.emit()
+    tool = window.strain_picture
+    assert tool.isVisible() and tool.help.text() == "Open a picture"
+    tool.open_picture(file("objects.png"))
+    return tool
+
+
+def test_click_ellipses_on_a_picture(window, strain_tool):
+    tool, objects = strain_tool, strained_objects()[:12]
+    expected = []
+    for number, (centre, shape) in enumerate(objects, start=1):
+        size = np.linalg.svd(shape)[1]
+        expected.append(size[0] / size[1])
+        for i, point in enumerate(pixels(centre, shape, axes_of(shape), OBJECTS["size"])):
+            assert f"Object {number}, {i + 1} of 4" in tool.help.text()
+            dashed = [line for line in tool.ax.lines if line.get_linestyle() == "--"]
+            assert len(dashed) == (i >= 2)
+            picture_click(tool, *point)
+            picture_click(tool, *point, double=True)  # counts once
+        if number == 10:
+            tool.add.click()
+    picture_click(tool, 5, 5)  # an object that is not complete waits
+    tool.add.click()
+    assert len(tool.points["ellipse"]) == 1 and not tool.add.isEnabled()
+    item = window.selected
+    assert (item.name, item.kind, len(window.sets), len(item)) == ("objects", "ellipses", 1, 12)
+    np.testing.assert_allclose(item.values[:, 0], expected, rtol=1e-3)
+    assert "12 objects" in window.results.toPlainText()
+    window.undo_action.trigger()
+    assert len(item) == 10
+
+
+def test_click_outlines_and_centres_on_a_picture(window, strain_tool):
+    tool, objects = strain_tool, strained_objects()[:12]
+    choose(tool.mode, "outlines")
+    clicked = []
+    for number, (centre, shape) in enumerate(objects):
+        points = pixels(centre, shape, corners(7), OBJECTS["size"])
+        clicked.append(points * (1, -1) + (0, OBJECTS["size"][1]))
+        for point in points:
+            picture_click(tool, *point)
+        assert tool.close_outline.isEnabled()
+        if number % 2:
+            tool.close_outline.click()
+        else:
+            picture_click(tool, *points[0] + 0.7)
+        assert len(tool.objects) == number + 2
+    tool.undo_button.click()  # opens the last one again
+    assert len(tool.objects) == 12 and len(tool.objects[-1]) == 7
+    tool.close_outline.click()
+    tool.add.click()
+    item = window.selected
+    assert (item.kind, item.count) == ("outlines", 12)
+    expected = projection_strain(clicked)
+    assert str(expected) in window.results.toPlainText()
+    # More outlines of the same picture go to the same data.
+    for point in pixels(*objects[0], corners(6), OBJECTS["size"]):
+        picture_click(tool, *point)
+    tool.close_outline.click()
+    tool.add.click()
+    assert window.selected is item and item.count == 13
+
+    choose(tool.mode, "circles")
+    for centre, shape in objects[:4]:
+        nearest = axes_of(shape)[2]
+        for point in pixels(centre, shape, [(0, 0), nearest], OBJECTS["size"]):
+            picture_click(tool, *point)
+    tool.add.click()
+    centres = window.selected
+    assert centres.kind == "centres" and centres.values.shape == (4, 3)
+    np.testing.assert_allclose(
+        centres.values[:, 2], [np.linalg.svd(shape)[1][1] for _, shape in objects[:4]], atol=0.01)
+    np.testing.assert_allclose(
+        centres.values[:, :2],
+        [np.array(centre) + np.array(OBJECTS["size"]) / 2 for centre, _ in objects[:4]], atol=0.01)
+    tool.clear_button.click()
+    choose(tool.mode, "centres")
+    for x in (10, 20, 45):
+        picture_click(tool, x, 10 + x)
+    tool.add.click()
+    assert window.selected is not centres and window.selected.values.shape == (3, 2)
+    assert window.selected.name == "objects 2"
+
+
+def test_click_fossils_on_a_picture_that_is_turned(window, strain_tool):
+    tool, size = strain_tool, FOSSILS["size"]
+    tool.open_picture(file("fossils.png"))
+    choose(tool.mode, "pairs")
+    # With a reference line at 10°, the ellipse is at 30° - 10° from it.
+    tool.targets["level"].setChecked(True)
+    for x in (100, 500):
+        picture_click(tool, x, 400 - np.tan(np.radians(10)) * x)
+    assert tool.target == "pair" and "turned 10.0°" in tool.message.text()
+    for centre, shape in strained_fossils():
+        for point in pixels(centre, shape, [(-1, 0), (1, 0), (0, 0), (0, 1)], size):
+            picture_click(tool, *point)
+    tool.add.click()
+    item = window.selected
+    assert item.kind == "line pairs" and len(item) == 12
+    points = WellmanDiagram(*item.values.T, ax=Figure().add_subplot()).points
+    a = np.radians(20)
+    ellipse = Ellipse.of(2, 20, 2 * np.hypot(np.cos(a), 2 * np.sin(a)))
+    along, across = ellipse._own_axes(*points.T)
+    np.testing.assert_allclose(
+        np.hypot(2 * along / ellipse.first, 2 * across / ellipse.second), 1, atol=1e-3)
+    tool.close()
+    tool.open_beside()  # without marks
+    assert tool.ax is not None and not tool.points["pair"] and not tool.points["level"]
+
+
+def test_undo_in_the_strain_picture(window, strain_tool):
+    tool = strain_tool
+    for x in (100, 140, 180, 220, 260):
+        picture_click(tool, x, x)
+    assert len(tool.objects) == 2
+    tool.undo_button.click()
+    tool.undo_button.click()  # also from a complete object
+    assert len(tool.points["ellipse"]) == 3 and "4 of 4" in tool.help.text()
+    tool.targets["level"].setChecked(True)
+    picture_click(tool, 50, 50)
+    picture_click(tool, 50, 50)
+    assert "are the same" in tool.message.text() and not tool.add.isEnabled()
+    tool.clear_button.click()
+    assert not any(tool.points.values())
+    choose(tool.mode, "pairs")
+    for x, y in ((100, 100), (100, 100), (150, 100), (150, 100), (150, 160)):
+        picture_click(tool, x, y)  # two lines with a common end; no line without length
+    assert len(tool.objects) == 2
+    tool.add.click()
+    np.testing.assert_allclose(window.selected.values, [[0, 90]], atol=1e-6)
+
+
+def pointer(tool, kind, x, y):
+    """Move the mouse to a pixel of the picture, or click there, as the system does."""
+    canvas, kinds, button = tool.canvas, QtCore.QEvent.Type, QtCore.Qt.MouseButton
+    column, row = tool.ax.transData.transform(tool.view.transform((x, y)))
+    ratio = canvas.device_pixel_ratio
+    place = QtCore.QPointF(np.floor(column / ratio), np.floor(canvas.height() - row / ratio))
+    held = button.LeftButton if kind == "click" else button.NoButton
+    QtWidgets.QApplication.sendEvent(canvas, QtGui.QMouseEvent(
+        kinds.MouseButtonPress if kind == "click" else kinds.MouseMove, place,
+        QtCore.QPointF(canvas.mapToGlobal(place)), held, held,
+        QtCore.Qt.KeyboardModifier.NoModifier))
+
+
+def test_pointer_and_magnifier_on_a_picture(window, strain_tool):
+    tool, shapes = strain_tool, QtCore.Qt.CursorShape
+    choose(tool.mode, "centres")
+    tool.canvas.draw()
+    assert not tool.magnifier.isVisible()
+    rng = np.random.default_rng(0)
+    places = np.column_stack([rng.uniform(20, 780, 40), rng.uniform(20, 580, 40)])
+    for place in places:
+        pointer(tool, "move", *place)
+        assert tool.magnifier.isVisible()
+        assert tool.canvas.cursor().shape() == shapes.BitmapCursor
+        # Never over the place to be clicked.
+        column, row = tool.ax.transData.transform(place) / tool.canvas.device_pixel_ratio
+        assert not tool.magnifier.geometry().contains(
+            QtCore.QPoint(int(column), int(tool.canvas.height() - row)))
+        pointer(tool, "click", *place)
+        # What is clicked is in the middle of the magnifier.
+        here = tool.magnifier._to_here(tool.ax.transData.transform(tool.points["centre"][-1]))
+        np.testing.assert_allclose(here, tool.magnifier.SIZE / 2, atol=1e-6)
+    errors = np.array(tool.points["centre"]) - places
+    pixel = 800 / tool.ax.get_window_extent().width * tool.canvas.device_pixel_ratio
+    assert np.abs(errors).max() <= 0.51 * pixel
+    assert np.abs(errors.mean(axis=0)).max() < 0.2 * pixel  # not to one side
+
+    tool.magnify.setChecked(False)
+    pointer(tool, "move", 400, 300)
+    assert not tool.magnifier.isVisible() and tool.canvas.aiming
+    tool.magnify.setChecked(True)
+    tool.toolbar.zoom()  # its own pointer
+    pointer(tool, "move", 410, 300)
+    assert not tool.magnifier.isVisible()
+    assert tool.canvas.cursor().shape() == shapes.CrossCursor
+    tool.toolbar.zoom()
+    pointer(tool, "move", 400, 300)
+    assert tool.magnifier.isVisible()
+    assert tool.canvas.cursor().shape() == shapes.BitmapCursor
+
+
+def test_magnifier_shows_the_picture(window, strain_tool):
+    """The middle of the magnifier has the grey level of the picture there."""
+    tool = strain_tool
+    tool.canvas.draw()
+    pixels = strained_picture(OBJECTS["size"], strained_objects())
+    for turn in (False, True):
+        if turn:
+            tool.targets["level"].setChecked(True)
+            for x in (100, 500):
+                picture_click(tool, x, 400 - np.tan(np.radians(10)) * x)
+            tool.canvas.draw()
+        for centre, _ in strained_objects()[:8]:
+            x, y = 400 + centre[0], 300 - centre[1]
+            for place in ((x, y), (x + 25, y + 25)):
+                column, row = np.round(place).astype(int)
+                around = pixels[row - 2:row + 3, column - 2:column + 3]
+                if around.min() != around.max():  # an edge
+                    continue
+                pointer(tool, "move", column, row)
+                shown = tool.magnifier.grab().toImage()
+                ratio = shown.devicePixelRatio()
+                middle = int(tool.magnifier.SIZE / 2 * ratio)
+                assert abs(shown.pixelColor(middle, middle).red() - around[2, 2]) <= 2
