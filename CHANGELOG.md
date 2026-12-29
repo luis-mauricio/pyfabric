@@ -7,6 +7,8 @@
 - The name is now written PyFabric. In the code, it is still `pyfabric`.
 - Magnetic declination: correction of planes, lines, directions, faults and veins, when opening a file or in *Calculate > Magnetic declination*. In the code, `correct_declination`.
 - Window: the other columns of a file, such as the outcrop and the lithology, are shown, can be corrected and are saved. The data can be filtered by them, or separated in one data set for each value.
+- Window: a project file, `.pyfabric`, keeps all the work: data, corrections, filters, options of all the tabs, adjustments made by hand and the map. *File > Open recent* has the last 10 files.
+- Window: *File > Settings* has a light mode and a dark mode. By default, the window follows the system.
 - Correction in the window: a part of the legend could be outside the figure, for example in a maximized window.
 - Window: *File > Exit* closes the program, also on the Mac.
 - Window: the messages at the bottom are in bold and stay for 20 seconds.

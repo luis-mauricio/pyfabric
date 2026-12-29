@@ -560,7 +560,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 | Etapa | Sugestões | Situação |
 |---|---|---|
 | **11A** | 1. Corrigir textos desatualizados; 2. Testes automáticos em Windows e macOS; 3. Versão, citação e orientações para colaborar | Concluída |
-| **11B** | 5. Salvar e reabrir o trabalho; 6. Manter as outras colunas e filtrar por elas; 7. Declinação magnética | Em andamento |
+| **11B** | 5. Salvar e reabrir o trabalho; 6. Manter as outras colunas e filtrar por elas; 7. Declinação magnética | Concluída |
 | **11C** | 8. Inversão de tensões e eixos P e T; 9. Margens de erro; 10. Rf/φ pelo método das matrizes | A fazer |
 | **11D** | 4. Exemplos com dados reais publicados | A fazer |
 | **Depois, prioridade B** | 11. Símbolos de camadas horizontais, verticais e invertidas; 12. Troca de dados com SIG; 13. Elipses de Fry e Wellman ajustadas pelo programa; 14. Contornos de Kamb; 15. Levar para a janela o que só existe no código; 16. Relatório com todos os resultados; 17. Janela em português; 18. Dobras cônicas | A fazer |
@@ -579,6 +579,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 
 - [x] **11B.1** Declinação magnética
 - [x] **11B.2** Outras colunas e filtro
-- [ ] **11B.3** Projeto e arquivos recentes
+- [x] **11B.3** Projeto e arquivos recentes
+- [x] **11B.4** Configurações (*File > Settings*): modo claro, modo escuro ou o do sistema, que é o padrão. Pedido do usuário em 29/12/2026
 
 A sugestão 21 muda a forma de uso descrita no objetivo. O texto do objetivo será revisto quando ela for programada.

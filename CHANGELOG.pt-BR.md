@@ -7,6 +7,8 @@
 - O nome agora é escrito PyFabric. No código, continua `pyfabric`.
 - Declinação magnética: correção de planos, linhas, direções, falhas e veios, ao abrir um arquivo ou em *Calculate > Magnetic declination*. No código, `correct_declination`.
 - Janela: as outras colunas de um arquivo, como o afloramento e a litologia, são mostradas, podem ser corrigidas e são salvas. Os dados podem ser filtrados por elas ou separados em um conjunto para cada valor.
+- Janela: um arquivo de projeto, `.pyfabric`, guarda todo o trabalho: dados, correções, filtros, opções de todas as abas, ajustes feitos à mão e o mapa. *File > Open recent* tem os últimos 10 arquivos.
+- Janela: *File > Settings* tem um modo claro e um modo escuro. Por padrão, a janela acompanha o sistema.
 - Correção na janela: uma parte da legenda podia ficar fora da figura, por exemplo com a janela maximizada.
 - Janela: *File > Exit* fecha o programa, também no Mac.
 - Janela: as mensagens do rodapé estão em negrito e ficam por 20 segundos.

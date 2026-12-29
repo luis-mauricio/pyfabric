@@ -572,7 +572,12 @@ class DataSet:
         self._saved(path)
 
     def _saved(self, path):
-        self.path, self.changed = Path(path), False
+        self.path = Path(path)
+        self.keep_as_saved()
+
+    def keep_as_saved(self):
+        """There are no changes to be saved now, but there are if something is undone."""
+        self.changed = False
         self._past = [(*data, True, declination) for *data, _, declination in self._past]
 
 

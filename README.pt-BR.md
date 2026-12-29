@@ -87,6 +87,8 @@ Os textos da janela são em inglês.
 3. Os dados aparecem em uma tabela, onde podem ser corrigidos, e nos diagramas. Para tirar um conjunto de dados de um diagrama, desmarque-o na lista.
 4. Escolha o diagrama nas abas e as opções dele no painel da direita.
 5. Salve a figura em PNG, SVG ou PDF, e os dados em CSV ou Excel, no menu *File*.
+6. Para parar e continuar outro dia, escolha *File > Save project*. O arquivo `.pyfabric` guarda os dados, as correções, os filtros, as opções de todas as abas, os ajustes feitos à mão e o mapa com a imagem. Ele não guarda o histórico do desfazer, o zoom, as fotos das janelas em que você clica pontos nem os valores digitados no menu *Calculate*. Abra-o com *File > Open* ou *File > Open recent*.
+7. Em *File > Settings*, escolha o modo claro, o modo escuro ou as cores do sistema, que são o padrão. Os diagramas são sempre brancos, como nas figuras salvas.
 
 | Aba | Arquivos para experimentar | Com o mouse |
 |---|---|---|

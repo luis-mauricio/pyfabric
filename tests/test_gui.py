@@ -1,8 +1,11 @@
 """Window: data sets, plots, dialog to open files, and actions with a simulated mouse."""
 
+import json
 import os
 import subprocess
 import sys
+import zipfile
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -258,6 +261,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
+from pyfabric.gui import project as project_file, settings  # noqa: E402
 from pyfabric.gui.open_dialog import OpenDialog, guess  # noqa: E402
 from pyfabric.gui.window import Window  # noqa: E402
 
@@ -265,6 +269,14 @@ from pyfabric.gui.window import Window  # noqa: E402
 @pytest.fixture(scope="module")
 def app():
     return QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+
+
+@pytest.fixture(autouse=True)
+def preferences(tmp_path_factory, monkeypatch):
+    """The tests do not change the preferences of the user, such as the recent files."""
+    path = str(tmp_path_factory.mktemp("settings") / "test.ini")
+    monkeypatch.setattr(settings, "store", lambda: QtCore.QSettings(
+        path, QtCore.QSettings.Format.IniFormat))
 
 
 @pytest.fixture
@@ -785,6 +797,311 @@ def test_notes_stay_after_the_cone_is_placed(window):
     window.add_set(item)
     cone_click(window, cone_end(window, 0, 50))
     assert "Magnetic declination applied: veins 5° E" in window.results.toPlainText()
+
+
+def fill_window(window):
+    """Work in all the tabs, with options that are not the usual ones."""
+    for item in read_data(file("outcrops.csv"), "planes").separate("lithology"):
+        window.add_set(item)
+    window.set_filter("outcrop", ["1", "3"])
+    window._change(lambda item: item.set_declination(-21.5))
+    window._change(lambda item: item.set_extra(0, 0, "11"))
+    window.selected.color, window.selected.marker = "#123456", "D"
+    for name, kind in (("fractures.csv", "directions"), ("faults.csv", "faults"),
+                       ("quarter_folds.csv", "folds"), ("fold_upper.csv", "boundary"),
+                       ("fold_lower.csv", "boundary"), ("centres.csv", "centres"),
+                       ("ellipses.csv", "ellipses"), ("veins.csv", "veins")):
+        window.add_set(read_data(file(name), kind))
+        if kind == "faults":
+            window._change(lambda item: item.set_used(3, False))
+    for item in read_located(file("stations.csv"), "stations"):
+        window.add_set(item)
+    net, rose = window.stereonet_panel, window.rose_panel
+    net.controls["contours"].setChecked(True)
+    net.controls["statistics"].setChecked(True)
+    choose(net.controls["style"], "steps")
+    choose(net.controls["grid"], 10)
+    net.levels.setText("2 4,5")
+    net._read_levels()
+    choose(rose.controls["interval"], 10)
+    choose(window.fabric_panel.controls["diagram"], "vollmer")
+    window.faults_panel.set_axis("sigma1", Line(30, 5))
+    choose(window.faults_panel.controls["method"], "typed")
+    window.faults_panel.controls["ratio"].setValue(0.35)
+    window._select_set(next(i for i in window.sets if i.name == "fold_upper"))
+    choose(window.folds_panel.controls["diagram"], "isogons")
+    window.folds_panel.controls["step"].setValue(20)
+    window.folds_panel.controls["tilt"].setValue(3)
+    window.tabs.setCurrentWidget(window.strain)
+    window._select_set(next(i for i in window.sets if i.kind == "veins"))
+    window._type_cone("long", 50)
+    window._type_cone("short", 30)
+    window._select_set(next(i for i in window.sets if i.kind == "centres"))
+    window._show_ellipse(Ellipse.of(1.7, 20, 1.1))
+    window.tabs.setCurrentWidget(window.map)
+    area = window.map_panel
+    area.set_picture(Background("map", np.random.default_rng(1).random((40, 50, 3)),
+                                ("43°02'W", "42°58'W", "22°31.5'S", "22°28.5'S")))
+    area.controls["strength"].setValue(50)
+    area.new_diagram(-43.0, -22.5, "geographic")
+    window._select_set(next(i for i in window.sets if i.kind == "faults"))
+    window.tabs.setCurrentWidget(window.faults)
+
+
+def looks(window):
+    """Results, pixels and table of each tab."""
+    found = {}
+    for i in range(window.tabs.count()):
+        window.tabs.setCurrentIndex(i)
+        plot = window.tabs.currentWidget()
+        plot.figure.set_size_inches(7, 6)
+        plot.canvas.draw()
+        found[window.tabs.tabText(i)] = (
+            window.results.toPlainText(), np.asarray(plot.canvas.buffer_rgba()).copy())
+    return found
+
+
+def test_project_keeps_all_the_work(window, app, tmp_path, monkeypatch):
+    fill_window(window)
+    path = tmp_path / "work.pyfabric"
+    before = [window.list.item(i).text().replace(" *", "") for i in range(len(window.sets))]
+    window.save_project(path)
+    assert not window.errors and window.message.text() == "Project saved: work.pyfabric"
+    assert window.windowTitle().endswith("work.pyfabric")
+    assert [window.list.item(i).text() for i in range(len(window.sets))] == before
+    other = Window()
+    monkeypatch.setattr(other, "show_error", window.errors.append)
+    other.show()
+    other.open(path)
+    assert not window.errors and other._may_leave("Quit")
+    assert other.tabs.currentWidget() is other.faults and other.selected.kind == "faults"
+    assert other._snapshot()[0] == window._snapshot()[0]
+    assert other._project_state() == window._project_state()
+    assert [other.list.item(i).text() for i in range(len(other.sets))] == before
+    expected, found = looks(window), looks(other)
+    for tab, (text, pixels) in expected.items():
+        assert found[tab][0] == text, tab
+        assert found[tab][1].shape == pixels.shape
+        # The picture has 256 levels in the file.
+        assert abs(found[tab][1].astype(int) - pixels).max() <= (1 if tab == "Map" else 0), tab
+    item = next(i for i in other.sets if i.name == "outcrops, schist")
+    assert item.declination == -21.5 and item.whole.extra[0, 0] == "11" and item.total == 25
+    assert other._may_leave("Quit")  # looking is not a change
+    other.close()
+
+
+def test_every_example_opens_again_without_changes(window, tmp_path):
+    for name, kind in (("lineation.csv", "lines"), ("lineaments.csv", "directions"),
+                       ("outlines.csv", "outlines"), ("markers.csv", "line pairs"),
+                       ("ellipsoids.csv", "ellipsoids"), ("fold_upper.csv", "boundary")):
+        window.add_set(read_data(file(name), kind, **(
+            {"columns": {"azimuth": "azimuth", "length": "length"}}
+            if name == "lineaments.csv" else {})))
+        window.save_project(tmp_path / "a.pyfabric")
+        old = window.sets[-1]
+        window.open_project(tmp_path / "a.pyfabric")
+        assert window.sets[-1] is not old and window.sets[-1].columns == old.columns
+        np.testing.assert_array_equal(window.sets[-1].values, old.values)
+    window.new_set("centres")
+    window.save_project()
+    window.open_project(tmp_path / "a.pyfabric")
+    assert len(window.sets[-1]) == 0 and not window.errors and not window.questions
+
+
+def test_questions_before_losing_a_project(window, tmp_path):
+    path = tmp_path / "a.pyfabric"
+    window.add_set(DataSet("a", "planes", [[120, 30]]))
+    window._change(lambda item: item.add("110/20"))
+    assert window.list.item(0).text().endswith("*")
+    window.save_project(path)
+    assert not window.list.item(0).text().endswith("*") and window._may_leave("Quit")
+    window.rose_panel.controls["fill"].setChecked(False)  # an option is also a change
+    window.answer = False
+    assert not window._may_leave("Quit")
+    assert window.questions == ["Quit without saving the changes in the project a.pyfabric?"]
+    window.rose_panel.controls["fill"].setChecked(True)
+    assert window._may_leave("Quit") and len(window.questions) == 1
+    window.undo()
+    assert not window._may_leave("Quit") and window.list.item(0).text().endswith("*")
+    window.open_project(path)
+    assert "Open another project without saving" in window.questions[-1] and len(window.selected) == 1
+    window.answer = True
+    window.open_project(path)
+    assert len(window.selected) == 2
+    window.close_all()
+    assert not window.sets and window.project is None and "a.pyfabric" not in window.windowTitle()
+    window.add_set(DataSet("b", "planes", [[120, 30]]))
+    window.answer = False
+    window.open_project(path)
+    assert "closes the data that are open" in window.questions[-1] and window.sets[0].name == "b"
+
+
+def test_close_all_goes_back_to_the_usual_options(window):
+    usual = window._project_state()
+    fill_window(window)
+    window.close_all()
+    assert window._project_state() == usual and not window.sets
+    assert not window.close_all_action.isEnabled() and not window.stereonet_panel.levels.text()
+
+
+def test_projects_that_are_not_valid(window, tmp_path):
+    good = tmp_path / "good.pyfabric"
+    window.add_set(DataSet("a", "planes", [[120, 30]]))
+    window.save_project(good)
+    with zipfile.ZipFile(good) as opened:
+        state = json.loads(opened.read("project.json"))
+
+    def attempt(text):
+        path = tmp_path / "bad.pyfabric"
+        with zipfile.ZipFile(path, "w") as made:
+            made.writestr("project.json", text)
+        window.errors.clear()
+        window.open_project(path)
+        assert window.sets[0].name == "a" and window.project.name == "good.pyfabric"
+        return window.errors[0]
+
+    assert "newer than this one" in attempt(json.dumps({**state, "format": 99}))
+    for change in ({"program": "x"}, {"sets": [{}]}, {"options": 3}, {"map": None},
+                   {"view": {**state["view"], "selected": 7}},
+                   {"sets": [{**state["sets"][0], "values": [[120, 95]]}]},
+                   {"sets": [{**state["sets"][0], "used": []}]}):
+        assert "damaged" in attempt(json.dumps({**state, **change}))
+    assert "damaged" in attempt("{")
+    # Options that are not known are the usual ones.
+    state["options"]["rose"].update(style="x", interval="wide", fill="no", new=1)
+    assert not [e for e in (attempt_ok(window, tmp_path, state),) if e]
+    assert window.rose_panel.options.style == "block"
+    (tmp_path / "text.pyfabric").write_text("not a zip")
+    window.errors.clear()
+    for name in ("text.pyfabric", "missing.pyfabric"):
+        window.open_project(tmp_path / name)
+    assert "not a project" in window.errors[0] and "missing" in window.errors[1]
+
+
+def attempt_ok(window, folder, state):
+    path = folder / "ok.pyfabric"
+    with zipfile.ZipFile(path, "w") as made:
+        made.writestr("project.json", json.dumps(state))
+    window.errors.clear()
+    window.open_project(path)
+    return window.errors
+
+
+def test_an_error_does_not_lose_the_file(window, tmp_path, monkeypatch):
+    path = tmp_path / "a.pyfabric"
+    window.add_set(DataSet("a", "planes", [[120, 30]]))
+    window.save_project(path)
+    before = path.read_bytes()
+
+    def fail(*_):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(project_file, "_picture", fail)
+    window.map_panel.set_picture(Background("a", np.zeros((2, 2))))
+    window.save_project()
+    assert window.errors == ["disk full"]
+    window.answer = False
+    assert not window._may_leave("Quit")  # it is not saved
+    assert path.read_bytes() == before and [p.name for p in tmp_path.iterdir()] == ["a.pyfabric"]
+
+
+def test_the_folder_of_the_user_is_not_in_the_project(window, tmp_path):
+    inside, outside = tmp_path / "work" / "data", tmp_path / "private"
+    for folder in (inside, outside):
+        folder.mkdir(parents=True)
+        (folder / "a.csv").write_text("dip_direction,dip\n120,30\n")
+        window.add_set(read_data(folder / "a.csv", "planes"))
+    path = tmp_path / "work" / "a.pyfabric"
+    window.save_project(path)
+    with zipfile.ZipFile(path) as made:
+        text = made.read("project.json").decode()
+    assert "private" not in text and str(tmp_path) not in text and '"data/a.csv"' in text
+    window.open_project(path)
+    assert window.sets[0].path == (inside / "a.csv").resolve() and window.sets[1].path is None
+
+
+@pytest.mark.parametrize("pixels", [
+    np.arange(256, dtype=np.uint8).reshape(16, 16), np.random.default_rng(0).random((5, 6, 4)),
+    np.array([[0, 1000], [500, 2000]], dtype=np.uint16)])
+def test_pictures_of_a_project(tmp_path, pixels):
+    project_file.write_project(tmp_path / "a.pyfabric", {}, [], pixels)
+    _, _, found = project_file.read_project(tmp_path / "a.pyfabric")
+    low, high = (0, 1) if pixels.dtype.kind == "f" else (0, pixels.max())
+    np.testing.assert_allclose(found, (pixels - low) / (high - low), atol=0.0021)
+
+
+def test_recent_files(window, tmp_path):
+    menu = window.recent.menu
+    assert not menu.isEnabled()
+    window.add_set(DataSet("a", "planes", [[120, 30]]))
+    for i in range(12):
+        window.save_project(tmp_path / f"{i}.pyfabric")
+    assert [Path(p).name for p in window.recent.paths()] == [
+        f"{i}.pyfabric" for i in range(11, 1, -1)]
+    assert menu.isEnabled() and len(menu.actions()) == 12
+    assert menu.actions()[0].text().startswith("11.pyfabric")
+    menu.actions()[3].trigger()
+    assert window.project.name == "8.pyfabric" and window.recent.paths()[0].endswith("8.pyfabric")
+    (tmp_path / "11.pyfabric").unlink()
+    menu.actions()[1].trigger()
+    assert "not there" in window.errors[0] and len(window.recent.paths()) == 9
+    assert Window().recent.paths() == window.recent.paths()  # after closing the program
+    menu.actions()[-1].trigger()
+    assert not window.recent.paths() and not menu.isEnabled()
+
+
+def test_appearance(window, app, monkeypatch):
+    used = []
+    hints = type("Hints", (), {"setColorScheme": lambda _, scheme: used.append(scheme.name),
+                               "colorScheme": lambda _: QtCore.Qt.ColorScheme.Light})()
+    monkeypatch.setattr(QtWidgets.QApplication, "styleHints", lambda *_: hints)
+    settings.use_appearance(app)
+    assert used == ["Unknown"]  # it follows the system
+    window.settings_action.trigger()
+    box = window.settings.appearance
+    assert window.settings.isVisible() and box.currentText() == "Follow the system"
+    choose(box, "dark")
+    assert used[-1] == "Dark" and settings.appearance() == "dark"
+    assert Window().settings.appearance.currentData() == "dark"  # after closing the program
+    choose(box, "light")
+    choose(box, "system")
+    assert used[1:] == ["Dark", "Light", "Unknown"]
+    settings.store().setValue("appearance", "blue")
+    assert settings.appearance() == "system"
+    assert window.settings_action.menuRole() == QtGui.QAction.MenuRole.NoRole
+    window.settings.close()
+
+
+def test_icons_follow_the_colours(window, app):
+    def level():
+        picture = window.stereonet.toolbar._actions["home"].icon().pixmap(24, 24).toImage()
+        colours = [picture.pixelColor(x, y) for x in range(picture.width())
+                   for y in range(picture.height())]
+        return np.mean([c.lightness() for c in colours if c.alpha() > 200])
+
+    usual = app.palette()
+    try:
+        for colour, dark in (("#202020", True), ("#f0f0f0", False)):
+            app.setPalette(QtGui.QPalette(QtGui.QColor(colour)))
+            app.processEvents()
+            assert (level() > 128) == dark
+    finally:
+        app.setPalette(usual)
+
+
+def test_names_of_projects_in_the_dialogs(window, tmp_path, monkeypatch):
+    window.add_set(DataSet("a", "planes", [[120, 30]]))
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName",
+                        lambda *_: (str(tmp_path / "trabalho 1.2"), ""))
+    window.save_project()  # asks the name the first time
+    assert (tmp_path / "trabalho 1.2.pyfabric").exists()
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", None)
+    window.save_project()
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getOpenFileNames",
+                        lambda *_: ([str(tmp_path / "trabalho 1.2.pyfabric")], ""))
+    window.close_all()
+    window.choose_files()
+    assert window.project.name == "trabalho 1.2.pyfabric" and not window.errors
 
 
 DECLINED = [("foliation.csv", "planes", [0]), ("lineation.csv", "lines", [0]),

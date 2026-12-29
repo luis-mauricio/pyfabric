@@ -85,6 +85,8 @@ To check the installation, run `python -m pytest`. It takes one or two minutes, 
 3. The data appear in a table, where you can correct them, and in the diagrams. To leave a data set out of a diagram, uncheck it in the list.
 4. Choose the diagram in the tabs and its options in the panel on the right.
 5. Save the figure as PNG, SVG or PDF, and the data as CSV or Excel, in the *File* menu.
+6. To stop and go on another day, choose *File > Save project*. The `.pyfabric` file keeps the data, the corrections, the filters, the options of all the tabs, the adjustments made by hand and the map with its picture. It does not keep the undo history, the zoom, the pictures of the windows where you click points, and the values typed in the *Calculate* menu. Open it with *File > Open* or *File > Open recent*.
+7. In *File > Settings*, choose the light mode, the dark mode or the colours of the system, which are the default. The diagrams are always white, as in the saved figures.
 
 | Tab | Files to try | With the mouse |
 |---|---|---|

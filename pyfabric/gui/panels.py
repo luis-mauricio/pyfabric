@@ -3,6 +3,7 @@
 from PySide6 import QtCore, QtWidgets
 
 from ..notation import parse_line, parse_number
+from ..orientation import Line
 from . import fold_plots, map_plots, strain_plots
 from .fault_plots import ON_NET, FaultOptions
 from .fold_plots import (
@@ -67,6 +68,39 @@ class Options(QtWidgets.QWidget):
         self.form.addRow(tr(text), box)
         self.controls[field] = box
 
+    def state(self):
+        """Options chosen in the controls, as texts and numbers, for a project."""
+        return {field: float(getattr(self.options, field)) if isinstance(box, DecimalBox)
+                else getattr(self.options, field) for field, box in self.controls.items()}
+
+    def restore(self, state):
+        """Show the options of a project. Those that are missing or not valid are the usual."""
+        usual = type(self.options)()
+        for field, box in self.controls.items():
+            if field not in self.state():
+                continue
+            box.blockSignals(True)
+            for value in (getattr(usual, field), state.get(field, getattr(usual, field))):
+                if isinstance(box, QtWidgets.QCheckBox):
+                    box.setChecked(value is True)
+                    value = box.isChecked()
+                elif isinstance(box, QtWidgets.QComboBox):
+                    choices = [box.itemData(i) for i in range(box.count())]
+                    if value not in choices:
+                        continue
+                    box.setCurrentIndex(choices.index(value))
+                elif isinstance(value, (int, float)):
+                    box.setValue(value)
+                    value = box.value()
+                else:
+                    continue
+                setattr(self.options, field, value)
+            box.blockSignals(False)
+        self._enable()
+
+    def _enable(self):
+        """Enable the controls that the options use."""
+
     def button(self, text, function, tip=""):
         button = QtWidgets.QPushButton(tr(text))
         button.setToolTip(tr(tip))
@@ -118,6 +152,17 @@ class StereonetPanel(Options):
             ("None", None), ("Clockwise", "clockwise"), ("Counterclockwise", "counterclockwise")])
         self.changed.connect(self._enable)
         self._enable()
+
+    def state(self):
+        return {**super().state(), "levels": self.options.levels}
+
+    def restore(self, state):
+        super().restore(state)
+        levels = state.get("levels")
+        self.options.levels = [float(level) for level in levels] if levels else None
+        self.levels.setText(" ".join(f"{level:g}" for level in levels or ()))
+        self.levels.setToolTip("")
+        self.levels.setStyleSheet("")
 
     def _read_levels(self):
         try:
@@ -229,6 +274,25 @@ class FaultPanel(Options):
         self.check("legend", "Legend")
         self.changed.connect(self._enable)
         self._enable()
+
+    def state(self):
+        """Without the axes and the ratio that are calculated from the data."""
+        state, options = super().state(), self.options
+        if options.method != "typed":
+            del state["ratio"]
+        if options.given:
+            state.update({field: None if line is None else [
+                float(line.trend), float(line.plunge)] for field, line in (
+                    ("sigma1", options.sigma1), ("sigma3", options.sigma3))})
+        return state
+
+    def restore(self, state):
+        self._start_placing(None, False)
+        super().restore({"ratio": self.options.ratio, **state})
+        for field in self.axes:
+            line = state.get(field) if self.options.given else None
+            setattr(self.options, field, None if line is None else Line(*line))
+            self.axes[field].setModified(False)
 
     @property
     def place(self):
@@ -344,6 +408,23 @@ class FoldPanel(Options):
         self.controls["diagram"].currentIndexChanged.connect(lambda _: self._remember())
         self.changed.connect(self._enable)
         self._enable()
+
+    def state(self):
+        """Without the options that belong to each layer."""
+        state = super().state()
+        for field in ("upper", "lower", "tilt", "tolerance"):
+            del state[field]
+        return state
+
+    @property
+    def layer_state(self):
+        """The two boundaries in use, and if they were chosen one by one."""
+        return self.options.upper, self.options.lower, self._manual
+
+    def restore_layer(self, upper, lower, manual):
+        self.recent, self.options.upper, self.options.lower = None, None, None
+        self._manual = manual
+        self._use(upper, lower)
 
     def show_kind(self, kind):
         """Choose the diagram for a kind of data."""
@@ -675,6 +756,20 @@ class MapPanel(Options):
         self.changed.connect(self._enable)
         self.controls["diagram"].currentIndexChanged.connect(lambda _: self._fill())
         self._enable()
+
+    def state(self):
+        margins = self.options.margins
+        return {**super().state(), "margins": None if margins is None else list(margins)}
+
+    def restore(self, state, picture=None, diagrams=()):
+        """picture: a Background, or None. diagrams: a list of MapDiagram."""
+        self.place.setChecked(False)
+        options, margins = self.options, state.get("margins")
+        options.margins = None if margins is None else tuple(map(str, margins))
+        options.picture, options.diagrams = picture, list(diagrams)
+        self.margins.write(options.margins)
+        self.picture_margins.write(None if picture is None else picture.margins)
+        super().restore(state)
 
     def show_sets(self, sets):
         """List the data for the diagrams, and forget those of closed data."""

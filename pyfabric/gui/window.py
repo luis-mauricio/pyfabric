@@ -1,5 +1,6 @@
 """Main window: data on the left, plots in the middle, options and results on the right."""
 
+import json
 import sys
 from pathlib import Path
 
@@ -11,7 +12,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from .. import __version__
 from ..clusters import find_clusters
 from ..maps import GEOGRAPHIC
-from ..orientation import Plane
+from ..orientation import Line, Plane
 from ..projection import project, unproject
 from ..stereonet import _COLOURS
 from .calculate import group_sets, rotated_set
@@ -24,7 +25,7 @@ from .figure import new_figure
 from .filter_box import FilterBox
 from .fold_plots import draw_folds
 from .map_picture import MapPicture
-from .map_plots import Background, draw_map, margin_texts, place_text
+from .map_plots import Background, MapDiagram, draw_map, margin_texts, place_text
 from .open_dialog import OpenDialog
 from .panels import (
     FabricPanel, FaultPanel, FoldPanel, MapPanel, RosePanel, StereonetPanel, StrainPanel,
@@ -33,6 +34,9 @@ from .ellipsoid_plots import ConeHandles
 from .orientation_picture import LineamentPicture, StereonetPicture
 from .picture_tool import PICTURES, PictureTool
 from .plots import ELSEWHERE, draw_fabric, draw_rose, draw_stereonet
+from .project import SUFFIX, read_project, set_to_dict, write_project
+from .recent import RecentFiles
+from .settings import SettingsWindow, use_appearance
 from .shear_tool import ShearTool
 from .strain_picture import StrainPicture
 from .strain_plots import describe_ellipse, draw_strain, ellipse_key
@@ -42,7 +46,7 @@ from .tools import (
 )
 
 Qt = QtCore.Qt
-DATA_FILES = "CSV, Excel (*.csv *.txt *.tsv *.xlsx *.xlsm)"
+DATA_FILES = f"CSV, Excel, PyFabric (*.csv *.txt *.tsv *.xlsx *.xlsm *{SUFFIX})"
 #: Usual error of a click on a picture, in pixels.
 CLICK_ERROR = 2.0
 MARKERS = [("Circle", "o"), ("Triangle", "^"), ("Square", "s"), ("Diamond", "D")]
@@ -184,6 +188,8 @@ class Window(QtWidgets.QMainWindow):
         self.setWindowTitle(f"PyFabric {__version__}")
         self.resize(1280, 800)
         self.sets, self.net, self.clicked = [], None, None
+        #: File of the project, and what was in it when it was opened or saved.
+        self.project, self._saved_project, self._loading = None, None, False
         self._clicked_artists = []
         self.split = split = QtWidgets.QSplitter()
         self.setCentralWidget(split)
@@ -237,6 +243,7 @@ class Window(QtWidgets.QMainWindow):
         self.map_panel.stations_wanted.connect(self.map_picture.open_beside)
         self.map_panel.picture_wanted.connect(self.choose_background)
         self.map_panel.view_wanted.connect(self._use_zoom)
+        self.settings = SettingsWindow(self)
         self._menus()
         self.tabs.currentChanged.connect(self._change_tab)
         canvas = self.stereonet.canvas
@@ -295,6 +302,8 @@ class Window(QtWidgets.QMainWindow):
         self.table.refused.connect(self.show_message)
         self.view = QtWidgets.QTableView()
         self.view.setModel(self.table)
+        # The colour of the Mac does not follow the light and the dark modes.
+        self.view.setStyleSheet("QTableView { gridline-color: rgba(128, 128, 128, 90) }")
         self.view.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
         self.view.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(self.view, 1)
@@ -344,6 +353,8 @@ class Window(QtWidgets.QMainWindow):
 
         file = self.menuBar().addMenu(tr("File"))
         action(file, "Open...", self.choose_files, keys.Open)
+        self.recent = RecentFiles(file.addMenu(tr("Open recent")))
+        self.recent.wanted.connect(self.open_recent)
         new = file.addMenu(tr("New"))
         for kind in ("planes", "lines", "directions", "faults", *FOLD_KINDS, *STRAIN_KINDS):
             action(new, kind.capitalize(), lambda kind=kind: self.new_set(kind))
@@ -354,6 +365,10 @@ class Window(QtWidgets.QMainWindow):
                 action(new, f"{kind.capitalize()} with {text}",
                        lambda kind=kind, metres=metres: self.new_located_set(kind, metres))
         file.addSeparator()
+        self.project_actions = [
+            action(file, "Save project", self.save_project, keys.Save),
+            action(file, "Save project as...", self.choose_project_file)]
+        file.addSeparator()
         self.save_action = action(file, "Save data as...", self.choose_data_file, keys.SaveAs)
         self.part_actions = [
             action(file, text, lambda used=used: self.choose_data_file(used))
@@ -361,10 +376,15 @@ class Window(QtWidgets.QMainWindow):
                                ("Save unchecked faults as...", False))]
         action(file, "Save figure...", self.choose_figure_file, "Ctrl+E")
         self.close_action = action(file, "Close data", self.close_set, "Ctrl+W")
+        self.close_all_action = action(file, "Close all", self.close_all)
+        file.addSeparator()
+        self.settings_action = action(
+            file, "Settings...", self.settings.open_beside, keys.Preferences)
         file.addSeparator()
         self.exit_action = action(file, "Exit", self.close, "Ctrl+Q")
-        # Without this, the Mac moves it to the menu with the name of the program.
-        self.exit_action.setMenuRole(QtGui.QAction.MenuRole.NoRole)
+        for item in (self.settings_action, self.exit_action):
+            # Without this, the Mac moves them to the menu with the name of the program.
+            item.setMenuRole(QtGui.QAction.MenuRole.NoRole)
         edit = self.menuBar().addMenu(tr("Edit"))
         self.undo_action = action(edit, "Undo", self.undo, keys.Undo)
         self.remove_action = action(
@@ -556,7 +576,10 @@ class Window(QtWidgets.QMainWindow):
         self.entry.setFocus()
 
     def open(self, path):
-        """Ask how to read a file, and add its data."""
+        """Open a project, or ask how to read a file and add its data."""
+        if Path(path).suffix.lower() == SUFFIX:
+            self.open_project(path)
+            return
         try:
             dialog = OpenDialog(path, self)
         except Exception as error:  # damaged files give many kinds of errors
@@ -565,8 +588,193 @@ class Window(QtWidgets.QMainWindow):
         if dialog.exec():
             for item in dialog.result_sets:
                 self.add_set(item)
+            self.recent.add(path)
             if dialog.notes:
                 self.show_error("\n".join(dialog.notes))
+
+    def open_recent(self, path):
+        if Path(path).exists():
+            self.open(path)
+        else:
+            self.recent.forget(path)
+            self.show_error(tr("{} is not there any more").format(path))
+
+    # Projects
+
+    def _project_state(self):
+        """The work, and what only tells the part of it that is shown."""
+        def position(item):
+            return next((i for i, one in enumerate(self.sets) if one is item), None)
+
+        options = {name: panel.state() for name, panel in self._panels().items()}
+        folds, strain = options["folds"], options["strain"]
+        picture = self.map_panel.options.picture
+        work = {"options": options, "map": {
+            "picture": None if picture is None else {
+                "name": picture.name,
+                "margins": None if picture.margins is None else list(map(str, picture.margins))},
+            "diagrams": [[one.kind, position(one.item), float(one.x), float(one.y), one.system,
+                          float(one.diameter)] for one in self.map_panel.options.diagrams]}}
+        upper, lower, manual = self.folds_panel.layer_state
+        view = {"view": {
+            "selected": position(self.selected), "tab": self._tab_names()[self.tabs.currentIndex()],
+            "folds": folds.pop("diagram"), "strain": strain.pop("diagram"),
+            "layer": [position(upper), position(lower), manual],
+            "strain_set": position(self.strain_panel.set)}}
+        return work, view
+
+    def _panels(self):
+        return {"stereonet": self.stereonet_panel, "rose": self.rose_panel,
+                "fabric": self.fabric_panel, "faults": self.faults_panel,
+                "folds": self.folds_panel, "strain": self.strain_panel, "map": self.map_panel}
+
+    def _tab_names(self):
+        return list(self._panels())  # in the order of the tabs
+
+    def _snapshot(self):
+        """Everything that is lost without saving the project."""
+        picture = self.map_panel.options.picture
+        work, _ = self._project_state()
+        return (json.dumps([work, [set_to_dict(item) for item in self.sets]]),
+                None if picture is None else id(picture.pixels))
+
+    def _may_leave(self, question):
+        """Ask before losing changes. question: what is going to happen, such as Quit."""
+        if self.project is not None:
+            return self._snapshot() == self._saved_project or self._confirm(
+                tr("{} without saving the changes in the project {}?").format(
+                    tr(question), self.project.name))
+        changed = [item.name for item in self.sets if item.changed]
+        return not changed or self._confirm(tr("{} without saving the changes in {}?").format(
+            tr(question), ", ".join(changed)))
+
+    def _use_project(self, path):
+        """Remember the file of the project, which is as the window is now."""
+        self.project = None if path is None else Path(path)
+        self._saved_project = None if path is None else self._snapshot()
+        name = "" if path is None else f" – {self.project.name}"
+        self.setWindowTitle(f"PyFabric {__version__}{name}")
+
+    def choose_project_file(self):
+        start = self.project or f"project{SUFFIX}"
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+            self, tr("Save project as"), str(start), f"PyFabric (*{SUFFIX})")
+        if path:
+            if Path(path).suffix.lower() != SUFFIX:
+                path += SUFFIX
+                if Path(path).exists() and not self._confirm(
+                        tr("Replace {}?").format(Path(path).name)):
+                    return
+            self.save_project(path)
+
+    def save_project(self, path=None):
+        """Save all the work of the window in one file."""
+        path = path or self.project
+        if path is None:
+            self.choose_project_file()
+            return
+        work, view = self._project_state()
+        picture = self.map_panel.options.picture
+        try:
+            write_project(path, {**work, **view}, self.sets,
+                          None if picture is None else picture.pixels)
+        except (ValueError, OSError) as error:
+            self.show_error(str(error))
+            return
+        for row, item in enumerate(self.sets):
+            item.keep_as_saved()
+            self._describe(row)
+        self._use_project(path)
+        self.recent.add(path)
+        self.show_message(tr("Project saved: {}").format(self.project.name))
+
+    def open_project(self, path):
+        """Replace everything that is open with the work of a project."""
+        try:
+            state, sets, pixels = read_project(path)
+            found = self._read_state(state, sets, pixels)
+        except (ValueError, OSError) as error:
+            self.show_error(str(error))
+            return
+        if self.project is None and self.sets and not any(item.changed for item in self.sets):
+            if not self._confirm(tr(
+                    "Opening a project closes the data that are open. Continue?")):
+                return
+        elif not self._may_leave("Open another project"):
+            return
+        self._restore(sets, *found)
+        self._use_project(path)
+        self.recent.add(path)
+        self.show_message(tr("Project opened: {}").format(self.project.name))
+
+    def close_all(self):
+        """Close all the data and the project, and go back to the usual options."""
+        if self._may_leave("Close all"):
+            self._restore([], {}, {}, None, [])
+            self._use_project(None)
+
+    @staticmethod
+    def _read_state(state, sets, pixels):
+        """Options, view, picture and diagrams of a project, before anything is changed."""
+        try:
+            options, picture = state["options"], state["map"]["picture"]
+            if pixels is None:
+                picture = None
+            if picture is not None:
+                margins = picture["margins"]
+                picture = Background(str(picture["name"]), pixels,
+                                     None if margins is None else tuple(map(str, margins)))
+            diagrams = [MapDiagram(kind, sets[i], float(x), float(y), system, float(diameter))
+                        for kind, i, x, y, system, diameter in state["map"]["diagrams"]
+                        if kind in ("stereonet", "rose")]
+            for axis in ("sigma1", "sigma3"):
+                Line(*(options["faults"].get(axis) or (0, 0)))
+            [float(level) for level in options["stereonet"].get("levels") or ()]
+            view = dict(state["view"])
+            for i in (view["selected"], *view["layer"][:2], view["strain_set"]):
+                if i is not None:
+                    sets[i]
+        except Exception as error:  # damaged files give many kinds of errors
+            raise ValueError(f"The project is damaged ({type(error).__name__}: {error})") \
+                from error
+        return options, view, picture, diagrams
+
+    def _restore(self, sets, options, view, picture, diagrams):
+        def item(i):
+            return None if i is None else sets[i]
+
+        self._loading = True
+        self.list.blockSignals(True)
+        try:
+            self.clicked = None
+            self.list.clear()
+            self.sets[:] = sets
+            for row in range(len(sets)):
+                entry = QtWidgets.QListWidgetItem()
+                entry.setFlags(entry.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+                self.list.addItem(entry)
+                self._describe(row)
+                self.list.blockSignals(True)  # _describe ends with the signals on
+            for name, panel in self._panels().items():
+                state = dict(options.get(name, {}))
+                if name in ("folds", "strain") and name in view:
+                    state["diagram"] = view[name]
+                if panel is self.map_panel:
+                    panel.restore(state, picture, diagrams)
+                else:
+                    panel.restore(state)
+            upper, lower, manual = view.get("layer", (None, None, False))
+            self.folds_panel.restore_layer(item(upper), item(lower), bool(manual))
+            self.strain_panel.set, self.strain_panel.recent = item(view.get("strain_set")), None
+            names = self._tab_names()
+            tab = view.get("tab")
+            self.tabs.setCurrentIndex(names.index(tab) if tab in names else 0)
+            selected = view.get("selected")
+            self.list.setCurrentRow(-1 if selected is None else selected)
+        finally:
+            self.list.blockSignals(False)
+            self._loading = False
+        self._select(follow=False)
 
     def close_set(self):
         item = self.selected
@@ -620,10 +828,13 @@ class Window(QtWidgets.QMainWindow):
         else:
             self.list.setCurrentRow(row)
 
-    def _select(self):
-        """Show the selected data set in the table and in the plots."""
+    def _select(self, follow=True):
+        """Show the selected data set in the table and in the plots.
+
+        follow: False keeps the diagrams of folds and strain that are chosen.
+        """
         item = self.selected
-        if item is not None and item.visible:
+        if follow and item is not None and item.visible:
             self.folds_panel.recent = item
             self.folds_panel.follow(self.sets, item)
             self.strain_panel.follow(self.sets, item)
@@ -662,6 +873,8 @@ class Window(QtWidgets.QMainWindow):
         self.undo_action.setEnabled(item is not None and item.can_undo)
         for action in (self.save_action, self.close_action, self.remove_action):
             action.setEnabled(item is not None)
+        for action in (*self.project_actions, self.close_all_action):
+            action.setEnabled(bool(self.sets) or self.project is not None)
         for action in self.part_actions:
             action.setEnabled(item is not None and item.kind == "faults")
 
@@ -820,6 +1033,8 @@ class Window(QtWidgets.QMainWindow):
 
     def redraw(self):
         """Draw the visible plot again."""
+        if self._loading:
+            return
         self.rose_panel.show_sets([item for item in self.sets if item.visible])
         self.folds_panel.show_sets(self.sets, self.selected)
         self.strain_panel.show_sets(self.sets)
@@ -1127,18 +1342,14 @@ class Window(QtWidgets.QMainWindow):
         return answer == QtWidgets.QMessageBox.StandardButton.Yes
 
     def closeEvent(self, event):
-        changed = [item.name for item in self.sets if item.changed]
-        if changed and not self._confirm(tr("Quit without saving the changes in {}?").format(
-                ", ".join(changed))):
-            event.ignore()
-        else:
-            event.accept()
+        event.setAccepted(self._may_leave("Quit"))
 
 
 def run(paths=()):
     """Open the window, with the files given."""
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
     app.setApplicationName("PyFabric")
+    use_appearance(app)
     window = Window()
     window.show()
     for path in paths:

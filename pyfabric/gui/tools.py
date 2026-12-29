@@ -29,6 +29,14 @@ class Toolbar(NavigationToolbar2QT):
     toolitems = [item for item in NavigationToolbar2QT.toolitems if item[0] in (
         "Home", "Pan", "Zoom")]
 
+    def changeEvent(self, event):
+        """Draw the icons again, dark or light, when the colours of the window change."""
+        super().changeEvent(event)
+        if event.type() == QtCore.QEvent.Type.PaletteChange:
+            for _, _, image, name in self.toolitems:
+                if name in getattr(self, "_actions", {}):
+                    self._actions[name].setIcon(self._icon(f"{image}.png"))
+
 
 class DecimalBox(QtWidgets.QDoubleSpinBox):
     """Number with arrows. It shows a decimal point in any system, and also accepts a comma."""
