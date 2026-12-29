@@ -1900,7 +1900,7 @@ def test_place_the_cone_of_talbot(window, order):
 
 def test_cone_with_the_ends_on_the_same_diameter_or_too_wide(window):
     window.add_set(strain_set("veins"))
-    for angle in (40, 45):
+    for angle in (20, 45):  # far apart: a click near a square drags it
         cone_click(window, cone_end(window, 0, angle))
     assert window.handles.angles == [pytest.approx(45), None]
     assert "on the same diameter" in window.results.toPlainText()
