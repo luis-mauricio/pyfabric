@@ -8,9 +8,13 @@ from PySide6 import QtCore, QtWidgets
 
 from ..maps import GEOGRAPHIC
 from ..orientation import Line, Plane
-from ..tables import _find_columns, _letters, _locate, _read
-from .data import FOLD_KINDS, STRAIN_KINDS, read_data, read_located
+from ..notation import parse_number
+from ..tables import _find_columns, _letters, _locate, _read, _simplify
+from .data import (
+    DECLINATION, FOLD_KINDS, STRAIN_KINDS, declination_text, read_data, read_located,
+)
 from .texts import tr
+from .tools import DeclinationBox
 
 #: Ways of writing each kind of measurement: text and columns.
 FORMS = {
@@ -196,6 +200,8 @@ class OpenDialog(QtWidgets.QDialog):
         self.unit.addItem(tr("Degrees"), "deg")
         self.unit.addItem(tr("Gon (400 in a full circle)"), "gon")
         self.form.addRow(tr("Angles"), self.unit)
+        self.declination = DeclinationBox()
+        self.form.addRow(tr("Magnetic declination"), self.declination)
         self.skip = QtWidgets.QCheckBox(tr("Leave out rows with invalid values"))
         self.form.addRow("", self.skip)
 
@@ -232,6 +238,7 @@ class OpenDialog(QtWidgets.QDialog):
             names, body = [], {}
             self.message.setText(str(error))
         self.names = names
+        self._read_declination(body)
         shown = list(body.items())[:50]
         self.preview.setColumnCount(len(names))
         self.preview.setRowCount(len(shown))
@@ -253,6 +260,30 @@ class OpenDialog(QtWidgets.QDialog):
         self.kind.setCurrentIndex(self.kind.findData(kind))
         self._show_forms()
         self.written.setCurrentIndex(form)
+
+    def _read_declination(self, body):
+        """Correction that the file already has, from the column written by the window."""
+        was_applied, self.applied = getattr(self, "applied", None), None
+        column = next((i for i, name in enumerate(self.names)
+                       if name and _simplify(name) == _simplify(DECLINATION)), None)
+        if column is not None:
+            try:
+                values = {parse_number(row[column]) if row[column] else 0.0
+                          for row in body.values()}
+                if len(values) > 1:
+                    raise ValueError
+                self.applied = values.pop() if values else 0.0
+            except ValueError:
+                self.message.setText(tr(
+                    "The column {} should have the same number in every row. It was not used: "
+                    "check if the azimuths were already corrected.").format(self.names[column]))
+        self.declination.setEnabled(self.applied is None)
+        if self.applied is not None or was_applied is not None:
+            self.declination.show_value(self.applied or 0.0)
+        if self.applied:
+            self.message.setText(tr(
+                "The azimuths in this file were already corrected for {}, and will not be "
+                "corrected again.").format(declination_text(self.applied)))
 
     def _show_forms(self):
         self.written.blockSignals(True)
@@ -277,7 +308,8 @@ class OpenDialog(QtWidgets.QDialog):
         self.form.setRowVisible(self.decimal, places == "metres")
         for key, box in self.columns.items():
             self.form.setRowVisible(box, key in keys)
-        self.form.setRowVisible(self.unit, self.kind.currentData() not in _PLAIN)
+        for widget in (self.unit, self.declination):  # only with azimuths
+            self.form.setRowVisible(widget, self.kind.currentData() not in _PLAIN)
         self._show_right_hand()
 
     def _show_right_hand(self):
@@ -320,12 +352,18 @@ class OpenDialog(QtWidgets.QDialog):
             options.update(system=self.system.text().strip(), decimal=self.decimal.currentData())
             if options["system"].lower() in ("", GEOGRAPHIC):
                 raise ValueError("write the system and its zone, such as UTM 23K")
+        declination = 0.0 if kind in _PLAIN else self.declination.value()
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
             if places is None:
                 sets = [read_data(self.path, kind, **options)]
             else:
                 sets = read_located(self.path, kind, **options)
+        for item in sets:
+            if self.applied is not None and kind not in _PLAIN:
+                item.declination = self.applied
+            elif declination:
+                item.set_declination(declination)
         result = sets[0]
         self.notes = [str(warning.message) for warning in caught]
         if result.kind == "faults" and "sense" not in columns and (result.values[:, 4] > 0).all():

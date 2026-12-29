@@ -12,6 +12,7 @@ from ..mohr import MohrDiagram, StrainMohrDiagram
 from ..notation import parse_line, parse_number
 from ..orientation import Plane
 from .calculate import OPERATIONS, PARSERS, calculate, fault_set
+from .data import AZIMUTHS, DataSet, declination_text
 from .texts import tr
 
 _EXAMPLES = {"planes": "120/30 or N30E/30SE", "lines": "210/25 or S30W/25", "pitch": "35"}
@@ -41,6 +42,35 @@ class DecimalBox(QtWidgets.QDoubleSpinBox):
 
     def valueFromText(self, text):
         return super().valueFromText(text.replace(",", "."))
+
+
+class DeclinationBox(QtWidgets.QWidget):
+    """Magnetic declination: a number of degrees and its side, which has to be chosen."""
+
+    def __init__(self):
+        super().__init__()
+        self.degrees = DecimalBox(maximum=180, decimals=2, singleStep=0.5)
+        self.degrees.setSuffix("°")
+        self.side = QtWidgets.QComboBox()
+        for name, sign in (("(E or W)", None), ("E", 1), ("W", -1)):
+            self.side.addItem(tr(name), sign)
+        layout = QtWidgets.QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.degrees, 1)
+        layout.addWidget(self.side)
+        self.setToolTip(tr("E if the magnetic north is east of the true north, and W if it is "
+                           "west"))
+
+    def value(self):
+        """Positive to the east."""
+        degrees, sign = self.degrees.value(), self.side.currentData()
+        if degrees and sign is None:
+            raise ValueError(tr("choose the side of the declination, E or W"))
+        return degrees * sign if degrees else 0.0
+
+    def show_value(self, value):
+        self.degrees.setValue(abs(value))
+        self.side.setCurrentIndex(self.side.findData(int(np.sign(value))) if value else 0)
 
 
 def _click_button():
@@ -280,6 +310,69 @@ class Rotation(Tool):
         self.wanted.emit(self.data.currentData(), axis, angle)
 
 
+class DeclinationTool(Tool):
+    """Magnetic declination of a data set that is already open."""
+
+    wanted = QtCore.Signal(object, float)
+
+    def __init__(self, window):
+        super().__init__(window, "Magnetic declination")
+        self.data, self.box = QtWidgets.QComboBox(), DeclinationBox()
+        self.button = QtWidgets.QPushButton(tr("Apply"))
+        self.button.clicked.connect(lambda _=False: self.apply())
+        form = QtWidgets.QFormLayout(self)
+        form.addRow(tr("Data"), self.data)
+        form.addRow(tr("Declination"), self.box)
+        form.addRow(QtWidgets.QLabel(tr(
+            "E is added to the azimuths and W is subtracted. The value is the total for these "
+            "data: a new one replaces the previous one, and 0 brings back the measured azimuths. "
+            "For a map in UTM, use the angle between the grid north and the magnetic north."),
+            wordWrap=True))
+        form.addRow(self.message)
+        buttons = QtWidgets.QHBoxLayout()
+        buttons.addStretch(1)
+        buttons.addWidget(self.button)
+        buttons.addWidget(self.close_button)
+        form.addRow(buttons)
+        self._shown = None
+        self.data.currentIndexChanged.connect(lambda _: self._show_applied())
+        self._choose_default(self.button)
+        self.show_sets([], None)
+
+    def show_sets(self, sets, selected):
+        chosen = self.data.currentData()
+        items = [item for item in sets if item.kind in AZIMUTHS]
+        if selected in items and not self.isVisible():
+            chosen = selected
+        self.data.blockSignals(True)
+        self.data.clear()
+        for item in items:
+            self.data.addItem(f"{item.name} ({len(item)})", item)
+            if item is chosen:
+                self.data.setCurrentIndex(self.data.count() - 1)
+        self.data.blockSignals(False)
+        self.button.setEnabled(bool(items))
+        self._show_applied()
+
+    def _show_applied(self):
+        """Show the value that the data have. A value being typed is kept."""
+        item = self.data.currentData()
+        applied = 0.0 if item is None else item.declination
+        if self._shown != (id(item), applied):
+            self._shown = id(item), applied
+            self.box.show_value(applied)
+        self.message.setText("" if item is None else tr("Applied now: {}").format(
+            declination_text(applied) if applied else tr("none")))
+
+    def apply(self):
+        try:
+            value = self.box.value()
+        except ValueError as error:
+            self.message.setText(str(error))
+        else:
+            self.wanted.emit(self.data.currentData(), value)
+
+
 class StriationTool(Tool):
     """Striation that a stress would cause on planes (Bott, 1959)."""
 
@@ -288,7 +381,7 @@ class StriationTool(Tool):
     def __init__(self, window):
         super().__init__(window, "Theoretical striation")
         self.resize(560, 420)
-        self.result = None
+        self.result, self.declination = None, 0.0
         self.sigma1, self.sigma3 = Source(window), Source(window)
         self.ratio = DecimalBox(maximum=1, decimals=2, singleStep=0.05, value=0.5)
         self.planes = Source(window)
@@ -305,7 +398,7 @@ class StriationTool(Tool):
         self.table.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
         self.add = QtWidgets.QPushButton(tr("Add results to the data"))
         self.add.clicked.connect(lambda _=False: self.wanted.emit(
-            fault_set(tr("Theoretical striations"), self.result)))
+            fault_set(tr("Theoretical striations"), self.result, self.declination)))
         buttons = QtWidgets.QHBoxLayout()
         buttons.addStretch(1)
         buttons.addWidget(self.add)
@@ -340,6 +433,7 @@ class StriationTool(Tool):
                 with warnings.catch_warnings():  # the message tells it
                     warnings.simplefilter("ignore")
                     axes = stress_axes(sigma1, sigma3)
+                self.declination = planes.declination if isinstance(planes, DataSet) else 0.0
                 planes = planes if isinstance(planes, Plane) else planes.data
                 planes = Plane(*np.atleast_1d(planes._azimuth, planes._inclination))
                 if not len(planes):

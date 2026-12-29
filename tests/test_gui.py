@@ -575,6 +575,120 @@ def test_rotation_window(window):
     assert tool.data.currentData() is original
 
 
+DECLINED = [("foliation.csv", "planes", [0]), ("lineation.csv", "lines", [0]),
+            ("fractures.csv", "directions", [0]), ("faults.csv", "faults", [0, 2]),
+            ("veins.csv", "veins", [0])]
+
+
+@pytest.mark.parametrize("name, kind, columns", DECLINED)
+def test_declination_of_a_data_set(app, tmp_path, name, kind, columns):
+    item = read_data(file(name), kind)
+    measured = item.values.copy()
+    others = [i for i in range(measured.shape[1]) if i not in columns]
+    item.set_declination(-21.5)
+    np.testing.assert_allclose(item.values[:, columns], (measured[:, columns] - 21.5) % 360)
+    assert (item.values[:, others] == measured[:, others]).all()
+    # The saved file tells the correction, which is not repeated.
+    path = tmp_path / "true.csv"
+    item.save(path)
+    dialog = OpenDialog(path)
+    assert "already corrected for 21.5° W" in dialog.message.text()
+    assert not dialog.declination.isEnabled() and dialog.declination.value() == -21.5
+    dialog.accept()
+    again = dialog.result_sets[0]
+    assert again.declination == -21.5
+    np.testing.assert_allclose(again.values, item.values, atol=2e-5)
+    # A new value replaces the previous one, and 0 brings back the measured azimuths.
+    again.set_declination(10)
+    np.testing.assert_allclose(again.values[:, columns], (measured[:, columns] + 10) % 360, atol=2e-5)
+    again.set_declination(0)
+    np.testing.assert_allclose(again.values, measured, atol=2e-5)
+    # Without a correction, the file has only the measurements.
+    again.save(path)
+    assert "declination" not in path.read_text(encoding="utf-8-sig")
+    item.undo()
+    assert item.declination == 0 and (item.values == measured).all()
+
+
+@pytest.mark.parametrize("name, kind", [("ellipses.csv", "ellipses"), ("fold_upper.csv", "boundary")])
+def test_data_without_azimuths_have_no_declination(app, name, kind):
+    with pytest.raises(ValueError, match="no azimuths"):
+        read_data(file(name), kind).set_declination(5)
+    dialog = OpenDialog(file(name))
+    assert not dialog.form.isRowVisible(dialog.declination)
+    dialog.accept()
+    assert dialog.result_sets[0].kind == kind
+
+
+def test_open_with_declination(app):
+    dialog = OpenDialog(file("foliation.csv"))
+    assert dialog.form.isRowVisible(dialog.declination)
+    dialog.declination.degrees.setValue(21.5)
+    dialog.accept()
+    assert not dialog.result_sets and "E or W" in dialog.message.text()
+    dialog.declination.side.setCurrentText("W")
+    dialog.accept()
+    item = dialog.result_sets[0]
+    assert item.changed and item.declination == -21.5
+    assert str(mean_orientation(item.data).mean) == "102.5/28.8"
+    dialog = OpenDialog(file("stations.csv"))
+    dialog.declination.show_value(3)
+    dialog.accept()
+    planes, lines = dialog.result_sets
+    assert planes.declination == lines.declination == 3
+    np.testing.assert_allclose(planes.values[:, 2:], map_sets()[0].values[:, 2:])  # places
+
+
+def test_open_a_file_with_two_declinations(app, tmp_path):
+    path = tmp_path / "joined.csv"
+    path.write_text("dip_direction,dip,declination_applied\n120,30,-21.5\n118,33,\n")
+    dialog = OpenDialog(path)
+    assert "same number in every row" in dialog.message.text()
+    assert dialog.declination.isEnabled() and dialog.declination.value() == 0
+
+
+def test_declination_window(window):
+    window.add_set(read_data(file("foliation.csv"), "planes"))
+    window.add_set(read_data(file("lineation.csv"), "lines"))
+    window.add_set(strain_set("ellipses"))
+    window.tabs.setCurrentWidget(window.stereonet)
+    window.list.setCurrentRow(0)
+    tool = window.declination
+    tool.open_beside()
+    assert tool.data.count() == 2 and tool.data.currentData() is window.sets[0]
+    assert "declination" not in window.results.toPlainText()
+    tool.box.degrees.setValue(21.5)
+    tool.button.click()
+    assert "E or W" in tool.message.text() and not window.sets[0].declination
+    tool.box.side.setCurrentText("W")
+    tool.button.click()
+    assert "Applied now: 21.5° W" in tool.message.text()
+    results = window.results.toPlainText()
+    assert "Mean orientation: 102.5/28.8" in results
+    assert "applied: foliation 21.5° W" in results and "Not applied: lineation" in results
+    assert "ellipses" not in results
+    assert "true north" in window.entry.placeholderText()
+    tool.button.click()  # the same value again does nothing
+    assert "Mean orientation: 102.5/28.8" in window.results.toPlainText()
+    window.undo()
+    assert "Mean orientation: 124/28.8" in window.results.toPlainText()
+    assert "true north" not in window.entry.placeholderText()
+    assert tool.box.value() == 0 and "none" in tool.message.text()
+
+
+def test_calculations_keep_the_declination():
+    planes = read_data(file("foliation.csv"), "planes")
+    planes.set_declination(-21.5)
+    assert rotated_set(planes, Line(40, 10), 20).declination == -21.5
+    assert planes.part(True).declination == -21.5
+    groups = group_sets(planes, find_clusters(planes.data))
+    assert {group.declination for group in groups} == {-21.5}
+    result = calculate("intersection", planes, Plane(10, 80))
+    assert result.data_set("a").declination == -21.5 and "declination" not in result.note
+    result = calculate("intersection", planes, read_data(file("foliation.csv"), "planes"))
+    assert "not the same" in result.note and result.data_set("a").declination == 0
+
+
 def test_close_and_enter_in_the_small_windows(window):
     from PySide6.QtTest import QTest
     window.add_set(random_set("planes", 5))

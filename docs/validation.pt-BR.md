@@ -9,6 +9,7 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do PyF
 | Método | Fonte independente | Resultado |
 |---|---|---|
 | Ângulos, interseções, rotações | APSG 2.1.1 | Coincide (300 casos por operação) |
+| Declinação magnética | Regra da [NOAA](https://www.ngdc.noaa.gov/geomag/calculators/help/bearingHelp.html): azimute verdadeiro = azimute magnético + declinação, positiva para leste; rotação em torno de um eixo vertical | Igual (300 planos e 300 linhas) |
 | Orientação média, *k*, cone de confiança | APSG 2.1.1; simulação | Coincide; o cone de 95% contém a média verdadeira em 93% a 96% dos sorteios |
 | Autovalores e eixos | APSG 2.1.1 | Coincide |
 | Cilindricidade | Parâmetro K de Woodcock (1977), calculado com o APSG | Coincide: cilindricidade de 50% equivale a K = 1, o limite entre agrupamento e guirlanda |
@@ -138,7 +139,7 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 **Mapa estrutural.**
 - O PyFabric não converte coordenadas entre sistemas, como o Fabric8. Todos os dados de um mapa devem usar o mesmo, com o mesmo fuso e datum.
 - Com latitude e longitude, a proporção só é exata na latitude média. Isso basta para mapas locais e regionais, mas não para continentes.
-- Em UTM e Gauss-Krüger, o norte do mapa é o da quadrícula. As medidas de bússola se referem ao norte magnético; corrija antes.
+- Em UTM e Gauss-Krüger, o norte do mapa é o da quadrícula. As medidas de bússola se referem ao norte magnético; corrija-as com a declinação magnética, ao abrir o arquivo ou no menu *Calculate*. Para esses mapas, use o ângulo entre o norte da quadrícula e o norte magnético.
 - Uma imagem de fundo precisa ter o norte para cima e as mesmas coordenadas do mapa. Um mapa digitalizado em UTM não se ajusta exatamente a margens em latitude e longitude.
 - Na janela, um mapa mostra os dados de um só sistema de coordenadas: o dos dados selecionados. O relatório diz quais dados ficaram de fora. Dados com o mesmo nome de sistema não são conferidos quanto ao datum.
 - Efeito dos cliques em um mapa, em 300 simulações para cada caso, com `data/map.png` (740 × 600 pixels para 6,9 × 5,6 km). Os erros estão nos dois cantos e nas estações. Com 1, 2 e 3 pixels, 95% das estações ficaram a menos de 21, 40 e 62 m do lugar certo. Um pixel tem 9 m.

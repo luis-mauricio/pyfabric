@@ -7,6 +7,7 @@ import numpy as np
 
 from ..faults import Fault
 from ..folds import fold_shape
+from ..geometry import correct_declination
 from ..maps import GEOGRAPHIC, Stations
 from ..notation import (
     format_coordinate, parse_coordinate, parse_line, parse_metres, parse_number, parse_plane,
@@ -46,6 +47,28 @@ STRAIN_KINDS = ("ellipses", "centres", "outlines", "line pairs", "ellipsoids", "
 _TEXTS = {"sense": ("reverse", "normal"), "strain": ("extension", "shortening")}
 #: Kinds with an optional last column: lengths of directions and radii of centres.
 _OPTIONAL_LAST = ("directions", "centres")
+
+#: Columns with azimuths, which change with the magnetic declination.
+AZIMUTHS = {"planes": [0], "lines": [0], "directions": [0], "faults": [0, 2], "veins": [0]}
+#: Column of the saved files that tells the correction that the data already have.
+DECLINATION = "declination_applied"
+
+
+def declination_text(value):
+    """A declination such as 21.5° W."""
+    return f"{abs(value):g}°" + (" E" if value > 0 else " W" if value < 0 else "")
+
+
+def declination_report(sets):
+    """Tells which data were corrected, or "" if none was."""
+    sets = [item for item in sets if item.kind in AZIMUTHS and len(item)]
+    done = [f"{item.name} {declination_text(item.declination)}"
+            for item in sets if item.declination]
+    if not done:
+        return ""
+    report = f"Magnetic declination applied: {', '.join(done)}"
+    others = [item.name for item in sets if not item.declination]
+    return report + (f"\nNot applied: {', '.join(others)}" if others else "")
 
 
 def _sense(text):
@@ -121,6 +144,8 @@ class DataSet:
         self.color, self.marker, self.visible = color, marker, True
         self.changed = False
         self.values = np.array(values, dtype=float)
+        #: Magnetic declination already added to the azimuths: positive to the east.
+        self.declination = 0.0
         #: False for the measurements left out of the calculations. Only for faults.
         self.used = np.ones(len(self.values), dtype=bool)
         #: Only for the upper boundary of a layer: options of dip_isogons.
@@ -236,9 +261,27 @@ class DataSet:
         if not np.all(np.isfinite(values) & (values >= 0)):
             raise ValueError("length must be 0 or greater")
 
+    def _remember(self):
+        self._past.append((self.values, self.used, self.changed, self.declination))
+
+    def set_declination(self, declination):
+        """Correct the azimuths for this declination. It replaces a previous one."""
+        if self.kind not in AZIMUTHS:
+            raise ValueError(f"{self.kind} have no azimuths to correct")
+        if not abs(declination) <= 180:
+            raise ValueError("the declination must be at most 180°")
+        if declination == self.declination:
+            return
+        values, columns = self.values.copy(), AZIMUTHS[self.kind]
+        # The difference is at most 360, for the change from 180 E to 180 W.
+        change = (declination - self.declination + 180) % 360 - 180
+        values[:, columns] = correct_declination(values[:, columns], change)
+        self._change(values)
+        self.declination = float(declination)
+
     def _change(self, values, used=None):
         self._check(values)
-        self._past.append((self.values, self.used, self.changed))
+        self._remember()
         self.values, self.changed = values, True
         if used is not None:
             self.used = used
@@ -246,7 +289,7 @@ class DataSet:
     def set_used(self, row, used):
         """Check or uncheck a measurement. The measurements themselves do not change."""
         if self.used[row] != used:
-            self._past.append((self.values, self.used, self.changed))
+            self._remember()
             self.used = self.used.copy()
             self.used[row] = used
 
@@ -320,29 +363,34 @@ class DataSet:
     def undo(self):
         """Undo the last change."""
         if self._past:
-            self.values, self.used, self.changed = self._past.pop()
+            self.values, self.used, self.changed, self.declination = self._past.pop()
 
     def part(self, used):
         """A new data set with the checked or with the unchecked measurements."""
-        return DataSet(self.name, self.kind, self.values[self.used == used], system=self.system)
+        part = DataSet(self.name, self.kind, self.values[self.used == used], system=self.system)
+        part.declination = self.declination
+        return part
 
     def save(self, path, decimal="."):
         """Save the measurements. An existing file is replaced."""
         if not len(self):
             raise ValueError("there are no measurements to save")
+        done = {DECLINATION: self.declination} if self.declination else {}
         if self.kind in NUMBERS:
             columns = dict(zip((name.replace(" ", "_") for name in self.columns), self.values.T))
-            write_data(path, decimal=decimal, overwrite=True, **columns)
+            write_data(path, decimal=decimal, overwrite=True, **columns, **done)
         elif self.kind == "veins":
             lines, _ = self.data
             strain = [self.text(row, 2) for row in range(len(self))]
-            write_data(path, lines, decimal=decimal, overwrite=True, strain=strain)
+            write_data(path, lines, decimal=decimal, overwrite=True, strain=strain, **done)
         else:
             places = {} if self.system is None else dict(
                 zip(place_names(self.system), self.values[:, 2:].T))
-            write_data(path, self.data, decimal=decimal, overwrite=True, **places)
+            write_data(path, self.data, decimal=decimal, overwrite=True, **places,
+                       **done)
         self.path, self.changed = Path(path), False
-        self._past = [(values, used, True) for values, used, _ in self._past]
+        self._past = [(values, used, True, declination)
+                      for values, used, _, declination in self._past]
 
 
 def read_data(path, kind, **options):

@@ -560,10 +560,25 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 | Etapa | Sugestões | Situação |
 |---|---|---|
 | **11A** | 1. Corrigir textos desatualizados; 2. Testes automáticos em Windows e macOS; 3. Versão, citação e orientações para colaborar | Concluída |
-| **11B** | 5. Salvar e reabrir o trabalho; 6. Manter as outras colunas e filtrar por elas; 7. Declinação magnética | A fazer |
+| **11B** | 5. Salvar e reabrir o trabalho; 6. Manter as outras colunas e filtrar por elas; 7. Declinação magnética | Em andamento |
 | **11C** | 8. Inversão de tensões e eixos P e T; 9. Margens de erro; 10. Rf/φ pelo método das matrizes | A fazer |
 | **11D** | 4. Exemplos com dados reais publicados | A fazer |
 | **Depois, prioridade B** | 11. Símbolos de camadas horizontais, verticais e invertidas; 12. Troca de dados com SIG; 13. Elipses de Fry e Wellman ajustadas pelo programa; 14. Contornos de Kamb; 15. Levar para a janela o que só existe no código; 16. Relatório com todos os resultados; 17. Janela em português; 18. Dobras cônicas | A fazer |
 | **Depois, prioridade C** | 19. Estatística própria para eixos; 20. Tendência ao deslizamento de falhas; 21. Programa que abre sem instalar o Python; 22. Testemunhos de sondagem orientados; 23. Elipsoide 3D a partir de várias seções; 24. Menos memória com muitos dados | A fazer |
+
+#### Etapa 11B: Salvar, colunas e declinação
+
+**Decisões**
+
+- **Declinação:** digitada pelo usuário, com E ou W; E soma e W subtrai. O valor é o total de cada conjunto de dados, então aplicar de novo o mesmo valor não muda nada. O arquivo salvo leva a coluna `declination_applied`, para não corrigir duas vezes. Vale para planos, linhas, direções, falhas e veios.
+- **Outras colunas:** aparecem na tabela, podem ser corrigidas e são salvas. Filtro por valores de uma coluna, e separação em um conjunto para cada valor. Vale para planos, linhas, direções, falhas, veios e elipses.
+- **Projeto:** um arquivo `.pyfabric` com dados, correções, colunas, filtros, declinação, aparência, opções de todas as abas, ajustes feitos à mão e o mapa com a imagem. Não guarda o histórico do desfazer, o zoom, as fotos das janelas de cliques nem os valores digitados no menu *Calculate*. O menu *File* terá também os 10 últimos arquivos.
+- **De fora:** calcular a declinação pelo lugar e pela data, e filtros por intervalo de valores.
+
+**Tarefas**
+
+- [x] **11B.1** Declinação magnética
+- [ ] **11B.2** Outras colunas e filtro
+- [ ] **11B.3** Projeto e arquivos recentes
 
 A sugestão 21 muda a forma de uso descrita no objetivo. O texto do objetivo será revisto quando ela for programada.

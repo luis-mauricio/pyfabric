@@ -24,6 +24,7 @@ from .faults import (
 from .folds import FourierDiagram, ThicknessDiagram, dip_isogons, fold_shape
 from .geometry import (
     angle_between,
+    correct_declination,
     intersection,
     line_from_pitch,
     pitch,
@@ -96,6 +97,7 @@ __all__ = [
     "angle_between",
     "circular_statistics",
     "click_points",
+    "correct_declination",
     "density",
     "dip_isogons",
     "ellipse_axes",

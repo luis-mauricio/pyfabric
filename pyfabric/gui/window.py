@@ -16,7 +16,9 @@ from ..orientation import Plane
 from ..projection import project, unproject
 from ..stereonet import _COLOURS
 from .calculate import group_sets, rotated_set
-from .data import FOLD_KINDS, NUMBERS, STRAIN_KINDS, DataSet
+from .data import (
+    FOLD_KINDS, NUMBERS, STRAIN_KINDS, DataSet, declination_report,
+)
 from .fault_plots import draw_faults, fault_at, solve_stress
 from .fold_plots import draw_folds
 from .map_picture import MapPicture
@@ -33,7 +35,9 @@ from .shear_tool import ShearTool
 from .strain_picture import StrainPicture
 from .strain_plots import describe_ellipse, draw_strain, ellipse_key
 from .texts import tr
-from .tools import Calculator, MohrTool, Rotation, StrainMohrTool, StriationTool, Toolbar
+from .tools import (
+    Calculator, DeclinationTool, MohrTool, Rotation, StrainMohrTool, StriationTool, Toolbar,
+)
 
 Qt = QtCore.Qt
 DATA_FILES = "CSV, Excel (*.csv *.txt *.tsv *.xlsx *.xlsm)"
@@ -188,6 +192,8 @@ class Window(QtWidgets.QMainWindow):
         self.striation, self.mohr = StriationTool(self), MohrTool(self)
         self.strain_mohr, self.shear = StrainMohrTool(self), ShearTool(self)
         self.rotation.wanted.connect(self.rotate)
+        self.declination = DeclinationTool(self)
+        self.declination.wanted.connect(self.set_declination)
         for tool in (self.calculator, self.striation):
             tool.wanted.connect(self.add_result)
         self.picture = PictureTool(self)
@@ -338,6 +344,7 @@ class Window(QtWidgets.QMainWindow):
         calculate = self.menuBar().addMenu(tr("Calculate"))
         action(calculate, "Angles and intersections...", self.calculator.open_beside, "Ctrl+I")
         action(calculate, "Rotate data...", self.rotation.open_beside, "Ctrl+R")
+        action(calculate, "Magnetic declination...", self.declination.open_beside)
         calculate.addSeparator()
         action(calculate, "Theoretical striation...", self.striation.open_beside)
         action(calculate, "Stress on a plane...", self.mohr.open_beside)
@@ -419,7 +426,7 @@ class Window(QtWidgets.QMainWindow):
             self.map if system is not None else self.strain if kind in STRAIN_KINDS
             else self.rose if kind == "directions" else self.stereonet)
         for i, item in enumerate(self.sets):
-            if item.source == source:
+            if item.source == source and not item.declination:
                 if kind == "outlines" and len(item):
                     rows[:, 0] += item.values[:, 0].max()
                 self.list.setCurrentRow(i)
@@ -444,6 +451,14 @@ class Window(QtWidgets.QMainWindow):
             self.add_result(rotated_set(item, axis, angle))
         except ValueError as error:
             self.show_error(str(error))
+
+    def set_declination(self, item, declination):
+        """Correct the azimuths of a data set, which can be undone."""
+        self._select_set(item)
+        if self._change(lambda item: item.set_declination(declination)):
+            given = item.kind == "faults" and self.faults_panel.options.given
+            self.show_message(tr("σ1 and σ3 were given by hand and did not change") if given
+                              else tr("Azimuths corrected: {}").format(item.name))
 
     def separate_groups(self):
         """Make a data set of each cluster of the selected data, which is then unchecked."""
@@ -556,6 +571,17 @@ class Window(QtWidgets.QMainWindow):
         self.view.setEnabled(item is not None)
         for widget in (self.entry, self.color, self.marker):
             widget.setEnabled(item is not None)
+        self._show_example()
+        if item is not None:
+            self.marker.blockSignals(True)
+            self.marker.setCurrentIndex(self.marker.findData(item.marker))
+            self.marker.blockSignals(False)
+        self._update_actions()
+        self.redraw()
+
+    def _show_example(self):
+        """Show how to type a measurement of the selected data."""
+        item = self.selected
         example = "" if item is None else _EXAMPLES[item.kind]
         if item is not None and item.lengths is not None:
             example = "45 120"
@@ -563,14 +589,10 @@ class Window(QtWidgets.QMainWindow):
             example = item.example
         if item is not None and item.kind == "centres" and len(item.columns) == 3:
             example = "10 20 5"
+        if item is not None and item.declination:
+            example += tr(" (true north)")
         self.entry.setPlaceholderText(
             tr("Add: {}").format(example) if example else "")
-        if item is not None:
-            self.marker.blockSignals(True)
-            self.marker.setCurrentIndex(self.marker.findData(item.marker))
-            self.marker.blockSignals(False)
-        self._update_actions()
-        self.redraw()
 
     def _update_actions(self):
         item = self.selected
@@ -603,6 +625,7 @@ class Window(QtWidgets.QMainWindow):
     def _data_changed(self):
         self._describe(self.list.currentRow())
         self._update_actions()
+        self._show_example()
         self.redraw()
 
     def _change(self, function):
@@ -749,12 +772,30 @@ class Window(QtWidgets.QMainWindow):
                 self.stereonet_panel.options, self.rose_panel.options)
         else:
             _, report = draw_fabric(plot.figure, self.sets, self.fabric_panel.options)
-        self.results.setPlainText(report)
+        self._report_declination(plot, report)
         if report and not plot.figure.axes:  # tells why there is no plot
             plot.figure.text(0.5, 0.5, report, ha="center", va="center", wrap=True, color="0.4")
-        for tool in (self.calculator, self.rotation, self.striation, self.map_picture):
+        for tool in (self.calculator, self.rotation, self.declination, self.striation,
+                     self.map_picture):
             tool.show_sets(self.sets, self.selected)
         plot.canvas.draw_idle()
+
+    def _report_declination(self, plot, report):
+        """Write the results and, below, the magnetic declination of the data in the plot."""
+        sets = [item for item in self.sets if item.visible]
+        if plot is self.faults:
+            sets = [self.selected] if self.selected is not None else []
+            sets = [item for item in sets if item.kind == "faults"]
+        elif plot is self.strain:
+            sets = [self.strain_panel.set] if self.strain_panel.set is not None else []
+        elif plot is self.folds:
+            sets = []
+        elif plot is self.map:
+            sets = [item for item in sets if item.system is not None]
+        elif plot is not self.rose:
+            sets = [item for item in sets if item.kind in ("planes", "lines")]
+        note = declination_report(sets)
+        self.results.setPlainText(f"{report}\n\n{note}" if note else report)
 
     def _line_at(self, event, margin=0):
         """Line under the mouse, or None outside the net."""

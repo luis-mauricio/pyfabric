@@ -2,9 +2,11 @@ import numpy as np
 import pytest
 
 from pyfabric import (
+    Fault,
     Line,
     Plane,
     angle_between,
+    correct_declination,
     intersection,
     line_from_pitch,
     pitch,
@@ -157,3 +159,36 @@ def test_symmetry_plane():
     np.testing.assert_allclose(angle_between(middle, q), angle_between(p, q) / 2, atol=1e-6)
     with pytest.raises(ValueError):
         symmetry_plane(Plane(90, 45), Plane(270, 45))
+
+
+def test_declination():
+    """True azimuth = magnetic azimuth + declination, positive to the east."""
+    west = correct_declination(Plane(120, 30), -21.5)
+    assert (west.dip_direction, west.dip) == (98.5, 30)
+    assert correct_declination(Line(10, 25), -21.5).trend == 348.5
+    assert correct_declination([0, 350, 90], 14).tolist() == [14, 4, 104]
+    assert correct_declination(Plane(120.3, 30), -21.5).dip_direction == 98.8
+
+
+@pytest.mark.parametrize("kind", [Plane, Line])
+def test_declination_is_a_rotation_around_the_vertical(kind):
+    data = random(kind, 5)
+    expected = rotate(data, Line(0, 90), -21.5)
+    np.testing.assert_allclose(
+        angle_between(correct_declination(data, -21.5), expected), 0, atol=1e-6)
+
+
+def test_declination_of_faults():
+    faults = Fault(Plane([120, 5], [60, 40]), Line([110, 350], [59.6, 38.99]), ["normal", "reverse"])
+    turned = correct_declination(faults, -21.5)
+    np.testing.assert_allclose(turned.plane.dip_direction, [98.5, 343.5])
+    np.testing.assert_allclose(turned.correction, faults.correction, atol=1e-6)
+    np.testing.assert_allclose(
+        angle_between(turned.striation, rotate(faults.striation, Line(0, 90), -21.5)), 0, atol=1e-6)
+    assert turned.sense.tolist() == faults.sense.tolist() == [-1, 1]
+
+
+@pytest.mark.parametrize("value", [181, np.nan, [1, 2]])
+def test_declination_that_is_not_possible(value):
+    with pytest.raises(ValueError, match="declination"):
+        correct_declination(Plane(120, 30), value)

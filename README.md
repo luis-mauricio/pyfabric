@@ -10,7 +10,7 @@ Open Python code for structural geology data analysis, based on the methods of F
 
 | Subject | Methods | Window | Code |
 |---|---|---|---|
-| Orientations | Angles, intersections, planes through two lines, pitch, rotations | Yes | Yes |
+| Orientations | Angles, intersections, planes through two lines, pitch, rotations, magnetic declination | Yes | Yes |
 | Stereonet | Planes, poles, lines, density contours, statistics, clusters. Small circles around any axis only in the code | Yes | Yes |
 | Rose diagram | Directions, with circular statistics | Yes | Yes |
 | Shape of the fabric | Woodcock, Vollmer, R%-G% and significance | Yes | Yes |
@@ -147,6 +147,8 @@ The notebooks explain each subject step by step:
 ## Your data
 
 Planes are written as dip direction and dip (`120/30`), and lines as trend and plunge. The compass notation, such as `N30E/30SE`, is also accepted. The columns of each type of file are described in [`data/README.md`](data/README.md).
+
+Compasses measure from the magnetic north. To correct the azimuths, type the magnetic declination of the place and year when opening the file, or use *Calculate > Magnetic declination*. E is added and W is subtracted. In the code: `correct_declination(foliation, -21.5)` for 21.5° W.
 
 ## Folders
 

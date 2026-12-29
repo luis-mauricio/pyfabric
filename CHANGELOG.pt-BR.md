@@ -2,6 +2,11 @@
 
 # Mudanças
 
+## Próxima versão
+
+- O nome agora é escrito PyFabric. No código, continua `pyfabric`.
+- Declinação magnética: correção de planos, linhas, direções, falhas e veios, ao abrir um arquivo ou em *Calculate > Magnetic declination*. No código, `correct_declination`.
+
 ## 0.9.0 (2026-12-29)
 
 Primeira versão numerada. Tem os métodos do Fabric8 previstos no plano, no código e em uma janela:

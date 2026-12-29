@@ -158,7 +158,7 @@ def test_version_is_the_same_everywhere():
     date = re.search(r"^date-released: (.+)$", citation, re.M)[1]
     for name in ("CHANGELOG.md", "CHANGELOG.pt-BR.md"):
         text = (root / name).read_text(encoding="utf-8")
-        assert re.search(r"^## (.+)$", text, re.M)[1] == f"{__version__} ({date})", name
+        assert re.search(r"^## (\d.+)$", text, re.M)[1] == f"{__version__} ({date})", name
 
 
 def test_functions_in_the_coverage_list_exist():

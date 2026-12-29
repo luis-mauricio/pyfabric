@@ -8,8 +8,11 @@ Reference: Ragan, D. M. (2009). Structural Geology: An Introduction to
 Geometrical Techniques, 4th ed. Cambridge University Press.
 """
 
+import warnings
+
 import numpy as np
 
+from .faults import Fault
 from .orientation import Line, Plane
 
 _PARALLEL = 1e-9
@@ -94,6 +97,36 @@ def line_from_pitch(plane, pitch, clockwise=True):
     start = Line(plane.strike if clockwise else (plane.strike + 180) % 360, 0).vector
     down_dip = Line(plane.dip_direction, plane.dip).vector
     return Line.from_vector(np.cos(t) * start + np.sin(t) * down_dip)
+
+
+def correct_declination(data, declination):
+    """Change azimuths measured from the magnetic north to the true north.
+
+    data: Plane, Line, Fault or a list of azimuths, such as directions for a rose diagram.
+    declination: positive if the magnetic north is east of the true north, and negative if
+        it is west. It is added to the azimuths; dips and plunges do not change. For a map
+        with the north of a grid, such as UTM, use the angle from the grid north to the
+        magnetic north.
+
+    Do it only once: the function cannot know if the data were already corrected.
+    """
+    if np.ndim(declination) or not abs(declination) <= 180:
+        raise ValueError("declination must be a single number from -180 to 180")
+
+    def turned(azimuth):
+        # Rounded, so that 120.3 - 21.5 is 98.8 and not 98.80000000000001.
+        return np.round(np.asarray(azimuth, dtype=float) + declination, 9) % 360
+
+    if isinstance(data, (Plane, Line)):
+        return type(data)(turned(data._azimuth), data._inclination)
+    if isinstance(data, Fault):
+        with warnings.catch_warnings():  # already given when the faults were made
+            warnings.simplefilter("ignore")
+            result = Fault(correct_declination(data.plane, declination),
+                           correct_declination(data.striation, declination), data.sense)
+        result.correction = data.correction  # of the measured striations
+        return result
+    return turned(data)
 
 
 def rotate(data, axis, angle):

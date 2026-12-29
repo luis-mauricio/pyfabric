@@ -10,7 +10,7 @@ Código Python aberto para análise de dados de geologia estrutural, a partir do
 
 | Assunto | Métodos | Janela | Código |
 |---|---|---|---|
-| Orientações | Ângulos, interseções, plano por duas linhas, pitch, rotações | Sim | Sim |
+| Orientações | Ângulos, interseções, plano por duas linhas, pitch, rotações, declinação magnética | Sim | Sim |
 | Estereograma | Planos, polos, linhas, contornos de densidade, estatística, agrupamentos. Círculos menores em torno de qualquer eixo, só no código | Sim | Sim |
 | Roseta | Direções, com estatística circular | Sim | Sim |
 | Forma da trama | Woodcock, Vollmer, R%-G% e significância | Sim | Sim |
@@ -149,6 +149,8 @@ Os notebooks explicam cada assunto passo a passo:
 ## Seus dados
 
 Os planos são escritos como direção de mergulho e mergulho (`120/30`), e as linhas, como sentido e caimento. A notação de quadrante, como `N30E/30SE`, também é aceita. As colunas de cada tipo de arquivo estão descritas em [`data/README.pt-BR.md`](data/README.pt-BR.md).
+
+As bússolas medem a partir do norte magnético. Para corrigir os azimutes, digite a declinação magnética do lugar e do ano ao abrir o arquivo, ou use *Calculate > Magnetic declination*. E é somada, e W é subtraída. No código: `correct_declination(foliation, -21.5)` para 21,5° W.
 
 ## Pastas
 

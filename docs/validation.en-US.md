@@ -9,6 +9,7 @@ Fabric8 can be wrong in theory or in programming. The methods of PyFabric are th
 | Method | Independent source | Result |
 |---|---|---|
 | Angles, intersections, rotations | APSG 2.1.1 | Same (300 cases for each operation) |
+| Magnetic declination | Rule of [NOAA](https://www.ngdc.noaa.gov/geomag/calculators/help/bearingHelp.html): true azimuth = magnetic azimuth + declination, positive to the east; rotation around a vertical axis | Same (300 planes and 300 lines) |
 | Mean orientation, *k*, cone of confidence | APSG 2.1.1; simulation | Same; the 95% cone contains the true mean in 93% to 96% of the samples |
 | Eigenvalues and axes | APSG 2.1.1 | Same |
 | Cylindricity | Parameter K of Woodcock (1977), calculated with APSG | Same: a cylindricity of 50% is K = 1, the limit between cluster and girdle |
@@ -138,7 +139,7 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 **Structural map.**
 - PyFabric does not convert coordinates between systems, as Fabric8 does not. All the data on a map must use the same one, with the same zone and datum.
 - With latitude and longitude, the proportion is right only at the middle latitude. This is enough for local and regional maps, not for continents.
-- In UTM and Gauss-Krüger, north on the map is the north of the grid. Measurements with a compass refer to the magnetic north; correct them first.
+- In UTM and Gauss-Krüger, north on the map is the north of the grid. Measurements with a compass refer to the magnetic north; correct them with the magnetic declination, when opening the file or in the menu *Calculate*. For these maps, use the angle between the grid north and the magnetic north.
 - A background picture must have the north at the top and the same coordinates as the map. A map scanned in UTM does not fit margins in latitude and longitude exactly.
 - In the window, a map shows the data of one coordinate system: that of the selected data. The report names the data left out. Data with the same system name are not checked for the same datum.
 - Effect of the clicks on a map, in 300 simulations for each case, with `data/map.png` (740 × 600 pixels for 6.9 × 5.6 km). The errors are in the two corners and in the stations. With 1, 2 and 3 pixels, 95% of the stations were less than 21, 40 and 62 m from their places. A pixel is 9 m.

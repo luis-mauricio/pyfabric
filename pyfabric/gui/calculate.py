@@ -64,6 +64,7 @@ class Calculation:
     rows: list  #: texts: first input, second input and result, or why there is none
     values: list  #: results without the pairs that have none
     note: str  #: what the user should know, or ""
+    declination: float = 0.0  #: already applied to the inputs
 
     def data_set(self, name):
         """The planes or lines of the result, as a new data set."""
@@ -71,7 +72,9 @@ class Calculation:
             raise ValueError("angles cannot be added to the data")
         if not self.values:
             raise ValueError("there are no results to add")
-        return derived_set(name, self.operation.result, self.values)
+        result = derived_set(name, self.operation.result, self.values)
+        result.declination = self.declination
+        return result
 
     def __str__(self):
         """Table with tabs, which can be pasted in a spreadsheet."""
@@ -85,12 +88,12 @@ def derived_set(name, kind, items):
     return result
 
 
-def fault_set(name, faults):
+def fault_set(name, faults, declination=0.0):
     """Data set with calculated faults."""
     result = DataSet(name, "faults", np.column_stack([
         faults.plane.dip_direction, faults.plane.dip, faults.striation.trend,
         faults.striation.plunge, faults.sense]))
-    result.changed = True
+    result.changed, result.declination = True, declination
     return result
 
 
@@ -108,6 +111,7 @@ def calculate(key, first, second):
                 raise ValueError(f"the {name} input must have {kind}, got {value.kind}")
             if not len(value):
                 raise ValueError(f"{value.name} has no measurements")
+    applied = {item.declination for item in (first, second) if isinstance(item, DataSet)}
     first, second = _items(first), _items(second)
     lengths = [len(v) for v in (first, second) if isinstance(v, list)]
     if len(set(lengths)) == 2:
@@ -128,11 +132,14 @@ def calculate(key, first, second):
                 off = max(off, float(angle_between(a, b)))
         rows.append((_show(a), _show(b), text))
     notes = []
+    if len(applied) == 2:
+        notes.append("The magnetic declination applied to the two data sets is not the same.")
     if off >= _OFF_PLANE:
         notes.append(f"The lines are up to {off:.1f}° away from their planes.")
     if len(values) < n:
         notes.append(f"{n - len(values)} of {n} pairs have no result.")
-    return Calculation(operation, rows, values, " ".join(notes))
+    return Calculation(operation, rows, values, " ".join(notes),
+                       applied.pop() if len(applied) == 1 else 0.0)
 
 
 def rotated_set(item, axis, angle):
@@ -148,6 +155,7 @@ def rotated_set(item, axis, angle):
         result = DataSet(result.name, item.kind, np.column_stack(
             [result.values, item.values[:, 2:]]), system=item.system)
         result.changed = True
+    result.declination = item.declination
     return result
 
 
@@ -164,5 +172,5 @@ def group_sets(item, analysis):
                     system=item.system)
             for name, members in parts]
     for part in sets:
-        part.changed = True
+        part.changed, part.declination = True, item.declination
     return sets
