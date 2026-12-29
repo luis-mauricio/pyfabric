@@ -2,7 +2,7 @@
 
 # Mudanças
 
-## 0.9.0 (2026-12-28)
+## 0.9.0 (2026-12-29)
 
 Primeira versão numerada. Tem os métodos do Fabric8 previstos no plano, no código e em uma janela:
 
