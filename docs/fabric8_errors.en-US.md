@@ -2,7 +2,7 @@
 
 # Errors found in Fabric8 and solutions in pyfabric
 
-Errors found in the Fabric8 source code during the migration, up to Sprint 9, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
+Errors found in the Fabric8 source code during the migration, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
 
 **How each error was checked**
 
@@ -360,7 +360,7 @@ The `Kopie` folder also has an older copy of the source code. Errors 19, 51, 60,
 - **Error:** in the dihedra and in the Hoeppener diagram, the click is measured from the middle of the picture, but the centre of the net is 18 pixels below it. Besides, the plunge is always calculated for the Lambert projection, even if the Hoeppener diagram uses another one.
 - **Effect:** the axes are 4.8° away from the clicked point on average, and up to 7°. A click on the centre gives 180/85 instead of a vertical axis. The error passes on to everything calculated from these axes.
 - **In the manual:** in `Palaeo-Stress.doc`, σ1 and σ3 are drawn at 166/24 and 260/10, but the program reads 167/19 and 256/8. The code gives exactly these values.
-- **Solution:** σ1 and σ3 are calculated or typed. The click, planned for Sprint 10, will use the centre and the projection of the net.
+- **Solution:** σ1 and σ3 are calculated, typed or clicked. The click uses the centre and the projection of the net.
 
 ## Folds
 

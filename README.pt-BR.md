@@ -4,7 +4,7 @@
 
 Código Python aberto para análise de dados de geologia estrutural, a partir dos métodos do Fabric8. Pode ser usado com o mouse, em uma janela, ou escrevendo código Python.
 
-> **Em desenvolvimento.** Os métodos do Fabric8 previstos no plano já estão disponíveis no código. A janela tem quase todos: só no código estão os círculos menores em torno de um eixo qualquer e as correções da platina universal. A comparação com o programa original no Windows será feita no final do projeto. Veja o [plano](PRD.md).
+> **Versão 0.9.** Os métodos do Fabric8 previstos no plano já estão disponíveis no código. A janela tem quase todos: só no código estão os círculos menores em torno de um eixo qualquer e as correções da platina universal. Os resultados foram comparados com o código-fonte e os manuais do Fabric8, mas ainda não com o programa em execução no Windows; a versão 1.0 virá depois disso. Veja as [mudanças](CHANGELOG.pt-BR.md) e o [plano](PRD.md).
 
 ## O que faz
 
@@ -169,6 +169,12 @@ Os resultados devem ser iguais aos do Fabric8, exceto por arredondamentos e por 
 - [O que foi lido e migrado](docs/coverage.pt-BR.md)
 - [Conferência com fontes independentes](docs/validation.pt-BR.md)
 - [Testes para o Windows](docs/windows_checks.pt-BR.md)
+
+## Citar, relatar erros e colaborar
+
+Para citar o pyfabric, use o botão *Cite this repository* na página do GitHub e informe a versão que usou. Cite também o Fabric8, de onde vêm os métodos.
+
+Encontrou um erro ou tem uma sugestão? Veja [como colaborar](CONTRIBUTING.pt-BR.md). Não é preciso saber programar.
 
 ## Crédito
 

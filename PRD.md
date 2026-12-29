@@ -15,7 +15,7 @@ Criar um conjunto de código Python aberto e gratuito, distribuído pelo GitHub,
 1. Resultados corretos têm prioridade sobre reproduzir o Fabric8.
 2. Todo método tem referência científica e testes.
 3. O cálculo é independente da interface.
-4. Os métodos e padrões são os do Fabric8. Antes de cada sprint, o código e a ajuda originais são consultados. Diferenças só entram para corrigir erros ou com aprovação explícita, e ficam registradas neste PRD.
+4. Os métodos e padrões são os do Fabric8. Antes de cada sprint, o código e a ajuda originais são consultados. Diferenças só entram para corrigir erros ou com aprovação explícita, e ficam registradas neste PRD. Desde a Sprint 11, outros métodos podem entrar ao lado dos atuais, com o Fabric8 como padrão.
 5. Com os mesmos dados, os valores do pyfabric coincidem com os do Fabric8, exceto por arredondamento ou por erros do Fabric8 (listados em `docs/fabric8_errors.pt-BR.md`). Testes automáticos verificam isso.
 6. O Fabric8 não é verdade absoluta: pode errar na teoria ou na programação. Cada método é conferido também com fontes independentes (publicações e outros programas, como o APSG). Se houver conflito, vale o conhecimento geológico, e a diferença é relatada.
 
@@ -71,6 +71,7 @@ Depois da Sprint 5, o código das Sprints 1 a 5 foi relido para completar esses 
 | **10B** | Interface gráfica: ângulos, interseções, rotações, agrupamentos e diagramas de autovalores | Concluída |
 | **10C** | Interface gráfica: falhas e dobras | Concluída |
 | **10D** | Interface gráfica: strain, mapa e imagens | Concluída |
+| **11** | Sugestões aprovadas após a migração (seção 5) | Em andamento |
 
 Cada sprint inclui os testes dos seus próprios métodos. A Sprint 9 é uma revisão geral, não o primeiro momento de validação.
 
@@ -540,15 +541,28 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 
 ## 5. Após a migração
 
-- [ ] **Análise final:** ao terminar a migração, analisar o projeto inteiro e sugerir novas funcionalidades e melhorias que não existem no Fabric8.
+- [x] **Análise final:** ao terminar a migração, analisar o projeto inteiro e sugerir novas funcionalidades e melhorias que não existem no Fabric8. O usuário aprovou as 24 sugestões abaixo.
 
 - [ ] **Comparação com o programa original:** executar o `Fabric8.exe` (Windows, ou Wine no Mac) com os arquivos de exemplo e comparar os resultados. Seguir a lista de [`docs/windows_checks.pt-BR.md`](docs/windows_checks.pt-BR.md). Será feito no final do projeto, por decisão do usuário.
 
-**Ideias anotadas**
+### Sprint 11: Sugestões aprovadas
 
-- Contornos de densidade pelo método de Kamb (1959).
-- Média de direções sem sentido pelo método dos ângulos dobrados.
-- Distribuições de Watson ou de Bingham para planos e linhas dispersos.
-- Ajuste automático da elipse na área vazia do diagrama de Fry.
-- Ajuste automático da elipse aos pontos do diagrama de Wellman.
-- Símbolos próprios para planos horizontais e verticais no mapa.
+**Decisões**
+
+- **Métodos que não são do Fabric8** podem entrar, ao lado dos atuais e sem substituí-los. O padrão continua a ser o do Fabric8.
+- **Fontes:** antes de programar um método novo, a publicação é lida, e o usuário recebe uma proposta.
+- **Versões:** a 0.9 sai no fim da 11A. A 1.0 espera a comparação com o Fabric8 no Windows.
+- **DOI no Zenodo:** não será criado.
+- **De fora:** estabilidade de taludes, leitura automática de fotos por inteligência artificial, formatos antigos, DXF, HPGL e impressão.
+- **Rotina que gira a imagem de uma rede vazia** (`Unit37.pas:2152`): de fora. Ela não usa dados, e os dados podem ser girados com `rotate`.
+
+| Etapa | Sugestões | Situação |
+|---|---|---|
+| **11A** | 1. Corrigir textos desatualizados; 2. Testes automáticos em Windows e macOS; 3. Versão, citação e orientações para colaborar | Concluída |
+| **11B** | 5. Salvar e reabrir o trabalho; 6. Manter as outras colunas e filtrar por elas; 7. Declinação magnética | A fazer |
+| **11C** | 8. Inversão de tensões e eixos P e T; 9. Margens de erro; 10. Rf/φ pelo método das matrizes | A fazer |
+| **11D** | 4. Exemplos com dados reais publicados | A fazer |
+| **Depois, prioridade B** | 11. Símbolos de camadas horizontais, verticais e invertidas; 12. Troca de dados com SIG; 13. Elipses de Fry e Wellman ajustadas pelo programa; 14. Contornos de Kamb; 15. Levar para a janela o que só existe no código; 16. Relatório com todos os resultados; 17. Janela em português; 18. Dobras cônicas | A fazer |
+| **Depois, prioridade C** | 19. Estatística própria para eixos; 20. Tendência ao deslizamento de falhas; 21. Programa que abre sem instalar o Python; 22. Testemunhos de sondagem orientados; 23. Elipsoide 3D a partir de várias seções; 24. Menos memória com muitos dados | A fazer |
+
+A sugestão 21 muda a forma de uso descrita no objetivo. O texto do objetivo será revisto quando ela for programada.

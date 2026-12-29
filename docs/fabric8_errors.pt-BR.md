@@ -2,7 +2,7 @@
 
 # Erros encontrados no Fabric8 e soluções no pyfabric
 
-Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, até a Sprint 9, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
+Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
 
 **Como cada erro foi verificado**
 
@@ -360,7 +360,7 @@ A pasta `Kopie` também tem uma cópia mais antiga do código-fonte. Os erros 19
 - **Erro:** nos diedros e no diagrama de Hoeppener, o clique é medido a partir do meio da imagem, mas o centro da rede fica 18 pixels abaixo. Além disso, o caimento é sempre calculado para a projeção de Lambert, mesmo que o Hoeppener use outra.
 - **Efeito:** os eixos ficam em média a 4,8° do ponto clicado, e até a 7°. Um clique no centro dá 180/85 em vez de um eixo vertical. O erro passa para tudo o que é calculado com esses eixos.
 - **No manual:** em `Palaeo-Stress.doc`, σ1 e σ3 estão desenhados em 166/24 e 260/10, mas o programa lê 167/19 e 256/8. O código dá exatamente esses valores.
-- **Solução:** σ1 e σ3 são calculados ou digitados. O clique, previsto para a Sprint 10, usará o centro e a projeção da rede.
+- **Solução:** σ1 e σ3 são calculados, digitados ou clicados. O clique usa o centro e a projeção da rede.
 
 ## Dobras
 

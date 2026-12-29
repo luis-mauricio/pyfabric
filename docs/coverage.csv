@@ -377,7 +377,7 @@ Unit35.pas,,(other routines),no,no calculation,,,"R: options: menus, files, colo
 Unit36.pas,,(other routines),no,no calculation,,,"nets: options: menus, files, colours"
 Unit37.pas,628,ButtonStartClick,yes,migrated,2,stereonet,nets: diagram
 Unit37.pas,925,CheckBoxOKClick,yes,migrated,2,stereonet,nets: diagram
-Unit37.pas,2152,MaskEditDrehenKeyPress,yes,later,10,,turns the picture of the net
+Unit37.pas,2152,MaskEditDrehenKeyPress,yes,out of scope,,,turns the picture of an empty net; the data can be turned with geometry.rotate
 Unit37.pas,2233,rechtsClick,yes,migrated,2,stereonet; rose,degrees around the net
 Unit37.pas,2264,linksClick,yes,migrated,2,stereonet; rose,degrees around the net
 Unit37.pas,,(other routines),no,no calculation,,,"nets: diagram: menus, files, colours"

@@ -13,6 +13,7 @@ from pyfabric import (
     Fault,
     Line,
     Plane,
+    __version__,
     angle_between,
     circular_statistics,
     ellipsoid_shape,
@@ -144,11 +145,20 @@ def test_coverage_of_fabric8():
         counts[row["status"]] = counts.get(row["status"], 0) + 1
         if row["status"] in ("migrated", "other method") and row["line"]:
             assert row["read"] != "no", row
-        if row["status"] == "later":
-            assert row["sprint"] == "10", row  # the only one not finished
+        assert row["status"] != "later", row
     for language in ("en-US", "pt-BR"):
         shown = {r[0].strip("`"): int(r[1]) for r in rows("coverage", language)[2:]}
         assert shown == counts
+
+
+def test_version_is_the_same_everywhere():
+    root = DOCS.parent
+    citation = (root / "CITATION.cff").read_text(encoding="utf-8")
+    assert re.search(r"^version: (.+)$", citation, re.M)[1] == __version__
+    date = re.search(r"^date-released: (.+)$", citation, re.M)[1]
+    for name in ("CHANGELOG.md", "CHANGELOG.pt-BR.md"):
+        text = (root / name).read_text(encoding="utf-8")
+        assert re.search(r"^## (.+)$", text, re.M)[1] == f"{__version__} ({date})", name
 
 
 def test_functions_in_the_coverage_list_exist():

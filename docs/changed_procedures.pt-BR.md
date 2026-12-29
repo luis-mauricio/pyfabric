@@ -31,7 +31,7 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Grupos do Clodat: aceitação e reunião | Alguns grupos ficam sem resultados; a reunião pode ler as medidas de outro grupo ou contá-las de novo | Cada grupo guarda as suas medidas; cada reunião é calculada separadamente | Os resultados podiam ser de outros dados | 24, 25, 26 |
 | Diagramas de autovalores | Usam autovalores com três casas decimais | Usam as medidas diretamente | O menor autovalor podia virar 0 | 28 |
 | Correção da estria | Mantém o sinal do caimento | Muda o sinal se a linha passar a cair para o outro lado | Para manter o mesmo movimento da capa | 34 |
-| Diedros: σ1 e σ3 | O usuário marca com o mouse | Calcula o centro das melhores áreas; é possível usar outros eixos | Ainda não há interface, e o resultado pode ser repetido | – |
+| Diedros: σ1 e σ3 | O usuário marca com o mouse | Calcula o centro das melhores áreas; outros eixos podem ser digitados ou clicados | O resultado pode ser repetido | – |
 | Diedros: contornos | Suaviza as contagens, com níveis entre o mínimo e o máximo | Desenha as contagens exatas, em porcentagem das falhas. A opção com cossenos ao quadrado continua disponível | Os níveis não correspondiam à legenda | 35 |
 | R por iteração e pelo método direto | Usa ângulos entre azimutes, depois de girar os dados | Compara as direções como vetores, sem girar | Os polos, o lado do ângulo e o sentido se perdiam no caminho | 29, 30, 31, 36 |
 | R direto: falhas usadas | Tira o sinal do R negativo e usa a falha | Deixa a falha de fora e informa quantas foram usadas | Nenhum R de 0 a 1 explica essas falhas | 40 |
@@ -43,7 +43,7 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Pontos do Mohr em 3D | Cada falha usa o seu próprio R, mas os círculos usam o R médio | `resolved_stress` usa o R que você informar. Nos exemplos, é o mesmo para todas as falhas | Com o mesmo R, os pontos sempre ficam entre os círculos | – |
 | Escala do diagrama de Mohr | Divide pelo ângulo e pela maior tensão | A escala depende só das tensões informadas | Havia divisão por zero | 39 |
 | Ângulos em gon | O pitch, o seu plano e a abertura dos círculos mínimos não são convertidos; alguns comprimentos são | Converte todos os ângulos, e só os ângulos | Graus e gon ficavam misturados | 43, 44 |
-| σ1 e σ3 por clique | Medidos a partir do meio da imagem, na projeção de Lambert | Ainda não há clique; os eixos são calculados ou digitados | A posição ficava errada | 42 |
+| σ1 e σ3 por clique | Medidos a partir do meio da imagem, na projeção de Lambert | Medidos a partir do centro da rede, na projeção do gráfico | A posição ficava errada | 42 |
 | Pontos do quarto de dobra | Números inteiros, com y sempre positivo | Decimais e valores negativos; uma sinforme dá a mesma forma que uma antiforme | Com valores negativos, b3 ficaria com o sinal errado | – |
 | Ordem dos pontos do quarto de dobra | Não é conferida | Devem ir do ponto de inflexão até a charneira | Pontos fora de ordem dão uma forma sem significado | – |
 | Vergência | Positiva para a esquerda no cálculo e para a direita no rótulo | Positiva para a direita | O rótulo e o cálculo discordavam | 47 |
@@ -62,7 +62,7 @@ Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Rf/φ: χ² | Classes fora do lugar; ângulos arredondados | Classes de mesma largura, sem arredondamento. O número de classes e as razões testadas são os mesmos | A razão de deformação saía baixa | 52 |
 | Rf/φ: graus de liberdade do χ² | 8 ou 2 | 7 ou 1: o número de classes menos 3, como em Lisle (1985) | O ajuste parecia melhor do que é | 91 |
 | Fry: elipse calculada | Distância média entre todos os pares | Não incluída; a elipse é informada pelo usuário | Mostrava o formato da imagem | 53, 54 |
-| Fry: elipse desenhada no gráfico | Quatro cliques, e eixos que podem ser movidos | Razão, ângulo e tamanho, digitados ou obtidos com cliques nas pontas dos dois eixos. Os eixos não podem ser arrastados | Pode ser repetido | 58 |
+| Fry: elipse desenhada no gráfico | Quatro cliques, e eixos que podem ser movidos | Razão, ângulo e tamanho, digitados ou obtidos com cliques nas pontas dos dois eixos. Na janela, as pontas dos eixos podem ser arrastadas | Pode ser repetido | 58 |
 | Fry normalizado | Divide pela média dos dois raios | Divide pela soma, como no manual do Fabric8 | Objetos que se tocam ficam à distância 1. A razão e o ângulo não mudam | – |
 | Raio dos contornos | Distância até o vértice mais próximo | Distância até o lado mais próximo | O raio saía grande demais | 55 |
 | Ângulo no método de projeção | De 1° a 180° | De −89° a 90°, que são os mesmos eixos | Os três métodos usam os mesmos ângulos | – |

@@ -1,0 +1,18 @@
+[English](CHANGELOG.md)
+
+# Mudanças
+
+## 0.9.0 (2026-12-28)
+
+Primeira versão numerada. Tem os métodos do Fabric8 previstos no plano, no código e em uma janela:
+
+- Orientações, estereogramas, rosetas, estatística, contornos de densidade e agrupamentos
+- Falhas, dobras e strain
+- Mapas estruturais e medidas clicadas em imagens
+- Notebooks e documentação em inglês e português
+
+**Limites conhecidos**
+
+- Os resultados ainda não foram comparados com o programa original em execução no Windows. A [lista de testes](docs/windows_checks.pt-BR.md) está pronta.
+- A janela só foi usada com um mouse de verdade em um Mac. No Windows e no Linux, ela só passou por testes automáticos.
+- O método dos agrupamentos (Clodat) ainda não tem uma fonte independente para conferir.

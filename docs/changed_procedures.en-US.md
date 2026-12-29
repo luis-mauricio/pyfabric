@@ -31,7 +31,7 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Groups of Clodat: acceptance and pooling | Some groups have no results; pooling can read the data of another group or count them again | Each group keeps its own data; each pool is calculated separately | The results could belong to other data | 24, 25, 26 |
 | Eigenvalue diagrams | Use eigenvalues with three decimal places | Use the measurements directly | The smallest eigenvalue could become 0 | 28 |
 | Correction of the striation | Keeps the sign of the plunge | Changes the sign if the line starts to plunge to the other side | To keep the same movement of the hanging wall | 34 |
-| Dihedra: σ1 and σ3 | The user clicks on them | Calculates the centres of the best areas; other axes can be used | There is no interface yet, and the result can be repeated | – |
+| Dihedra: σ1 and σ3 | The user clicks on them | Calculates the centres of the best areas; other axes can be typed or clicked | The result can be repeated | – |
 | Dihedra: contours | Smooths the counts, with levels between the minimum and the maximum | Draws the exact counts, in percent of the faults. The option with squared cosines still exists | The levels did not match the legend | 35 |
 | R by iteration and by the direct method | Uses angles between azimuths, after rotating the data | Compares directions as vectors, without rotating | The poles, the side of the angle and the sense were lost on the way | 29, 30, 31, 36 |
 | Direct R: faults used | Drops the sign of a negative R and uses the fault | Leaves the fault out and tells how many were used | No R from 0 to 1 explains these faults | 40 |
@@ -43,7 +43,7 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Points of the 3D Mohr diagram | Each fault uses its own R, but the circles use the mean R | `resolved_stress` uses the R that you give. In the examples, it is the same for all faults | With the same R, the points always fall between the circles | – |
 | Scale of the Mohr diagram | Divides by the angle and by the largest stress | The scale depends only on the stresses given | There was a division by zero | 39 |
 | Angles in gon | The pitch, its plane and the opening of small circles are not converted; some lengths are | Converts all angles, and only angles | Degrees and gon were mixed | 43, 44 |
-| σ1 and σ3 from a click | Measured from the middle of the picture, in the Lambert projection | There is no click yet; axes are calculated or typed | The position was wrong | 42 |
+| σ1 and σ3 from a click | Measured from the middle of the picture, in the Lambert projection | Measured from the centre of the net, in the projection of the plot | The position was wrong | 42 |
 | Points of the quarter fold | Whole numbers, with y always positive | Decimals and negative values; a synform gives the same shape as an antiform | With negative values, b3 would keep the wrong sign | – |
 | Order of the points of the quarter fold | Not checked | They must go from the inflection point to the hinge | Points out of order give a shape without meaning | – |
 | Vergence | Positive to the left in the calculation, and to the right on the label | Positive to the right | The label and the calculation disagreed | 47 |
@@ -62,7 +62,7 @@ Where pyfabric calculates or draws in a different way from Fabric8, what changed
 | Rf/φ: χ² | Classes out of place; angles rounded | Classes with the same width, without rounding. The numbers of classes and the tested ratios are the same | The strain ratio was too low | 52 |
 | Rf/φ: degrees of freedom of χ² | 8 or 2 | 7 or 1: the number of classes minus 3, as in Lisle (1985) | The fit seemed better than it is | 91 |
 | Fry: calculated ellipse | Mean distance between all pairs | Not included; the ellipse is given by the user | It showed the shape of the picture | 53, 54 |
-| Fry: ellipse drawn on the plot | Four clicks, and axes that can be moved | Ratio, angle and size, typed or from clicks on the ends of the two axes. The axes cannot be dragged | It can be repeated | 58 |
+| Fry: ellipse drawn on the plot | Four clicks, and axes that can be moved | Ratio, angle and size, typed or from clicks on the ends of the two axes. In the window, the ends of the axes can be dragged | It can be repeated | 58 |
 | Normalised Fry | Divides by the mean of the two radii | Divides by the sum, as in the manual of Fabric8 | Objects that touch each other are at a distance of 1. The ratio and the angle do not change | – |
 | Radius of the outlines | Distance to the nearest corner | Distance to the nearest side | The radius was too long | 55 |
 | Angle in the projection method | From 1° to 180° | From −89° to 90°, which are the same axes | The three methods use the same angles | – |

@@ -33,7 +33,8 @@ class FoldShape:
         return self.b3 / self.b1
 
     def __str__(self):
-        return f"b1 = {self.b1:.2f}, b3 = {self.b3:.2f}, b5 = {self.b5:.2f}, b3/b1 = {self.ratio:.3f}"
+        return (f"b1 = {self.b1:.2f}, b3 = {self.b3:.2f}, b5 = {self.b5:.2f}, "
+                f"b3/b1 = {self.ratio:.3f}")
 
 
 def _points(values, minimum, name):

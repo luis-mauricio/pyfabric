@@ -12,8 +12,7 @@ A [lista completa](coverage.csv), em inglês, tem os 175 arquivos de código do 
 |---|---|---|
 | `migrated` | 193 | O cálculo ou desenho está no pyfabric |
 | `other method` | 55 | O pyfabric chega ao mesmo resultado de outra forma, como NumPy ou Matplotlib |
-| `later` | 1 | Planejado; a coluna `sprint` mostra quando |
-| `out of scope` | 57 | Impressão, relatórios em RTF, HPGL e DXF, e formatos de arquivo do Fabric8 |
+| `out of scope` | 58 | Impressão, relatórios em RTF, HPGL e DXF, formatos de arquivo do Fabric8 e giro da imagem de uma rede vazia |
 | `not used` | 66 | O próprio Fabric8 não usa |
 | `no calculation` | 171 | Menus, cores, textos, arquivos e bibliotecas |
 

@@ -1,5 +1,7 @@
 """pyfabric: structural geology data analysis, based on the methods of Fabric8."""
 
+__version__ = "0.9.0"
+
 from .clusters import find_clusters
 from .density import density
 from .ellipsoid import FlinnDiagram, HsuDiagram, ellipsoid_shape

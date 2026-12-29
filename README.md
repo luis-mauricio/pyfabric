@@ -4,7 +4,7 @@
 
 Open Python code for structural geology data analysis, based on the methods of Fabric8. Use it with the mouse, in a window, or by writing Python code.
 
-> **Work in progress.** The methods planned from Fabric8 are available in the code. The window has almost all of them: small circles around any axis and the corrections of a universal stage are only in the code. The comparison with the original program on Windows will be made at the end of the project. See the [plan](PRD.md) (in Portuguese).
+> **Version 0.9.** The methods planned from Fabric8 are available in the code. The window has almost all of them: small circles around any axis and the corrections of a universal stage are only in the code. The results were compared with the source code and the manuals of Fabric8, but not yet with the program running on Windows; version 1.0 will come after that. See the [changes](CHANGELOG.md) and the [plan](PRD.md) (in Portuguese).
 
 ## What it does
 
@@ -167,6 +167,12 @@ The results should be the same as those of Fabric8, except for rounding and for 
 - [What was read and migrated](docs/coverage.en-US.md)
 - [Checks against independent sources](docs/validation.en-US.md)
 - [Checks to run on Windows](docs/windows_checks.en-US.md)
+
+## Cite, report and contribute
+
+To cite pyfabric, use the button *Cite this repository* on the GitHub page, and write the version you used. Please also cite Fabric8, where the methods come from.
+
+Found an error or have a suggestion? See [how to contribute](CONTRIBUTING.md). You do not need to know how to program.
 
 ## Credits
 

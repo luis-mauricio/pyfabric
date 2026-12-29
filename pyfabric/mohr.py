@@ -192,6 +192,7 @@ class StrainMohrDiagram(_Diagram):
         """
         result = strain_along_line(*self.elongations, angle)
         x = (1 + result.elongation) ** -2
-        self._radius(sum(self._ends) / 2, x, result.shear_strain * x, f"{angle:g}°: e = {100 * result.elongation:.1f}%, "
-                     f"γ = {result.shear_strain:.3f}", options)
+        label = (f"{angle:g}°: e = {100 * result.elongation:.1f}%, "
+                 f"γ = {result.shear_strain:.3f}")
+        self._radius(sum(self._ends) / 2, x, result.shear_strain * x, label, options)
         return result

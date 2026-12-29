@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use pyfabric, please cite it, and also Fabric8, where its methods come from."
+title: "pyfabric: structural geology data analysis, based on the methods of Fabric8"
+type: software
+authors:
+  - name: "Luis Mauricio"
+version: 0.9.0
+date-released: 2026-12-28
+license: MIT
+repository-code: "https://github.com/luis-mauricio/pyfabric"
+keywords:
+  - structural geology
+  - stereonet
+  - fault analysis
+  - strain analysis
+references:
+  - type: software
+    title: "Fabric8"
+    authors:
+      - family-names: Wallbrecher
+        given-names: Eckart
+    year: 2017
+    license: MIT
+    repository-code: "https://github.com/arnewallbrecher/fabric"

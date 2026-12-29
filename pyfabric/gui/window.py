@@ -9,6 +9,7 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from .. import __version__
 from ..clusters import find_clusters
 from ..maps import GEOGRAPHIC
 from ..orientation import Plane
@@ -158,7 +159,7 @@ class Plot(QtWidgets.QWidget):
 class Window(QtWidgets.QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("pyfabric")
+        self.setWindowTitle(f"pyfabric {__version__}")
         self.resize(1280, 800)
         self.sets, self.net, self.clicked = [], None, None
         self._clicked_artists = []
