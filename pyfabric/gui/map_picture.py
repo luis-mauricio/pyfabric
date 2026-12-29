@@ -37,7 +37,7 @@ class MapPicture(Picture):
     }
 
     #: Where the stations come from (name first), kind of data, rows and coordinate system.
-    stations_wanted = QtCore.Signal(object, str, object, str)
+    stations_wanted = QtCore.Signal(object, str, object, str, object)
     background_wanted = QtCore.Signal(object)
 
     def __init__(self, window):
@@ -116,7 +116,7 @@ class MapPicture(Picture):
         if self.mode.currentData() != "set":
             return None
         item = self.data.currentData()
-        size = 0 if item is None else len(item)
+        size = 0 if item is None else item.total  # a filter does not change the rows
         return size - self._first_row() - len(self.points["station"])
 
     def _frame(self):
@@ -144,8 +144,8 @@ class MapPicture(Picture):
         self.data.blockSignals(True)
         self.data.clear()
         for item in sets:
-            if item.kind in _PARSE and item.system is None and len(item):
-                self.data.addItem(f"{item.name} ({item.kind}, {len(item)})", item)
+            if item.kind in _PARSE and item.system is None and item.total:
+                self.data.addItem(f"{item.name} ({item.kind}, {item.total})", item)
                 if item is chosen:
                     self.data.setCurrentIndex(self.data.count() - 1)
         self.data.blockSignals(False)
@@ -231,7 +231,7 @@ class MapPicture(Picture):
         northwest, southeast, margins, system = self._frame()
         if self.mode.currentData() == "set":
             first = self._first_row()
-            values = self.data.currentData().values[
+            values = self.data.currentData().whole.values[
                 first:first + len(self.points["station"])] if self.kind else []
         else:
             values = self.values[:len(self.points["station"])]
@@ -242,7 +242,10 @@ class MapPicture(Picture):
                                 margins, system)
 
     def add_points(self):
-        rows, source = self._rows(), self._source()
+        rows, source, origin = self._rows(), self._source(), None
+        if self.mode.currentData() == "set":  # its other columns and declination are kept
+            first = self._first_row()
+            origin = self.data.currentData().whole.derive("", rows=slice(first, first + len(rows)))
         kind, system = self.kind, self.coordinate_system
         points = self.points["station"]
         self._done += [(source, point) for point in points[:len(rows)]]
@@ -250,7 +253,7 @@ class MapPicture(Picture):
         self._forget_stations()
         self.points["station"] = rest
         self._order += ["station"] * len(rest)
-        self.stations_wanted.emit(source, kind, rows, system)
+        self.stations_wanted.emit(source, kind, rows, system, origin)
         self._show()
 
     def _use_as_background(self):
@@ -327,7 +330,7 @@ class MapPicture(Picture):
             return tr("All the rows are in the data already. Clear all to start again")
         if left <= 0:
             return tr("All the rows have a place. Add to the data")
-        item = self.data.currentData()
+        item = self.data.currentData().whole
         return tr("Row {} of {}, {}/{}: click its place").format(
             number, len(item), item.text(number - 1, 0), item.text(number - 1, 1))
 

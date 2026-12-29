@@ -237,14 +237,19 @@ class StructuralMap:
         distance = size + 6 if station == "tail" else 8
         self._symbols(stations, _ARROWS[station], 2 * size, distance, label, numbers, options)
 
-    def numbers(self, stations, first=1, **options):
-        """Points with the number of each station, in the order of the data."""
+    def numbers(self, stations, first=1, numbers=None, **options):
+        """Points with the number of each station, in the order of the data.
+
+        numbers: the number of each one, if they do not follow the order from first.
+        """
         _require(stations, Stations)
         self._add(stations.x, stations.y, stations.system)
         style = {"color": "black", "marker": "o", "markersize": 4, "linestyle": "none",
                  "zorder": 3, **options}
         self.ax.plot(stations.x, stations.y, **style)
-        for number, (x, y) in enumerate(zip(stations.x, stations.y), start=first):
+        if numbers is None:
+            numbers = range(first, first + len(stations.x))
+        for number, x, y in zip(numbers, stations.x, stations.y):
             self.ax.annotate(
                 number, (x, y), xytext=(4, 4), textcoords="offset points", fontsize=7,
                 color=style["color"], zorder=4, annotation_clip=True,

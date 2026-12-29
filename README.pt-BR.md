@@ -152,6 +152,8 @@ Os planos são escritos como direção de mergulho e mergulho (`120/30`), e as l
 
 As bússolas medem a partir do norte magnético. Para corrigir os azimutes, digite a declinação magnética do lugar e do ano ao abrir o arquivo, ou use *Calculate > Magnetic declination*. E é somada, e W é subtraída. No código: `correct_declination(foliation, -21.5)` para 21,5° W.
 
+As outras colunas do arquivo, como o afloramento e a litologia, são mantidas. Na janela, escolha uma delas em *Filter* para usar só alguns dos valores em todos os diagramas e resultados, ou *Separate* para criar um conjunto de dados para cada valor. Experimente com `outcrops.csv`. Ao salvar, o arquivo sempre leva todas as linhas.
+
 ## Pastas
 
 | Pasta | Conteúdo |

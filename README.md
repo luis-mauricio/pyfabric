@@ -150,6 +150,8 @@ Planes are written as dip direction and dip (`120/30`), and lines as trend and p
 
 Compasses measure from the magnetic north. To correct the azimuths, type the magnetic declination of the place and year when opening the file, or use *Calculate > Magnetic declination*. E is added and W is subtracted. In the code: `correct_declination(foliation, -21.5)` for 21.5° W.
 
+The other columns of the file, such as the outcrop and the lithology, are kept. In the window, choose one of them in *Filter* to use only some of its values in all the diagrams and results, or *Separate* to make one data set for each value. Try it with `outcrops.csv`. Saving a file always includes all the rows.
+
 ## Folders
 
 | Folder | Content |

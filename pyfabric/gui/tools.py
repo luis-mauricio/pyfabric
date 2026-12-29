@@ -4,7 +4,6 @@ import warnings
 
 import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
-from matplotlib.figure import Figure
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from ..faults import resolved_stress, stress_axes, theoretical_striations
@@ -13,6 +12,7 @@ from ..notation import parse_line, parse_number
 from ..orientation import Plane
 from .calculate import OPERATIONS, PARSERS, calculate, fault_set
 from .data import AZIMUTHS, DataSet, declination_text
+from .figure import new_figure
 from .texts import tr
 
 _EXAMPLES = {"planes": "120/30 or N30E/30SE", "lines": "210/25 or S30W/25", "pitch": "35"}
@@ -475,7 +475,7 @@ class MohrTool(Tool):
                 tr("Angle from σ1 to the normal of the plane (°)")), self.fields):
             form.addRow(name, field)
             field.textChanged.connect(lambda _: self.calculate())
-        self.figure = Figure(layout="constrained")
+        self.figure = new_figure()
         self.canvas = FigureCanvasQTAgg(self.figure)
         buttons = QtWidgets.QHBoxLayout()
         buttons.addStretch(1)
@@ -529,7 +529,7 @@ class StrainMohrTool(Tool):
         for label, field in zip(self.labels, self.fields):
             form.addRow(label, field)
         form.addRow(tr("Angle from the long axis to the line (°)"), self.fields[2])
-        self.figure = Figure(layout="constrained")
+        self.figure = new_figure()
         self.canvas = FigureCanvasQTAgg(self.figure)
         buttons = QtWidgets.QHBoxLayout()
         buttons.addStretch(1)

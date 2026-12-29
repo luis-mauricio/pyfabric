@@ -4,13 +4,13 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.figure import Figure
 from matplotlib.patheffects import withStroke
 from matplotlib.transforms import Affine2D
 from PySide6 import QtCore, QtWidgets
 
 from ..folds import fold_shape
 from .aim import Magnifier, PictureCanvas
+from .figure import new_figure
 from .fold_plots import axial_angle, fold_guides, layer_boundaries, level_angle, quarter_fold
 from .texts import tr
 from .tools import Tool, Toolbar
@@ -77,7 +77,7 @@ class Picture(Tool):
 
         self.help = QtWidgets.QLabel(wordWrap=True)
         self.help.setStyleSheet("font-weight: bold")
-        self.figure = Figure(layout="constrained")
+        self.figure = new_figure()
         self.canvas = PictureCanvas(self.figure)
         self.toolbar = Toolbar(self.canvas, self, coordinates=False)
         self.canvas.mpl_connect("button_press_event", self._clicked)

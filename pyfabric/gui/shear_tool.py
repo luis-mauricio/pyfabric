@@ -4,10 +4,10 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.figure import Figure
 from PySide6 import QtCore, QtWidgets
 
 from .aim import PictureCanvas
+from .figure import new_figure
 from .picture_tool import PICTURES
 from .shear_box import SHAPES, ShearBox, Step, describe, shape
 from .texts import tr
@@ -45,7 +45,7 @@ class ShearTool(Tool):
         self.help.setStyleSheet("font-weight: bold")
         self.help.setText(tr(
             "Drag the mouse in the box on the left to draw. The right side shows the result"))
-        self.figure = Figure(layout="constrained")
+        self.figure = new_figure()
         self.canvas = PictureCanvas(self.figure)
         self.grid = self.figure.add_gridspec(1, 2)
         self.axes = [self.figure.add_subplot(part) for part in self.grid]

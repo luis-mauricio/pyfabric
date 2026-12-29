@@ -6,7 +6,6 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
-from matplotlib.figure import Figure
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from .. import __version__
@@ -17,9 +16,12 @@ from ..projection import project, unproject
 from ..stereonet import _COLOURS
 from .calculate import group_sets, rotated_set
 from .data import (
-    FOLD_KINDS, NUMBERS, STRAIN_KINDS, DataSet, declination_report,
+    FOLD_KINDS, NUMBERS, STRAIN_KINDS, WITH_EXTRA, DataSet, declination_report,
+    filter_report,
 )
 from .fault_plots import draw_faults, fault_at, solve_stress
+from .figure import new_figure
+from .filter_box import FilterBox
 from .fold_plots import draw_folds
 from .map_picture import MapPicture
 from .map_plots import Background, draw_map, margin_texts, place_text
@@ -67,7 +69,7 @@ class Table(QtCore.QAbstractTableModel):
         """Show the deviation of each fault in the last column."""
         self.stress = stress
         if self.rowCount():
-            last = self.columnCount() - 1
+            last = len(self.set.columns)
             self.dataChanged.emit(self.index(0, last), self.index(self.rowCount() - 1, last))
 
     @property
@@ -88,13 +90,21 @@ class Table(QtCore.QAbstractTableModel):
         return 0 if self.set is None or parent.isValid() else len(self.set)
 
     def columnCount(self, parent=QtCore.QModelIndex()):
-        return 0 if self.set is None or parent.isValid() else len(self.set.columns) + self._faults
+        if self.set is None or parent.isValid():
+            return 0
+        return len(self.set.columns) + self._faults + len(self.set.extra_names)
+
+    def _extra(self, column):
+        """Position in the other columns, or a negative number."""
+        return column - len(self.set.columns) - self._faults
 
     def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
         if role != Qt.ItemDataRole.DisplayRole:
             return None
         if orientation == Qt.Orientation.Vertical:
-            return section + 1
+            return int(self.set.numbers[section])
+        if self._extra(section) >= 0:
+            return self.set.extra_titles[self._extra(section)]
         if section == len(self.set.columns):
             return tr("Deviation")
         return tr(self.set.columns[section].capitalize())
@@ -111,6 +121,10 @@ class Table(QtCore.QAbstractTableModel):
                 text, explanation = self._deviation(row)
                 return {Qt.ItemDataRole.DisplayRole: text,
                         Qt.ItemDataRole.ToolTipRole: explanation}.get(role)
+        if self._extra(column) >= 0:
+            text = self.set.extra[row, self._extra(column)]
+            return text if role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.EditRole,
+                                    Qt.ItemDataRole.ToolTipRole) else None
         if self.set.columns[column] in ("sense", "strain") and role in (
                 Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.EditRole):
             return self.set.text(row, column)
@@ -128,7 +142,7 @@ class Table(QtCore.QAbstractTableModel):
         flags = super().flags(index)
         if self._faults and index.column() == 0:
             flags |= Qt.ItemFlag.ItemIsUserCheckable
-        if index.column() < len(self.set.columns):
+        if index.column() < len(self.set.columns) or self._extra(index.column()) >= 0:
             flags |= Qt.ItemFlag.ItemIsEditable
         return flags
 
@@ -139,8 +153,12 @@ class Table(QtCore.QAbstractTableModel):
                                   self.index(index.row(), self.columnCount() - 1))
             self.changed.emit()
             return True
+        extra = self._extra(index.column())
         try:
-            self.set.set_value(index.row(), index.column(), str(value))
+            if extra >= 0:
+                self.set.set_extra(index.row(), extra, value)
+            else:
+                self.set.set_value(index.row(), index.column(), str(value))
         except ValueError as error:
             self.refused.emit(str(error))
             return False
@@ -152,7 +170,7 @@ class Table(QtCore.QAbstractTableModel):
 class Plot(QtWidgets.QWidget):
     def __init__(self):
         super().__init__()
-        self.figure = Figure(layout="constrained")
+        self.figure = new_figure()
         self.canvas = FigureCanvasQTAgg(self.figure)
         self.toolbar = Toolbar(self.canvas, self, coordinates=False)
         layout = QtWidgets.QVBoxLayout(self)
@@ -237,6 +255,14 @@ class Window(QtWidgets.QMainWindow):
         for plot in (self.stereonet, self.faults, self.map):
             plot.canvas.mpl_connect("axes_leave_event", lambda _: self.position.clear())
         self.position = QtWidgets.QLabel()
+        # A label, because the menus of the system can erase the messages of a status bar.
+        self.message = QtWidgets.QLabel()
+        self.message.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored,
+                                   QtWidgets.QSizePolicy.Policy.Preferred)
+        self.message.setStyleSheet("font-weight: bold")
+        self.statusBar().addWidget(self.message, 1)
+        self.message_timer = QtCore.QTimer(self, singleShot=True, interval=20000)
+        self.message_timer.timeout.connect(self.message.clear)
         self.statusBar().addPermanentWidget(self.position)
         self._select()
 
@@ -260,6 +286,10 @@ class Window(QtWidgets.QMainWindow):
         row.addWidget(self.color)
         row.addWidget(self.marker, 1)
         layout.addLayout(row)
+        self.filter = FilterBox()
+        self.filter.changed.connect(self.set_filter)
+        self.filter.separate_wanted.connect(self.separate_values)
+        layout.addWidget(self.filter)
         self.table = Table(self)
         self.table.changed.connect(self._data_changed)
         self.table.refused.connect(self.show_message)
@@ -332,7 +362,9 @@ class Window(QtWidgets.QMainWindow):
         action(file, "Save figure...", self.choose_figure_file, "Ctrl+E")
         self.close_action = action(file, "Close data", self.close_set, "Ctrl+W")
         file.addSeparator()
-        action(file, "Quit", self.close, keys.Quit)
+        self.exit_action = action(file, "Exit", self.close, "Ctrl+Q")
+        # Without this, the Mac moves it to the menu with the name of the program.
+        self.exit_action.setMenuRole(QtGui.QAction.MenuRole.NoRole)
         edit = self.menuBar().addMenu(tr("Edit"))
         self.undo_action = action(edit, "Undo", self.undo, keys.Undo)
         self.remove_action = action(
@@ -420,24 +452,30 @@ class Window(QtWidgets.QMainWindow):
             item.changed, item.tilt, item.tolerance = True, tilt, CLICK_ERROR
             self.add_set(item)
 
-    def add_objects(self, source, kind, rows, system=None):
-        """Add objects clicked on a picture, to those of the same picture and settings."""
+    def add_objects(self, source, kind, rows, system=None, origin=None):
+        """Add objects clicked on a picture, to those of the same picture and settings.
+
+        origin: data set that the rows come from, with other columns and a declination.
+        """
+        declination = 0 if origin is None else origin.declination
         self.tabs.setCurrentWidget(
             self.map if system is not None else self.strain if kind in STRAIN_KINDS
             else self.rose if kind == "directions" else self.stereonet)
         for i, item in enumerate(self.sets):
-            if item.source == source and not item.declination:
+            if item.source == source and item.declination == declination:
                 if kind == "outlines" and len(item):
                     rows[:, 0] += item.values[:, 0].max()
                 self.list.setCurrentRow(i)
-                self._change(lambda item: item.append(rows))
+                self._change(lambda item: item.append(
+                    rows, None if origin is None else origin.extra))
                 return
         name, number = source[0], 1
         while any(item.name == name and item.kind == kind for item in self.sets):
             number += 1
             name = f"{source[0]} {number}"
-        item = DataSet(name, kind, rows, system=system)
-        item.changed, item.source = True, source
+        item = DataSet(name, kind, rows, system=system, extra=None if origin is None else (
+            origin.extra_names, origin.extra))
+        item.changed, item.source, item.declination = True, source, declination
         self.add_set(item)
 
     def add_lineaments(self, source, kind, rows):
@@ -477,6 +515,29 @@ class Window(QtWidgets.QMainWindow):
         self._describe(self.list.currentRow())
         for part in parts:
             self.add_set(part)
+
+    def set_filter(self, name, values):
+        """Use only some rows of the selected data. Without values, all of them."""
+        item = self.selected
+        item.set_filter(name, item.choices(name) if name is not None and values is None
+                        else values or ())
+        self.table.show(item)
+        self._fit_table(item.kind, item.system is not None)
+        self._data_changed()
+
+    def separate_values(self, name):
+        """Make a data set for each text of a column. The selected data are then unchecked."""
+        item, row = self.selected, self.list.currentRow()
+        parts = item.separate(name)
+        if len(parts) > 12 and not self._confirm(
+                tr("This makes {} data sets. Continue?").format(len(parts))):
+            return
+        item.visible = False
+        self._describe(row)
+        tab = self.tabs.currentWidget()
+        for part in parts:
+            self.add_set(part)
+        self.tabs.setCurrentWidget(tab)
 
     def new_set(self, kind):
         self.add_set(DataSet(tr("New {}").format(tr(kind)), kind))
@@ -527,7 +588,8 @@ class Window(QtWidgets.QMainWindow):
         item, entry = self.sets[row], self.list.item(row)
         self.list.blockSignals(True)
         mark = " *" if item.changed else ""
-        count = item.count if item.used.all() else f"{item.used.sum()}/{len(item)}"
+        whole = item.used.all() and len(item) == item.total
+        count = item.count if whole else f"{item.used.sum()}/{item.total}"
         entry.setText(f"{item.name} ({tr(item.kind)}, {count}){mark}")
         state = Qt.CheckState
         entry.setCheckState(state.Checked if item.visible else state.Unchecked)
@@ -569,6 +631,7 @@ class Window(QtWidgets.QMainWindow):
         self._fit_table(None if item is None else item.kind,
                         item is not None and item.system is not None)
         self.view.setEnabled(item is not None)
+        self.filter.show_set(item)
         for widget in (self.entry, self.color, self.marker):
             widget.setEnabled(item is not None)
         self._show_example()
@@ -604,6 +667,17 @@ class Window(QtWidgets.QMainWindow):
 
     def _fit_table(self, kind, located=False):
         """Faults and folds have more columns: narrower, and with more space if there is any."""
+        self._fit_measurements(kind, located)
+        header, item = self.view.horizontalHeader(), self.selected
+        if item is not None:
+            for column in range(header.count() - len(item.extra_names), header.count()):
+                header.resizeSection(column, 84)
+            if item.extra_names and kind != "faults" and not located:
+                for column in range(len(item.columns)):
+                    header.resizeSection(column, 84 if column == 0 else 58)
+                self._widen_data(360)
+
+    def _fit_measurements(self, kind, located):
         header = self.view.horizontalHeader()
         if kind not in ("faults", "folds") and not located:
             narrow = kind in ("centres", "outlines", "ellipsoids", "veins")
@@ -616,9 +690,13 @@ class Window(QtWidgets.QMainWindow):
             if located:
                 width = 84 if column != 1 else 54
             header.resizeSection(column, width)
+        self._widen_data(360 if located else 430)
+
+    def _widen_data(self, width):
+        """Give more space to the table, if the plot has it."""
         left, middle, right = self.split.sizes()
         names = self.tabs.tabBar().sizeHint().width()  # of all the tabs
-        extra = min((360 if located else 430) - left, middle - max(480, names + 8))
+        extra = min(width - left, middle - max(480, names + 8))
         if extra > 0:
             self.split.setSizes([left + extra, middle - extra, right])
 
@@ -626,6 +704,7 @@ class Window(QtWidgets.QMainWindow):
         self._describe(self.list.currentRow())
         self._update_actions()
         self._show_example()
+        self.filter.show_set(self.selected)
         self.redraw()
 
     def _change(self, function):
@@ -696,8 +775,10 @@ class Window(QtWidgets.QMainWindow):
         original = item.path is not None and Path(path).exists() and item.path.exists() \
             and Path(path).samefile(item.path)
         if original and not self._confirm(tr(
-                "This is the file that the data came from. It will have only the measurements: "
-                "its other columns and sheets will be lost. Replace it?")):
+                "This is the file that the data came from. {} Replace it?").format(tr(
+                    "The names of its columns can change, and its other sheets will be lost."
+                    if item.kind in WITH_EXTRA else "It will have only the measurements: its "
+                    "other columns and sheets will be lost."))):
             return
         try:
             (item if used is None else item.part(used)).save(path, decimal)
@@ -705,7 +786,10 @@ class Window(QtWidgets.QMainWindow):
             self.show_error(str(error))
             return
         self._describe(self.list.currentRow())
-        self.show_message(tr("Saved: {}").format(path))
+        text = tr("Saved: {}").format(Path(path).name)
+        if len(item) < item.total:
+            text += tr(" (all the rows, without the filter)")
+        self.show_message(text)
 
     def choose_figure_file(self):
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
@@ -726,7 +810,7 @@ class Window(QtWidgets.QMainWindow):
             if self.handles is not None:
                 self.handles.set_editable(True)
         self.tabs.currentWidget().canvas.draw_idle()
-        self.show_message(tr("Saved: {}").format(path))
+        self.show_message(tr("Saved: {}").format(Path(path).name))
 
     # Plots
 
@@ -772,7 +856,7 @@ class Window(QtWidgets.QMainWindow):
                 self.stereonet_panel.options, self.rose_panel.options)
         else:
             _, report = draw_fabric(plot.figure, self.sets, self.fabric_panel.options)
-        self._report_declination(plot, report)
+        self._show_report(plot, report)
         if report and not plot.figure.axes:  # tells why there is no plot
             plot.figure.text(0.5, 0.5, report, ha="center", va="center", wrap=True, color="0.4")
         for tool in (self.calculator, self.rotation, self.declination, self.striation,
@@ -780,8 +864,8 @@ class Window(QtWidgets.QMainWindow):
             tool.show_sets(self.sets, self.selected)
         plot.canvas.draw_idle()
 
-    def _report_declination(self, plot, report):
-        """Write the results and, below, the magnetic declination of the data in the plot."""
+    def _show_report(self, plot, report):
+        """Write the results and, below, the filters and the declination of the data."""
         sets = [item for item in self.sets if item.visible]
         if plot is self.faults:
             sets = [self.selected] if self.selected is not None else []
@@ -794,8 +878,11 @@ class Window(QtWidgets.QMainWindow):
             sets = [item for item in sets if item.system is not None]
         elif plot is not self.rose:
             sets = [item for item in sets if item.kind in ("planes", "lines")]
-        note = declination_report(sets)
-        self.results.setPlainText(f"{report}\n\n{note}" if note else report)
+        self._write_results(report, sets)
+
+    def _write_results(self, report, sets):
+        parts = report, filter_report(sets), declination_report(sets)
+        self.results.setPlainText("\n\n".join(part for part in parts if part))
 
     def _line_at(self, event, margin=0):
         """Line under the mouse, or None outside the net."""
@@ -846,7 +933,7 @@ class Window(QtWidgets.QMainWindow):
                 self.table.setData(index, state, Qt.ItemDataRole.CheckStateRole)
                 self.view.selectRow(row)
                 self.show_message(tr("Row {} unchecked" if used else "Row {} checked").format(
-                    row + 1))
+                    self.selected.numbers[row]))
 
     # Ellipse and cone of the tab Strain
 
@@ -908,7 +995,7 @@ class Window(QtWidgets.QMainWindow):
         """Values and results of the cone, after one of its ends was placed."""
         self.strain_panel.show_cone(self.handles)
         head = self.results.toPlainText().split("\n")[0]
-        self.results.setPlainText(f"{head}\n{self.handles.describe()}")
+        self._write_results(f"{head}\n{self.handles.describe()}", [self.strain_panel.set])
         self.strain.canvas.draw_idle()
 
     def _type_cone(self, name, angle):
@@ -978,7 +1065,7 @@ class Window(QtWidgets.QMainWindow):
                 if item is not self.selected:
                     self._select_set(item)
                 self.view.selectRow(row)
-                self.show_message(tr("Row {} of {}").format(row + 1, item.name))
+                self.show_message(tr("Row {} of {}").format(item.numbers[row], item.name))
 
     def _map_moved(self, event):
         place = self._map_place(event)
@@ -1028,7 +1115,9 @@ class Window(QtWidgets.QMainWindow):
     # Messages
 
     def show_message(self, text):
-        self.statusBar().showMessage(text, 8000)
+        """Tell something at the bottom of the window, for 20 seconds."""
+        self.message.setText(text)
+        self.message_timer.start()
 
     def show_error(self, text):
         QtWidgets.QMessageBox.warning(self, "PyFabric", text)

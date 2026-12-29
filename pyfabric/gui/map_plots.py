@@ -160,7 +160,7 @@ def draw_map(figure, sets, selected, options, net_options, rose_options):
         stations, style = item.stations, {"color": item.color}
         if options.show == "numbers":
             area.numbers(stations, marker=item.marker, label=f"{item.name} (n = {len(item)})",
-                         **style)
+                         numbers=item.numbers, **style)
         elif item.kind == "planes":
             area.planes(stations, item.name, options.size, options.values, **style)
         else:

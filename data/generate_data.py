@@ -44,6 +44,9 @@ ANSWERS = {
     # Fold with a plunging axis, in an imaginary area. Coordinates and size in minutes.
     "stations": {"axis": (40, 20), "limbs": 50, "noise": 4, "planes": 24, "lines": 8,
                  "centre": (-1350, -2580), "size": 2},
+    # Two rocks with different foliations, five measurements in each outcrop.
+    "outcrops": {"schist": (120, 30), "gneiss": (200, 60), "kappa": 80, "outcrops": 10,
+                 "each": 5},
 }
 
 # Picture of an equal-area stereonet, lower hemisphere: size and ends of the east-west
@@ -470,6 +473,16 @@ def generate():
     rows = data["stations"][1][list(MAP["rows"])]
     data["lineaments"] = ("azimuth,length", np.array(LINEAMENTS["lines"], dtype=float))
     data["map_planes"] = ("dip_direction,dip", rows[:, 3:].astype(float))
+
+    # The outcrops with odd numbers are of schist, and the others of gneiss.
+    a, rows = ANSWERS["outcrops"], []
+    for number in range(1, a["outcrops"] + 1):
+        rock = "schist" if number % 2 else "gneiss"
+        direction, dip = a[rock]
+        poles = fisher(rng, to_vector(direction + 180, 90 - dip), a["kappa"], a["each"])
+        rows += [(f"{number}", rock, f"{azimuth:.0f}", f"{inclination:.0f}")
+                 for azimuth, inclination in zip(*poles_to_planes(poles))]
+    data["outcrops"] = ("outcrop,lithology,dip_direction,dip", np.array(rows))
     return data
 
 

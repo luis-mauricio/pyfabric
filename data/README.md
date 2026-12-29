@@ -7,6 +7,7 @@
 | File | Content | Value used to generate the data |
 |---|---|---|
 | `foliation.csv` | 50 clustered planes (Fisher, κ = 50) | Mean plane 120/30 |
+| `outcrops.csv` | 50 planes in 10 outcrops, five in each one, of two rocks (Fisher, κ = 80) | Schist 120/30, gneiss 200/60 |
 | `lineation.csv` | 50 clustered lines (Fisher, κ = 40) | Mean line 210/25 |
 | `fold.csv` | 60 planes of a cylindrical fold (4° noise) | Axis 040/20 |
 | `fractures.csv` | 80 strikes in two sets (8° spread) | Strikes 045 and 135 |

@@ -571,14 +571,14 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 **Decisões**
 
 - **Declinação:** digitada pelo usuário, com E ou W; E soma e W subtrai. O valor é o total de cada conjunto de dados, então aplicar de novo o mesmo valor não muda nada. O arquivo salvo leva a coluna `declination_applied`, para não corrigir duas vezes. Vale para planos, linhas, direções, falhas e veios.
-- **Outras colunas:** aparecem na tabela, podem ser corrigidas e são salvas. Filtro por valores de uma coluna, e separação em um conjunto para cada valor. Vale para planos, linhas, direções, falhas, veios e elipses.
+- **Outras colunas:** aparecem na tabela, podem ser corrigidas e são salvas. Filtro por valores de uma coluna, e separação em um conjunto para cada valor. Vale para planos, linhas, direções, falhas, veios e elipses. O arquivo salvo leva sempre todas as linhas, também as que o filtro deixou de fora.
 - **Projeto:** um arquivo `.pyfabric` com dados, correções, colunas, filtros, declinação, aparência, opções de todas as abas, ajustes feitos à mão e o mapa com a imagem. Não guarda o histórico do desfazer, o zoom, as fotos das janelas de cliques nem os valores digitados no menu *Calculate*. O menu *File* terá também os 10 últimos arquivos.
 - **De fora:** calcular a declinação pelo lugar e pela data, e filtros por intervalo de valores.
 
 **Tarefas**
 
 - [x] **11B.1** Declinação magnética
-- [ ] **11B.2** Outras colunas e filtro
+- [x] **11B.2** Outras colunas e filtro
 - [ ] **11B.3** Projeto e arquivos recentes
 
 A sugestão 21 muda a forma de uso descrita no objetivo. O texto do objetivo será revisto quando ela for programada.

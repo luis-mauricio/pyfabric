@@ -1,5 +1,7 @@
 """Data sets shown in the window. This file does not depend on the window."""
 
+import copy
+import re
 import warnings
 from pathlib import Path
 
@@ -14,7 +16,8 @@ from ..notation import (
 )
 from ..orientation import Line, Plane
 from ..tables import (
-    _FOLD_PARTS, _SENSES, _load, read_centres, read_directions, read_ellipses,
+    _ALIASES, _FOLD_PARTS, _PARSERS, _SENSES, _TEXT, _TYPES, DataError, _find_columns, _letters,
+    _load, _read, _simplify, read_centres, read_directions, read_ellipses,
     read_ellipsoids, read_faults, read_lines, read_markers, read_outlines, read_planes,
     read_profile, read_stations, read_thicknesses, read_veins, write_data,
 )
@@ -53,6 +56,23 @@ AZIMUTHS = {"planes": [0], "lines": [0], "directions": [0], "faults": [0, 2], "v
 #: Column of the saved files that tells the correction that the data already have.
 DECLINATION = "declination_applied"
 
+#: Kinds that keep the other columns of their files, such as the outcrop and the lithology.
+#: In the others, one row is not one measurement, or they are only shapes.
+WITH_EXTRA = ("planes", "lines", "directions", "faults", "veins", "ellipses")
+#: What is read for each of these kinds, and the names of the columns that are saved.
+_PARTS = {"planes": (Plane,), "lines": (Line,), "directions": ("azimuth", "length"),
+          "faults": (Plane, "striation"), "veins": (Line, "strain"),
+          "ellipses": ("ratio", "phi"), "stations": ("typed",)}
+_SAVED = {"planes": ("dip_direction", "dip"), "lines": ("trend", "plunge"),
+          "directions": ("azimuth", "length"),
+          "faults": ("dip_direction", "dip", "trend", "plunge", "sense"),
+          "veins": ("trend", "plunge", "strain"), "ellipses": ("ratio", "phi")}
+#: Names of columns with azimuths, which are not corrected if they are not the measurement.
+_ANY_AZIMUTH = set().union(*_TEXT.values(), *(_ALIASES[key] for key in (
+    "dip_direction", "strike", "trend", "azimuth", "orientation", "bearing")))
+#: Shown for an empty cell of another column.
+BLANK = "(blank)"
+
 
 def declination_text(value):
     """A declination such as 21.5° W."""
@@ -69,6 +89,20 @@ def declination_report(sets):
     report = f"Magnetic declination applied: {', '.join(done)}"
     others = [item.name for item in sets if not item.declination]
     return report + (f"\nNot applied: {', '.join(others)}" if others else "")
+
+
+def filter_report(sets):
+    """Tells which data have rows left out by a filter, or ""."""
+    lines = []
+    for item in sets:
+        if item.filter is None or len(item) == item.total:
+            continue
+        name, values = item.filter
+        shown = [value or BLANK for value in item.choices(name) if value in values]
+        text = ", ".join(shown[:5]) + (f" and {len(shown) - 5} more" if len(shown) > 5 else "")
+        lines.append(f"Filter: {item.name}, {name} = {text or 'none'}: "
+                     f"{len(item)} of {item.total} rows")
+    return "\n".join(lines)
 
 
 def _sense(text):
@@ -127,11 +161,15 @@ class DataSet:
     values: one row for each measurement. Directions without lengths have one column, and
         centres without radii have two. Planes and lines with a coordinate system have two
         more columns, with the place of each one.
+    extra: names of the other columns of the file, and their texts, one row for each
+        measurement.
+
+    With a filter, everything here is about the rows that it keeps, except for save.
     system: None, "geographic" or the name of a system in metres, such as "UTM 23K".
     """
 
     def __init__(self, name, kind, values=None, path=None, color="#0072B2", marker="o",
-                 system=None):
+                 system=None, extra=None):
         if kind not in COLUMNS:
             raise ValueError(f"kind must be one of {tuple(COLUMNS)}, got {kind!r}")
         if system is not None and kind not in ("planes", "lines"):
@@ -143,11 +181,20 @@ class DataSet:
         self.name, self.kind, self.path = name, kind, path
         self.color, self.marker, self.visible = color, marker, True
         self.changed = False
-        self.values = np.array(values, dtype=float)
+        self._values = np.array(values, dtype=float)
+        names, texts = extra or ((), ())
+        if names and kind not in WITH_EXTRA:
+            raise ValueError(f"{kind} cannot have other columns")
+        self.extra_names = tuple(names)
+        self._extra = np.empty((len(self._values), len(names)), dtype=object)
+        if names:
+            self._extra[:] = np.asarray(texts, dtype=object).reshape(self._extra.shape)
+        #: None, or the name of another column and the texts of the rows to be used.
+        self.filter, self._rows = None, None
         #: Magnetic declination already added to the azimuths: positive to the east.
         self.declination = 0.0
         #: False for the measurements left out of the calculations. Only for faults.
-        self.used = np.ones(len(self.values), dtype=bool)
+        self._used = np.ones(len(self._values), dtype=bool)
         #: Only for the upper boundary of a layer: options of dip_isogons.
         self.tilt, self.tolerance = 0.0, 0.0
         #: Diagram that the user chose for this data, or None for that of its kind.
@@ -158,11 +205,90 @@ class DataSet:
         self.cones = {}
         #: Picture and settings of the clicks, to add more of the same.
         self.source = None
-        self._check(self.values)
+        self._check(self._values)
         self._past = []
 
     def __len__(self):
         return len(self.values)
+
+    @property
+    def rows(self):
+        """Positions of the rows that the filter keeps."""
+        if self._rows is None:
+            if self.filter is None:
+                self._rows = np.arange(len(self._values))
+            else:
+                name, values = self.filter
+                texts = self._extra[:, self.extra_names.index(name)]
+                self._rows = np.array([i for i, text in enumerate(texts) if text in values],
+                                      dtype=int)
+        return self._rows
+
+    @property
+    def numbers(self):
+        """Number of each row, which does not change with the filter."""
+        return self.rows + 1
+
+    @property
+    def total(self):
+        """Number of rows, also of those left out by the filter."""
+        return len(self._values)
+
+    @property
+    def values(self):
+        return self._values if self.filter is None else self._values[self.rows]
+
+    @property
+    def used(self):
+        return self._used if self.filter is None else self._used[self.rows]
+
+    @property
+    def extra(self):
+        """Texts of the other columns."""
+        return self._extra if self.filter is None else self._extra[self.rows]
+
+    @property
+    def extra_titles(self):
+        """Names of the other columns. It tells if they have azimuths that were not corrected."""
+        return tuple(
+            f"{name}_not_corrected" if self.declination and _simplify(name) in _ANY_AZIMUTH
+            else name for name in self.extra_names)
+
+    @property
+    def whole(self):
+        """The same data without the filter."""
+        if self.filter is None:
+            return self
+        whole = copy.copy(self)
+        whole.filter, whole._rows, whole._past = None, None, []
+        return whole
+
+    def choices(self, name):
+        """Texts of another column and the number of rows of each one, in order."""
+        texts = self._extra[:, self.extra_names.index(name)]
+        found = {}
+        for text in texts:
+            found[text] = found.get(text, 0) + 1
+
+        def order(text):  # 2 before 10, and the empty cells at the end
+            return (not text, [(0, int(part), "") if part.isdecimal() else (1, 0, part.lower())
+                               for part in re.split(r"(\d+)", text) if part])
+        return {text: found[text] for text in sorted(found, key=order)}
+
+    def set_filter(self, name, values=()):
+        """Use only the rows with these texts in another column; None uses all of them."""
+        if name is not None and name not in self.extra_names:
+            raise ValueError(f"there is no column {name!r}")
+        self.filter = None if name is None else (name, frozenset(values))
+        self._rows = None
+
+    def derive(self, name, values=None, rows=slice(None)):
+        """A new data set with some of the rows, or with new values for them."""
+        result = DataSet(name, self.kind, self.values[rows] if values is None else values,
+                         system=self.system, extra=(self.extra_names, self.extra[rows]))
+        result._used = self.used[rows].copy()
+        result.changed, result.declination = True, self.declination
+        return result
 
     @property
     def count(self):
@@ -262,7 +388,8 @@ class DataSet:
             raise ValueError("length must be 0 or greater")
 
     def _remember(self):
-        self._past.append((self.values, self.used, self.changed, self.declination))
+        self._past.append((self._values, self._used, self._extra, self.changed,
+                           self.declination))
 
     def set_declination(self, declination):
         """Correct the azimuths for this declination. It replaces a previous one."""
@@ -272,39 +399,52 @@ class DataSet:
             raise ValueError("the declination must be at most 180°")
         if declination == self.declination:
             return
-        values, columns = self.values.copy(), AZIMUTHS[self.kind]
+        values, columns = self._values.copy(), AZIMUTHS[self.kind]
         # The difference is at most 360, for the change from 180 E to 180 W.
         change = (declination - self.declination + 180) % 360 - 180
         values[:, columns] = correct_declination(values[:, columns], change)
         self._change(values)
         self.declination = float(declination)
 
-    def _change(self, values, used=None):
+    def set_extra(self, row, column, text):
+        """Correct a text of another column. The row stays in the filter."""
+        row, text = self.rows[row], str(text).strip()
+        if text == self._extra[row, column]:
+            return
+        extra = self._extra.copy()
+        extra[row, column] = text
+        self._change(self._values, extra=extra)
+        if self.filter is not None and self.filter[0] == self.extra_names[column]:
+            self.set_filter(self.filter[0], self.filter[1] | {text})
+
+    def _change(self, values, used=None, extra=None):
         self._check(values)
         self._remember()
-        self.values, self.changed = values, True
+        self._values, self.changed, self._rows = values, True, None
         if used is not None:
-            self.used = used
+            self._used = used
+        if extra is not None:
+            self._extra = extra
 
     def set_used(self, row, used):
         """Check or uncheck a measurement. The measurements themselves do not change."""
         if self.used[row] != used:
             self._remember()
-            self.used = self.used.copy()
-            self.used[row] = used
+            self._used = self._used.copy()
+            self._used[self.rows[row]] = used
 
     def set_value(self, row, column, text):
         """Correct one value, with a decimal point or comma."""
         name = self.columns[column]
         if name in ("latitude", "longitude") and str(text).strip() == self.text(row, column):
             return  # the text has fewer decimal places than the value
-        values = self.values.copy()
+        row, values = self.rows[row], self._values.copy()
         if name in ("latitude", "longitude", "easting", "northing"):
             values[row, column] = parse_place(text, name)
         else:
             values[row, column] = {"sense": _sense, "strain": _strain}.get(
                 name, parse_number)(text)
-        if values[row, column] != self.values[row, column]:
+        if values[row, column] != self._values[row, column]:
             self._change(values)
 
     def add(self, text):
@@ -314,7 +454,7 @@ class DataSet:
             if self.kind == "folds" and len(parts) == 6:
                 parts.append("0")  # the vergence is optional
             # The first centre tells if the others also have a radius.
-            first = self.kind == "centres" and not len(self) and len(parts) == 3
+            first = self.kind == "centres" and not self.total and len(parts) == 3
             if len(parts) != self.values.shape[1] and not first:
                 example = NUMBERS[self.kind]
                 if self.kind in _OPTIONAL_LAST and self.columns == COLUMNS[self.kind]:
@@ -344,17 +484,30 @@ class DataSet:
         place = "22°57.1'S 43°10.5'W" if self.system == GEOGRAPHIC else "683200 7461300"
         return f"{'120/30' if self.kind == 'planes' else '210/25'} {place}"
 
-    def append(self, row):
-        """Add a row of values, or several rows."""
+    def append(self, row, extra=None):
+        """Add a row of values, or several rows, and the texts of the other columns.
+
+        Without them, only the column of the filter is filled, so that the rows are shown.
+        """
         row = np.atleast_2d(np.asarray(row, dtype=float))
-        values = np.vstack([self.values, row]) if len(self) else row
-        self._change(values, np.append(self.used, np.full(len(row), True)))
+        if extra is None:
+            extra = np.full((len(row), len(self.extra_names)), "", dtype=object)
+            if self.filter is not None:
+                name, values = self.filter
+                if len(values) != 1:
+                    raise ValueError(f"choose only one value of {name}, or remove the filter, "
+                                     "to add measurements")
+                extra[:, self.extra_names.index(name)] = next(iter(values))
+        values = np.vstack([self._values, row]) if self.total else row
+        self._change(values, np.append(self._used, np.full(len(row), True)),
+                     np.vstack([self._extra, extra]))
 
     def remove(self, rows):
         """Remove measurements, given by their positions."""
         if len(rows):
-            self._change(np.delete(self.values, list(rows), axis=0),
-                         np.delete(self.used, list(rows)))
+            rows = self.rows[list(rows)]
+            self._change(np.delete(self._values, rows, axis=0), np.delete(self._used, rows),
+                         np.delete(self._extra, rows, axis=0))
 
     @property
     def can_undo(self):
@@ -363,19 +516,47 @@ class DataSet:
     def undo(self):
         """Undo the last change."""
         if self._past:
-            self.values, self.used, self.changed, self.declination = self._past.pop()
+            (self._values, self._used, self._extra, self.changed,
+             self.declination) = self._past.pop()
+            self._rows = None
 
     def part(self, used):
         """A new data set with the checked or with the unchecked measurements."""
-        part = DataSet(self.name, self.kind, self.values[self.used == used], system=self.system)
-        part.declination = self.declination
-        return part
+        return self.whole.derive(self.name, rows=self._used == used)
+
+    def separate(self, name):
+        """One data set for each text of another column, with the rows of the filter."""
+        texts = self.extra[:, self.extra_names.index(name)]
+        parts = [(text, np.flatnonzero(texts == text)) for text in self.choices(name)]
+        return [self.derive(f"{self.name}, {text or BLANK}", rows=rows)
+                for text, rows in parts if len(rows)]
+
+    def _other_columns(self, path):
+        """The other columns to be saved, with names that are not read as measurements."""
+        own = [*_SAVED.get(self.kind, ()), *place_names(self.system)[:2 * bool(self.system)]]
+        taken = set().union({_simplify(DECLINATION)}, *(_ALIASES[key] | {_simplify(key)}
+                                                       for key in own))
+        columns = {}
+        for name, texts in zip(self.extra_titles, self._extra.T):
+            if _simplify(name) in taken or name in ("path", "decimal", "overwrite"):
+                name = f"{name}_original"
+            columns[name] = _as_numbers(texts) if Path(path).suffix.lower() == ".xlsx" else texts
+        return columns
 
     def save(self, path, decimal="."):
-        """Save the measurements. An existing file is replaced."""
+        """Save all the measurements, also those left out by a filter.
+
+        An existing file is replaced.
+        """
+        if self.filter is not None:
+            self.whole.save(path, decimal)
+            self._saved(path)
+            return
         if not len(self):
             raise ValueError("there are no measurements to save")
-        done = {DECLINATION: self.declination} if self.declination else {}
+        done = self._other_columns(path)
+        if self.declination:
+            done[DECLINATION] = self.declination
         if self.kind in NUMBERS:
             columns = dict(zip((name.replace(" ", "_") for name in self.columns), self.values.T))
             write_data(path, decimal=decimal, overwrite=True, **columns, **done)
@@ -388,9 +569,60 @@ class DataSet:
                 zip(place_names(self.system), self.values[:, 2:].T))
             write_data(path, self.data, decimal=decimal, overwrite=True, **places,
                        **done)
+        self._saved(path)
+
+    def _saved(self, path):
         self.path, self.changed = Path(path), False
-        self._past = [(values, used, True, declination)
-                      for values, used, _, declination in self._past]
+        self._past = [(*data, True, declination) for *data, _, declination in self._past]
+
+
+def _as_numbers(texts):
+    """Numbers instead of texts for an Excel file, if none of them would change."""
+    numbers = []
+    for text in texts:
+        try:
+            number = float(text) if text else None
+        except ValueError:
+            return texts
+        if number is not None and f"{number:.10g}" != text:
+            return texts  # such as 007
+        numbers.append(number)
+    return np.array(numbers, dtype=object)
+
+
+def _read_extra(path, parts, *, columns=None, sheet=0, header=1, rows=None, unit="deg",
+                right_hand_rule=False, skipped=(), **_):
+    """Names and texts of the columns that are not read as measurements."""
+    names, body, _ = _read(path, sheet, header, rows)
+    read = set()
+    for kind in parts:
+        found = _find_columns(names, kind, "", columns)
+        keys, _ = _PARSERS[kind](found, unit, right_hand_rule)
+        read.update(found[key] for key in keys or ())
+    lines = [[re.sub(r" 00:00:00$", "", (cell or "").strip()) for cell in cells]
+             for number, cells in body.items() if number not in skipped]
+    kept, titles = [], []
+    for i, name in enumerate(names):
+        name = (name or "").strip()
+        if i in read or _simplify(name) == _simplify(DECLINATION) \
+                or not (name or any(line[i] for line in lines)):
+            continue
+        name = name or f"column {_letters(i)}"
+        kept.append(i)
+        titles.append(name if name not in titles else f"{name} {_letters(i)}")
+    return titles, [[line[i] for i in kept] for line in lines]
+
+
+def _skipped_rows(function, *args, on_error="raise", **options):
+    """Rows of a file that on_error="skip" leaves out."""
+    if on_error == "skip":
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                function(*args, **options)
+        except DataError as error:
+            return {row for row, _ in error.problems}
+    return ()
 
 
 def read_data(path, kind, **options):
@@ -436,7 +668,20 @@ def read_data(path, kind, **options):
         lengths = "length" in (options.get("columns") or {})
         data = read_directions(path, lengths=lengths, **options)
         values = np.column_stack(data) if lengths else np.asarray(data)[:, None]
-    return DataSet(path.stem, kind, values, path)
+    extra = None
+    if kind in WITH_EXTRA:
+        parts = _PARTS[kind][:1 if kind == "directions" and not lengths else None]
+        extra = _read_extra(path, parts, skipped=_skipped_rows(
+            read_data, path, kind, **options), **options)
+    return DataSet(path.stem, kind, values, path, extra=extra)
+
+
+def _types(path, *, columns=None, sheet=0, header=1, rows=None, skipped=(), **_):
+    """"planes" or "lines" for each row of a file with both."""
+    names, body, _ = _read(path, sheet, header, rows)
+    column = _find_columns(names, "typed", "", columns)["type"]
+    return np.array(["planes" if _TYPES[_simplify(cells[column])] is Plane else "lines"
+                     for number, cells in body.items() if number not in skipped])
 
 
 def read_located(path, kind, system=GEOGRAPHIC, **options):
@@ -449,6 +694,12 @@ def read_located(path, kind, system=GEOGRAPHIC, **options):
         found = zip(("planes", "lines"), read_stations(path, "both", system=system, **options))
     else:
         found = [(kind, read_stations(path, kind, system=system, **options))]
+    parts = (*_PARTS[kind], *place_names(system))
+    skipped = _skipped_rows(read_located, path, kind, system, **options)
+    names, texts = _read_extra(path, parts, skipped=skipped, **options)
+    texts = np.array(texts, dtype=object).reshape(len(texts), len(names))
+    if kind == "stations":
+        of_kind = _types(path, skipped=skipped, **options)
     sets = []
     for one, stations in found:
         if stations is None:
@@ -456,5 +707,7 @@ def read_located(path, kind, system=GEOGRAPHIC, **options):
         places = (stations.y, stations.x) if system == GEOGRAPHIC else (stations.x, stations.y)
         values = np.column_stack([stations.data._azimuth, stations.data._inclination, *places])
         name = f"{path.stem}, {one}" if kind == "stations" else path.stem
-        sets.append(DataSet(name, one, values, path, system=system))
+        chosen = of_kind == one if kind == "stations" else slice(None)
+        sets.append(DataSet(name, one, values, path, system=system,
+                            extra=(names, texts[chosen])))
     return sets

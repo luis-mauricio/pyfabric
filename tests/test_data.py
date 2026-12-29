@@ -51,6 +51,15 @@ def test_files_match_generator(name):
     np.testing.assert_allclose(table.to_numpy(), values, atol=0.0501)
 
 
+def test_outcrops():
+    t, a = pd.read_csv(DATA / "outcrops.csv"), ANSWERS["outcrops"]
+    assert len(t) == 50 and t.groupby("outcrop").lithology.nunique().eq(1).all()
+    for rock, rows in t.groupby("lithology"):
+        expected = to_vector(a[rock][0] + 180, 90 - a[rock][1])
+        poles = vectors(rows.dip_direction + 180, 90 - rows.dip)
+        assert len(rows) == 25 and axial_angle(eigenvectors(poles)[-1], expected) < 4
+
+
 def test_foliation():
     t, a = pd.read_csv(DATA / "foliation.csv"), ANSWERS["foliation"]
     poles = vectors(t.dip_direction + 180, 90 - t.dip)

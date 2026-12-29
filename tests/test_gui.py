@@ -5,6 +5,7 @@ import subprocess
 import sys
 
 import numpy as np
+import pandas as pd
 import pytest
 from matplotlib.backend_bases import MouseEvent
 from matplotlib.backends.backend_agg import FigureCanvasAgg
@@ -21,7 +22,7 @@ from pyfabric import (
     theoretical_striations,
 )
 from pyfabric.gui.calculate import OPERATIONS, calculate, group_sets, rotated_set
-from pyfabric.gui.data import DataSet, read_data, read_located
+from pyfabric.gui.data import DataSet, filter_report, read_data, read_located
 from pyfabric.gui.fault_plots import (
     DIAGRAMS, ON_NET, FaultOptions, draw_faults, solve_stress,
 )
@@ -406,7 +407,7 @@ def test_edit_in_the_table(window):
     assert item.values[0, 1] == 80 and window.results.toPlainText() != before
     assert "*" in window.list.item(0).text()
     assert not model.setData(model.index(0, 1), "95")
-    assert "between 0 and 90" in window.statusBar().currentMessage()
+    assert "between 0 and 90" in window.message.text()
     window.undo_action.trigger()
     assert window.results.toPlainText() == before and "*" not in window.list.item(0).text()
     window.view.selectRow(3)
@@ -494,9 +495,13 @@ def test_original_file_is_not_replaced_without_asking(window, tmp_path):
     window.selected.set_value(0, 1, "26")
     window.answer = False
     window.save_data(path)
-    assert path.read_text() == text and "other columns" in window.questions[0]
+    assert path.read_text() == text and "names of its columns" in window.questions[0]
+    window.answer = True
+    window.save_data(path)
+    assert path.read_text(encoding="utf-8-sig") == (
+        "trend,plunge,station\n210.0,26.0,A1\n200.0,30.0,A2\n")
     window.save_data(tmp_path / "other.csv")
-    assert len(window.questions) == 1 and not window.errors
+    assert len(window.questions) == 2 and not window.errors
     assert read_lines(tmp_path / "other.csv").plunge[0] == 26
     window.save_data(tmp_path / "missing" / "other.csv")
     assert len(window.errors) == 1
@@ -546,7 +551,7 @@ def test_calculator_with_data_sets_and_the_clicked_point(window):
     assert [tool.first.box.count(), tool.second.box.count()] == [2, 2]
     choose(tool.first.box, planes)
     tool.second.click.click()
-    assert "Click on the stereonet" in window.statusBar().currentMessage()
+    assert "Click on the stereonet" in window.message.text()
     mouse(window, "button_press_event", *project(Line(210, 25)), 1)
     tool.second.click.click()
     assert tool.second.text.text() == "210.0/25.0" and tool.table.rowCount() == 6
@@ -573,6 +578,213 @@ def test_rotation_window(window):
     expected = rotate(original.data, Line(40, 10), -20.5)
     np.testing.assert_allclose(angle_between(window.selected.data, expected), 0, atol=1e-5)
     assert tool.data.currentData() is original
+
+
+OUTCROPS = """outcrop;lithology;dip direction;dip;notes
+10;schist;120,5;30;fold, tight
+2;gneiss;118;95;wrong
+2;gneiss;118;40;
+;schist;125;28;"near; road"
+7;;300;10;
+"""
+
+
+@pytest.fixture
+def outcrops(tmp_path):
+    path = tmp_path / "field.csv"
+    path.write_text(OUTCROPS)
+    return read_data(path, "planes", on_error="skip")
+
+
+def test_other_columns_are_read_and_saved(outcrops, tmp_path):
+    item = outcrops
+    assert item.extra_names == ("outcrop", "lithology", "notes")
+    assert item.extra[:, 2].tolist() == ["fold, tight", "", "near; road", ""]  # row 3 is out
+    assert item.values[:, 1].tolist() == [30, 40, 28, 10]
+    for name, decimal in (("a.csv", "."), ("b.csv", ","), ("c.xlsx", ".")):
+        item.save(tmp_path / name, decimal)
+        again = read_data(tmp_path / name, "planes")
+        assert again.extra_names == item.extra_names and (again.extra == item.extra).all()
+        np.testing.assert_allclose(again.values, item.values)
+
+
+@pytest.mark.parametrize("kind, header, row", [
+    ("lines", "trend,plunge", "210,25"), ("directions", "azimuth", "45"),
+    ("directions", "azimuth,length", "45,12"), ("ellipses", "ratio,phi", "2,30"),
+    ("faults", "dip_direction,dip,trend,plunge,sense", "120,60,110,59,normal"),
+    ("veins", "trend,plunge,strain", "210,25,extension")])
+def test_other_columns_of_each_kind(tmp_path, kind, header, row):
+    path = tmp_path / "a.csv"
+    path.write_text(f"bed,{header},date\n007,{row},2024-05-01\n")
+    columns = {"columns": {"azimuth": "azimuth", "length": "length"}} if "length" in header else {}
+    item = read_data(path, kind, **columns)
+    assert item.extra_names == ("bed", "date") and item.extra.tolist() == [["007", "2024-05-01"]]
+    for name in ("b.csv", "b.xlsx"):
+        item.save(tmp_path / name)
+        again = read_data(tmp_path / name, kind, **columns)
+        assert again.extra.tolist() == item.extra.tolist()
+
+
+def test_kinds_without_other_columns(tmp_path):
+    path = tmp_path / "a.csv"
+    path.write_text("x,y,bed\n1,2,a\n3,4,b\n")
+    assert read_data(path, "boundary").extra_names == ()
+    with pytest.raises(ValueError, match="other columns"):
+        DataSet("a", "boundary", [[1, 2]], extra=(["bed"], [["a"]]))
+
+
+def test_other_columns_of_stations(tmp_path):
+    path = tmp_path / "a.csv"
+    path.write_text("lat;long;tipo;atitude;bed\n22,5;43,5;P;N30E/30SE;a\n"
+                    "22,6;43,6;L;210/25;b\n22,7;43,7;P;120/20;c\n")
+    planes, lines = read_located(path, "stations")
+    assert planes.extra.tolist() == [["a"], ["c"]] and lines.extra.tolist() == [["b"]]
+
+
+def test_names_that_would_be_read_as_measurements(tmp_path):
+    path = tmp_path / "a.csv"
+    path.write_text("orientation,Dip,trend,path\n120/30,x,200,p\n")
+    item = read_data(path, "planes")
+    item.set_declination(-21.5)
+    assert item.extra_titles == ("Dip", "trend_not_corrected", "path")
+    item.save(path)
+    again = read_data(path, "planes")
+    assert again.extra_names == ("Dip_original", "trend_not_corrected", "path_original")
+    np.testing.assert_allclose(again.values, [[98.5, 30]])
+
+
+def test_dates_and_numbers_in_excel(tmp_path):
+    path = tmp_path / "a.xlsx"
+    pd.DataFrame({"trend": [210, 200], "plunge": [25, 30], "outcrop": [12, 3],
+                  "date": pd.to_datetime(["2024-05-01", "2024-06-02"])}).to_excel(path, index=False)
+    item = read_data(path, "lines")
+    assert item.extra.tolist() == [["12", "2024-05-01"], ["3", "2024-06-02"]]
+    item.save(path)
+    assert pd.read_excel(path)["outcrop"].tolist() == [12, 3]
+
+
+def test_filter(outcrops, tmp_path):
+    item = outcrops
+    assert list(item.choices("outcrop").items()) == [("2", 1), ("7", 1), ("10", 1), ("", 1)]
+    item.set_filter("lithology", ["schist"])
+    assert len(item) == 2 and item.total == 4 and item.numbers.tolist() == [1, 3]
+    assert str(item.data[1]) == "125/28" and filter_report([item]) == (
+        "Filter: field, lithology = schist: 2 of 4 rows")
+    # The corrections go to the right rows.
+    item.set_value(1, 1, "29")
+    assert item.whole.values[:, 1].tolist() == [30, 40, 29, 10]
+    item.set_extra(1, 0, "11")
+    assert item.whole.extra[:, 0].tolist() == ["10", "2", "11", "7"]
+    item.set_extra(1, 1, "mica schist")  # it does not disappear
+    assert len(item) == 2
+    item.undo()
+    item.set_filter("lithology", ["schist"])
+    item.add("100/50")
+    assert item.extra[-1].tolist() == ["", "schist", ""] and len(item) == 3
+    item.remove([0])
+    assert item.whole.values[:, 1].tolist() == [40, 29, 10, 50]
+    item.undo()
+    item.undo()
+    item.set_declination(10)
+    assert item.whole.values[:, 0].tolist() == [130.5, 128, 135, 310]
+    item.save(tmp_path / "all.csv")  # a filter does not lose data
+    assert not item.changed and len(read_data(tmp_path / "all.csv", "planes")) == 4
+    item.set_filter("lithology", ["schist", "gneiss"])
+    with pytest.raises(ValueError, match="only one value"):
+        item.add("100/50")
+    item.set_filter("lithology", [])
+    assert len(item) == 0 and "= none: 0 of 4" in filter_report([item])
+    item.set_filter(None)
+    assert len(item) == 4 and not filter_report([item])
+    with pytest.raises(ValueError, match="no column"):
+        item.set_filter("x")
+
+
+def test_filtered_faults_are_checked_in_the_right_row():
+    data = read_data(file("faults.csv"), "faults")
+    item = DataSet("a", "faults", data.values, extra=(["side"], [["ab"[i % 2]] for i in range(40)]))
+    item.set_filter("side", ["b"])
+    item.set_used(2, False)
+    assert np.flatnonzero(~item.whole.used).tolist() == [5]
+    assert len(item.part(False)) == 1 and len(item.part(True)) == 39
+    axes = solve_stress(item, FaultOptions())
+    expected = solve_stress(DataSet("b", "faults", np.delete(data.values[1::2], 2, 0)),
+                            FaultOptions())
+    assert axes.ratio == expected.ratio and len(axes.deviations) == 20
+
+
+def test_separate_and_other_calculations_keep_the_columns(outcrops):
+    parts = outcrops.separate("lithology")
+    assert [(p.name, len(p)) for p in parts] == [
+        ("field, gneiss", 1), ("field, schist", 2), ("field, (blank)", 1)]
+    assert parts[1].extra[:, 0].tolist() == ["10", ""]
+    outcrops.set_filter("lithology", ["schist"])
+    assert [p.name for p in outcrops.separate("outcrop")] == ["field, 10", "field, (blank)"]
+    assert rotated_set(outcrops, Line(0, 90), 10).extra.tolist() == outcrops.extra.tolist()
+
+
+def test_filter_in_the_window(window, outcrops):
+    window.add_set(read_data(file("foliation.csv"), "planes"))
+    assert not window.filter.isVisible()
+    window.add_set(outcrops)
+    box, state = window.filter, QtCore.Qt.CheckState
+    assert box.isVisible() and not box.values.isVisible()
+    assert window.table.columnCount() == 5 and "schist" == window.table.data(window.table.index(0, 3))
+    box.column.setCurrentText("lithology")
+    assert box.values.isVisible() and box.values.count() == 3
+    assert "Filter" not in window.results.toPlainText()
+    box.values.item(0).setCheckState(state.Unchecked)
+    box.values.item(2).setCheckState(state.Unchecked)
+    assert "Filter: field, lithology = schist: 2 of 4 rows" in window.results.toPlainText()
+    assert "field (planes, n = 2)" in window.results.toPlainText()
+    assert "2/4" in window.list.item(1).text() and window.table.rowCount() == 2
+    vertical = QtCore.Qt.Orientation.Vertical
+    assert [window.table.headerData(i, vertical) for i in (0, 1)] == [1, 3]
+    index = window.table.index(1, 2)
+    assert window.table.setData(index, "12") and outcrops.whole.extra[2, 0] == "12"
+    for tab in range(window.tabs.count()):  # nothing left in any plot
+        window.tabs.setCurrentIndex(tab)
+        box.none.click()
+        assert not box.separate.isEnabled() and window.table.rowCount() == 0
+        box.all.click()
+        assert window.table.rowCount() == 4
+    window.tabs.setCurrentWidget(window.stereonet)
+    box.separate.click()
+    assert [item.name for item in window.sets[2:]] == [
+        "field, gneiss", "field, schist", "field, (blank)"]
+    assert not outcrops.visible and len({item.color for item in window.sets[1:]}) == 4
+    window.list.setCurrentRow(1)
+    box.column.setCurrentIndex(0)
+    assert outcrops.filter is None and not box.values.isVisible()
+    window.list.setCurrentRow(0)
+    assert not box.isVisible()
+
+
+def test_filter_with_other_kinds_in_the_window(window):
+    for name, kind in (("faults.csv", "faults"), ("veins.csv", "veins"),
+                       ("ellipses.csv", "ellipses"), ("fractures.csv", "directions")):
+        data = read_data(file(name), kind)
+        names = [["ab"[i % 2]] for i in range(len(data))]
+        window.add_set(DataSet(kind, kind, data.values, extra=(["part"], names)))
+        window.filter.column.setCurrentText("part")
+        half = len(data) // 2
+        window.filter.values.item(1).setCheckState(QtCore.Qt.CheckState.Unchecked)
+        assert f"part = a: {half} of {len(data)} rows" in window.results.toPlainText()
+        window.filter.none.click()
+        assert window.table.rowCount() == 0
+        window.filter.all.click()
+    window.list.setCurrentRow(0)
+    assert window.table.headerData(5, QtCore.Qt.Orientation.Horizontal) == "Deviation"
+    assert window.table.data(window.table.index(1, 6)) == "b"
+    assert "°" in window.table.data(window.table.index(1, 5))
+
+
+def test_notes_stay_after_the_cone_is_placed(window):
+    item = strain_set("veins")
+    item.set_declination(5)
+    window.add_set(item)
+    cone_click(window, cone_end(window, 0, 50))
+    assert "Magnetic declination applied: veins 5° E" in window.results.toPlainText()
 
 
 DECLINED = [("foliation.csv", "planes", [0]), ("lineation.csv", "lines", [0]),
@@ -2449,6 +2661,71 @@ def test_places_for_open_data(window, map_tool):
     np.testing.assert_allclose(window.sets[1].values, EXPECTED, atol=1e-6)
     assert window.sets[0].system is None and window.sets[1].name == "map_planes, map"
     assert "already" in tool.help.text() and not tool.add.isEnabled()
+
+
+def test_places_keep_the_other_columns_and_the_declination(window, map_tool):
+    tool, points = map_tool
+    data = read_data(file("map_planes.csv"), "planes")
+    item = DataSet("a", "planes", data.values, extra=(["bed"], [[b] for b in "ababab"]))
+    item.set_declination(-20)
+    window.add_set(item)
+    window.filter.column.setCurrentText("bed")
+    window.filter.values.item(1).setCheckState(QtCore.Qt.CheckState.Unchecked)
+    choose(tool.mode, "set")
+    assert "Row 1 of 6" in tool.help.text()  # the filter does not change the places
+    for part in (points[:2], points[2:]):
+        for point in part:
+            picture_click(tool, *point)
+        tool.add.click()
+    located = window.sets[1]
+    assert len(window.sets) == 2 and located.extra[:, 0].tolist() == list("ababab")
+    assert located.declination == -20
+    np.testing.assert_allclose(located.values[:, :2], item.whole.values)
+
+
+def test_exit_is_in_the_file_menu_and_asks_first(window):
+    file_menu = next(menu for menu in window.menuBar().findChildren(QtWidgets.QMenu)
+                     if menu.title() == "File")
+    assert file_menu.actions()[-1].text() == window.exit_action.text() == "Exit"
+    assert window.exit_action.menuRole() == QtGui.QAction.MenuRole.NoRole
+    window.add_set(DataSet("a", "planes", [[120, 30]]))
+    window.selected.add("110/20")
+    window.answer = False
+    window.exit_action.trigger()
+    assert window.isVisible() and len(window.questions) == 1
+    window.answer = True
+    window.exit_action.trigger()
+    assert not window.isVisible()
+
+
+def test_messages_are_not_erased_by_the_menus(window, outcrops, tmp_path):
+    window.add_set(outcrops)
+    window.set_filter("lithology", ["schist"])
+    window.save_data(tmp_path / "test.csv")
+    QtWidgets.QApplication.sendEvent(window, QtGui.QStatusTipEvent(""))
+    QtWidgets.QApplication.processEvents()
+    assert window.message.isVisible()
+    assert window.message.text() == "Saved: test.csv (all the rows, without the filter)"
+
+
+@pytest.mark.parametrize("tab, name, kind", [
+    ("stereonet", "outcrops.csv", "planes"), ("fabric", "joints.csv", "planes"),
+    ("faults", "faults.csv", "faults"), ("strain", "veins.csv", "veins")])
+def test_legend_is_inside_the_figure(window, tab, name, kind):
+    """One drawing is enough, in windows of any size."""
+    for item in ([read_data(file(name), kind)] if tab != "stereonet"
+                 else read_data(file(name), kind).separate("lithology")):
+        window.add_set(item)
+    plot = getattr(window, tab)
+    window.tabs.setCurrentWidget(plot)
+    sizes = [(width, height) for width in range(560, 1400, 120) for height in (500, 625, 875)]
+    for width, height in [*sizes, (770, 670), (1050, 940), (1169, 913)]:
+        plot.figure.set_size_inches(width / plot.figure.dpi, height / plot.figure.dpi)
+        window.redraw()
+        plot.canvas.draw()
+        box = plot.figure.axes[0].get_legend().get_window_extent()
+        assert box.x0 > -1 and box.y0 > -1, (width, height)
+        assert box.x1 < width + 1 and box.y1 < height + 1, (width, height)
 
 
 def test_what_is_missing_for_the_button(window, map_tool):

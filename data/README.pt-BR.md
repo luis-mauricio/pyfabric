@@ -7,6 +7,7 @@ Dados **sintéticos**, gerados por `generate_data.py`. Não são medidas de camp
 | Arquivo | Conteúdo | Valor usado para gerar os dados |
 |---|---|---|
 | `foliation.csv` | 50 planos concentrados (Fisher, κ = 50) | Plano médio 120/30 |
+| `outcrops.csv` | 50 planos em 10 afloramentos, cinco em cada um, de duas rochas (Fisher, κ = 80) | Xisto (*schist*) 120/30, gnaisse (*gneiss*) 200/60 |
 | `lineation.csv` | 50 linhas concentradas (Fisher, κ = 40) | Linha média 210/25 |
 | `fold.csv` | 60 planos de uma dobra cilíndrica (ruído de 4°) | Eixo 040/20 |
 | `fractures.csv` | 80 direções em duas famílias (desvio de 8°) | Direções 045 e 135 |
