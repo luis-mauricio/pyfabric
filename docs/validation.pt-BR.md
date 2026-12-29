@@ -2,7 +2,7 @@
 
 # Conferência com fontes independentes
 
-O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyfabric também são comparados com outros programas e com publicações. Os erros do Fabric8 estão [neste relatório](fabric8_errors.pt-BR.md).
+O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do PyFabric também são comparados com outros programas e com publicações. Os erros do Fabric8 estão [neste relatório](fabric8_errors.pt-BR.md).
 
 ## Resultado
 
@@ -44,7 +44,7 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do pyf
 
 ## Resultados mostrados pelo programa original
 
-Os manuais do Fabric8 têm imagens do programa com dados e resultados. O pyfabric foi comparado com elas, e os valores são verificados em [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py). Algumas imagens são do Fabric7, a versão anterior.
+Os manuais do Fabric8 têm imagens do programa com dados e resultados. O PyFabric foi comparado com elas, e os valores são verificados em [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py). Algumas imagens são do Fabric7, a versão anterior.
 
 | Método | Dados nas imagens | Resultado |
 |---|---|---|
@@ -77,7 +77,7 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 | 120° | 100° |
 | 180° | cerca de 180° |
 
-**Média de direções sem sentido.** O Fabric8 e o pyfabric invertem as medidas para o mesmo lado antes de somar. O método mais usado nas publicações dobra os ângulos. Com 40 direções, a diferença típica é de 0,03° para um desvio de 10°, 0,8° para 30° e 2,5° para 45°.
+**Média de direções sem sentido.** O Fabric8 e o PyFabric invertem as medidas para o mesmo lado antes de somar. O método mais usado nas publicações dobra os ângulos. Com 40 direções, a diferença típica é de 0,03° para um desvio de 10°, 0,8° para 30° e 2,5° para 45°.
 
 **Planos e linhas muito dispersos.** *k*, o cone e a abertura usam a distribuição de Fisher, feita para vetores com sentido. Para eixos, ela só é adequada em dados concentrados. O APSG recomenda as distribuições de Watson ou de Bingham. Por isso, o cone e a abertura não são calculados com *k* menor que 4.
 
@@ -92,7 +92,7 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 - Os diedros mostram áreas onde σ1 e σ3 podem estar, não uma solução única, e [não dão o R](https://en.wikipedia.org/wiki/Paleostress_inversion). Com 60 falhas simuladas, o centro das áreas ficou tipicamente de 2° a 7° dos eixos verdadeiros. Poucas falhas, ou falhas com direções parecidas, dão áreas maiores.
 - O R depende de σ1 e σ3. Se eles estiverem errados, o R também estará.
 - As estrias teóricas supõem que a falha desliza na direção da maior tensão de cisalhamento, e que todas as falhas tiveram a mesma tensão. [Modelos numéricos](https://opac.geologie.ac.at/ais312/dokumente/EGU/EGU2014-4103.pdf) mostram que nem sempre é assim.
-- A flutuação não considera o sentido, como no Fabric8. O pyfabric informa quantas falhas se moveram contra o sentido esperado.
+- A flutuação não considera o sentido, como no Fabric8. O PyFabric informa quantas falhas se moveram contra o sentido esperado.
 - O método direto deixa de fora as falhas que nenhum R explica e tende a 0,5 se os dados forem dispersos. Prefira a iteração.
 
 **Dobras.**
@@ -105,12 +105,12 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 - "Symmetrical" (simétrico) no método Rf/φ não prova isso. Em simulações com deformação 2, objetos já alinhados com a deformação, ou perpendiculares a ela, passaram no teste em 78% a 100% das amostras, e a razão de deformação variou de 1,2 a 4,9.
 - A média harmônica de Rf fica sempre acima da razão de deformação, principalmente em deformações pequenas.
 - No método de Fry, a elipse é ajustada a olho. Duas pessoas podem encontrar valores diferentes.
-- Lisle (1985) foi lido no original: o índice de simetria, as médias e os 50 limites da tabela 4.1 são iguais. Ele usa 5, 10 ou 20 classes no χ², conforme o número de objetos. O pyfabric mantém as 4 ou 10 do Fabric8: em simulações com deformação 2, o resultado médio ficou entre 1,99 e 2,01 com qualquer uma delas.
+- Lisle (1985) foi lido no original: o índice de simetria, as médias e os 50 limites da tabela 4.1 são iguais. Ele usa 5, 10 ou 20 classes no χ², conforme o número de objetos. O PyFabric mantém as 4 ou 10 do Fabric8: em simulações com deformação 2, o resultado médio ficou entre 1,99 e 2,01 com qualquer uma delas.
 - Fry (1979), Erslev (1988) e Panozzo (1984) não foram lidos no original.
 
 **Calota com menos de 100 medidas.** O tamanho de 100/n por cento é a regra do Fabric8. Não foi encontrada uma publicação que a justifique. Para usar 1%, informe `cell=1`.
 
-**Produto escalar.** O pyfabric segue o Fabric8, que calcula a densidade média com os pixels do desenho, sem os da borda.
+**Produto escalar.** O PyFabric segue o Fabric8, que calcula a densidade média com os pixels do desenho, sem os da borda.
 - Essa média difere da exata. Para uma medida qualquer, ela vai de 11% menor a 1% maior com `smoothing=4` (padrão), e até 36% menor com `smoothing=1`.
 - O desvio é maior com linhas quase horizontais ou planos quase verticais. Nesses casos, as densidades ficam altas demais, na mesma proporção em todo o diagrama.
 - Níveis escolhidos pelo usuário são a soma dos cossenos elevados à potência, e crescem com o número de medidas. Não servem para comparar conjuntos de tamanhos diferentes.
@@ -132,11 +132,11 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 - Os eixos precisam de veios em todas as direções. Com 60 veios em todas as direções e erro de 2°, o erro típico foi de 8° para X com os veios esticados no meio, e de 15° para Z com os encurtados. Os outros dois eixos foram menos certos, com 11° a 32°. Se os afloramentos esconderem algumas direções, o erro é maior.
 - Se o cone for quase redondo, os outros dois eixos não são definidos.
 - O método supõe volume constante e que os veios acompanham a rocha. Veios mais resistentes que a rocha podem mostrar menos deformação, por isso o resultado é um mínimo. Um veio que primeiro encurtou e depois esticou deve ficar de fora.
-- Talbot (1970) foi lido no original. As fórmulas dele dão as mesmas razões que o pyfabric em 1.560 elipsoides.
-- Talbot marca na rede principalmente os **polos** dos veios. O Fabric8 e o pyfabric usam **linhas**: as direções dos veios na superfície do afloramento. Ele considera as linhas mais adequadas na teoria, mas mais demoradas de medir. Com polos, as razões sairiam erradas.
+- Talbot (1970) foi lido no original. As fórmulas dele dão as mesmas razões que o PyFabric em 1.560 elipsoides.
+- Talbot marca na rede principalmente os **polos** dos veios. O Fabric8 e o PyFabric usam **linhas**: as direções dos veios na superfície do afloramento. Ele considera as linhas mais adequadas na teoria, mas mais demoradas de medir. Com polos, as razões sairiam erradas.
 
 **Mapa estrutural.**
-- O pyfabric não converte coordenadas entre sistemas, como o Fabric8. Todos os dados de um mapa devem usar o mesmo, com o mesmo fuso e datum.
+- O PyFabric não converte coordenadas entre sistemas, como o Fabric8. Todos os dados de um mapa devem usar o mesmo, com o mesmo fuso e datum.
 - Com latitude e longitude, a proporção só é exata na latitude média. Isso basta para mapas locais e regionais, mas não para continentes.
 - Em UTM e Gauss-Krüger, o norte do mapa é o da quadrícula. As medidas de bússola se referem ao norte magnético; corrija antes.
 - Uma imagem de fundo precisa ter o norte para cima e as mesmas coordenadas do mapa. Um mapa digitalizado em UTM não se ajusta exatamente a margens em latitude e longitude.
@@ -146,7 +146,7 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 **Medidas a partir de imagens.**
 - A precisão é a dos cliques. Em um estereograma com raio de 200 pixels, 1 pixel equivale a cerca de 0,4° no centro. Na borda de uma rede ortográfica, a precisão é muito pior. Use uma imagem grande.
 - Pontos sobrepostos em um estereograma contam como um só; por isso, a estatística de uma reconstrução pode ser diferente da dos dados originais.
-- A imagem deve ter a mesma escala nas duas direções. As fotos devem ser tiradas perpendicularmente ao plano medido; o pyfabric não corrige a perspectiva.
+- A imagem deve ter a mesma escala nas duas direções. As fotos devem ser tiradas perpendicularmente ao plano medido; o PyFabric não corrige a perspectiva.
 - Efeito dos cliques no strain, em 300 simulações para cada caso, com R verdadeiro de 2 a 30°. As faixas têm 90% dos resultados. Com 15 objetos de `data/objects.png` e erro de 2 pixels, R ficou entre 1,7 e 2,2 com elipses e entre 1,7 e 2,1 com contornos, e φ entre 24° e 36°. Com erro de 1 pixel, a faixa é quase a mesma: ela vem do pequeno número de objetos. Com os 12 fósseis de `data/fossils.png` e erro de 2 pixels, R ficou entre 1,8 e 2,2.
 - Efeito dos cliques em um estereograma, em 300 simulações para cada caso, com `data/stereonet.png` (raio de 210 pixels). Os erros estão no diâmetro e nos pontos. Com 1, 2 e 3 pixels, 95% das linhas ficaram a menos de 0,9°, 1,9° e 2,8° das certas, e o eixo do grupo a menos de 0,8°, 1,5° e 2,3°.
 - Efeito dos cliques em lineamentos, em 300 simulações para cada caso, com `data/lineaments.png`. Os erros estão na seta do norte, que tem só 60 pixels, e nos lineamentos. Com 1, 2 e 3 pixels, 95% dos azimutes ficaram a menos de 2,3°, 4,4° e 6,1° dos certos, em grande parte por causa da seta curta. Use a linha de norte mais longa da imagem, como um meridiano.

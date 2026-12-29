@@ -30,6 +30,6 @@ Dados **sintéticos**, gerados por `generate_data.py`. Não são medidas de camp
 | `lineaments.png` | Imitação de uma imagem de satélite, com 12 lineamentos numerados. A seta do norte está inclinada 12° para a direita | Valores de `lineaments.csv` |
 | `stereonet.png` | Imagem de um estereograma de áreas iguais com 10 linhas. As pontas do diâmetro leste-oeste estão em (40, 260) e (460, 260), em pixels | 8 linhas em torno de 040/20, e 150/40 e 290/62 |
 
-Por causa da dispersão, a média das medidas fica próxima desse valor, mas não é idêntica. O plano médio de `foliation.csv`, por exemplo, é 124/29, tanto no Fabric8 quanto no pyfabric.
+Por causa da dispersão, a média das medidas fica próxima desse valor, mas não é idêntica. O plano médio de `foliation.csv`, por exemplo, é 124/29, tanto no Fabric8 quanto no PyFabric.
 
 Colunas: `dip_direction` (sentido de mergulho), `dip` (mergulho), `trend` (sentido de caimento), `plunge` (caimento) e `strike` (direção), em graus. Nos arquivos de dobras, `x` é para a direita, `y` é para cima, e `vergence` (vergência) é em graus. Nos arquivos de strain, `ratio` é o eixo longo dividido pelo curto, e os ângulos são medidos a partir da horizontal, no sentido anti-horário.

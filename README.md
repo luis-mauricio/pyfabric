@@ -1,6 +1,6 @@
 [Português](README.pt-BR.md)
 
-# pyfabric
+# PyFabric
 
 Open Python code for structural geology data analysis, based on the methods of Fabric8. Use it with the mouse, in a window, or by writing Python code.
 
@@ -170,13 +170,13 @@ The results should be the same as those of Fabric8, except for rounding and for 
 
 ## Cite, report and contribute
 
-To cite pyfabric, use the button *Cite this repository* on the GitHub page, and write the version you used. Please also cite Fabric8, where the methods come from.
+To cite PyFabric, use the button *Cite this repository* on the GitHub page, and write the version you used. Please also cite Fabric8, where the methods come from.
 
 Found an error or have a suggestion? See [how to contribute](CONTRIBUTING.md). You do not need to know how to program.
 
 ## Credits
 
-Fabric8 was developed by Prof. Dr. Eckart Wallbrecher and others. His family released the source code in 2017, in his honour, under the MIT License. pyfabric is an independent project and is not related to Microsoft Fabric.
+Fabric8 was developed by Prof. Dr. Eckart Wallbrecher and others. His family released the source code in 2017, in his honour, under the MIT License. PyFabric is an independent project and is not related to Microsoft Fabric.
 
 ## License
 

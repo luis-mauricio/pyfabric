@@ -2,7 +2,7 @@
 
 # Checks against independent sources
 
-Fabric8 can be wrong in theory or in programming. The methods of pyfabric are therefore also compared with other programs and with publications. The errors of Fabric8 are in [this report](fabric8_errors.en-US.md).
+Fabric8 can be wrong in theory or in programming. The methods of PyFabric are therefore also compared with other programs and with publications. The errors of Fabric8 are in [this report](fabric8_errors.en-US.md).
 
 ## Results
 
@@ -44,7 +44,7 @@ Fabric8 can be wrong in theory or in programming. The methods of pyfabric are th
 
 ## Results shown by the original program
 
-The manuals of Fabric8 have pictures of the program with data and results. pyfabric was compared with them, and the values are checked in [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py). Some pictures are of Fabric7, the previous version.
+The manuals of Fabric8 have pictures of the program with data and results. PyFabric was compared with them, and the values are checked in [`tests/test_manual_pictures.py`](../tests/test_manual_pictures.py). Some pictures are of Fabric7, the previous version.
 
 | Method | Data in the pictures | Result |
 |---|---|---|
@@ -77,7 +77,7 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 | 120° | 100° |
 | 180° | about 180° |
 
-**Mean of directions without a sense.** Fabric8 and pyfabric turn the data to the same side before adding them. The most common method in publications doubles the angles. With 40 directions, the typical difference is 0.03° for a spread of 10°, 0.8° for 30° and 2.5° for 45°.
+**Mean of directions without a sense.** Fabric8 and PyFabric turn the data to the same side before adding them. The most common method in publications doubles the angles. With 40 directions, the typical difference is 0.03° for a spread of 10°, 0.8° for 30° and 2.5° for 45°.
 
 **Very scattered planes and lines.** *k*, the cone and the aperture use the Fisher distribution, made for vectors with a sense. For axes, it is only suitable for clustered data. APSG recommends the Watson or Bingham distributions. For this reason, the cone and the aperture are not calculated when *k* is below 4.
 
@@ -92,7 +92,7 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 - The dihedra show areas where σ1 and σ3 can be, not a single solution, and [do not give R](https://en.wikipedia.org/wiki/Paleostress_inversion). With 60 simulated faults, the centres of the areas were typically 2° to 7° from the true axes. Fewer faults, or faults with similar directions, give larger areas.
 - R depends on σ1 and σ3. If they are wrong, R is wrong as well.
 - The theoretical striations assume that a fault slips in the direction of the largest shear stress, and that all faults had the same stress. [Numerical models](https://opac.geologie.ac.at/ais312/dokumente/EGU/EGU2014-4103.pdf) show that this is not always so.
-- The fluctuation does not consider the sense, as in Fabric8. pyfabric reports how many faults moved against the expected sense.
+- The fluctuation does not consider the sense, as in Fabric8. PyFabric reports how many faults moved against the expected sense.
 - The direct method leaves out faults that no R explains, and tends towards 0.5 if the data are scattered. Prefer the iteration.
 
 **Folds.**
@@ -105,12 +105,12 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 - "Symmetrical" in the Rf/φ method does not prove this. In simulations with a strain of 2, objects already aligned with the strain, or perpendicular to it, passed the test in 78% to 100% of the samples, and the strain ratio ranged from 1.2 to 4.9.
 - The harmonic mean of Rf is always above the strain ratio, mainly for small strains.
 - In the Fry method, the ellipse is fitted by eye. Two people can find different values.
-- Lisle (1985) was read in the original: the symmetry index, the means and the 50 limits of table 4.1 are the same. He uses 5, 10 or 20 classes for χ², depending on the number of objects. pyfabric keeps the 4 or 10 of Fabric8: in simulations with a strain of 2, the mean result was between 1.99 and 2.01 with any of them.
+- Lisle (1985) was read in the original: the symmetry index, the means and the 50 limits of table 4.1 are the same. He uses 5, 10 or 20 classes for χ², depending on the number of objects. PyFabric keeps the 4 or 10 of Fabric8: in simulations with a strain of 2, the mean result was between 1.99 and 2.01 with any of them.
 - Fry (1979), Erslev (1988) and Panozzo (1984) were not read in the original.
 
 **Counting cell with fewer than 100 data.** The size of 100/n percent is the rule of Fabric8. No publication was found to support it. To use 1%, give `cell=1`.
 
-**Scalar product.** pyfabric follows Fabric8, which finds the mean density from the pixels of the plot, without the ones at the edge.
+**Scalar product.** PyFabric follows Fabric8, which finds the mean density from the pixels of the plot, without the ones at the edge.
 - This mean differs from the exact one. For a single measurement, it goes from 11% lower to 1% higher with `smoothing=4` (default), and down to 36% lower with `smoothing=1`.
 - The deviation is larger for almost horizontal lines or almost vertical planes. The densities are then too high, by the same factor over the whole plot.
 - Levels chosen by the user are the sum of the powers of the cosines, and grow with the number of data. They are not suitable for comparing data sets of different sizes.
@@ -132,11 +132,11 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 - The axes need veins in every direction. With 60 veins in all directions and an error of 2°, the typical error was 8° for X with the stretched veins in the middle, and 15° for Z with the shortened ones. The other two axes were less certain, with 11° to 32°. If the outcrops hide some directions, the error is larger.
 - If the cone is almost round, the other two axes are not defined.
 - The method assumes a constant volume, and that the veins follow the rock. Veins stronger than the rock may show less strain, so the result is a minimum. A vein that was first shortened and then stretched should be left out.
-- Talbot (1970) was read in the original. Its formulas give the same ratios as pyfabric in 1,560 ellipsoids.
-- Talbot plots mostly the **poles** of the veins. Fabric8 and pyfabric use **lines**: the directions of the veins on the outcrop surface. He considers lines more appropriate in theory, but slower to measure. With poles, the ratios would be wrong.
+- Talbot (1970) was read in the original. Its formulas give the same ratios as PyFabric in 1,560 ellipsoids.
+- Talbot plots mostly the **poles** of the veins. Fabric8 and PyFabric use **lines**: the directions of the veins on the outcrop surface. He considers lines more appropriate in theory, but slower to measure. With poles, the ratios would be wrong.
 
 **Structural map.**
-- pyfabric does not convert coordinates between systems, as Fabric8 does not. All the data on a map must use the same one, with the same zone and datum.
+- PyFabric does not convert coordinates between systems, as Fabric8 does not. All the data on a map must use the same one, with the same zone and datum.
 - With latitude and longitude, the proportion is right only at the middle latitude. This is enough for local and regional maps, not for continents.
 - In UTM and Gauss-Krüger, north on the map is the north of the grid. Measurements with a compass refer to the magnetic north; correct them first.
 - A background picture must have the north at the top and the same coordinates as the map. A map scanned in UTM does not fit margins in latitude and longitude exactly.
@@ -146,7 +146,7 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 **Measurements from pictures.**
 - The precision is that of the clicks. On a stereonet with a radius of 200 pixels, 1 pixel is about 0.4° in the centre. At the edge of an orthographic net it is much worse. Use a large picture.
 - Points that overlap on a stereonet count as one, so statistics from a reconstruction can differ from those of the original data.
-- The picture must have the same scale in both directions. Photos must be taken perpendicular to the plane that is measured; pyfabric does not correct perspective.
+- The picture must have the same scale in both directions. Photos must be taken perpendicular to the plane that is measured; PyFabric does not correct perspective.
 - Effect of the clicks on strain, in 300 simulations for each case, with a true R of 2 at 30°. The ranges have 90% of the results. With 15 objects of `data/objects.png` and an error of 2 pixels, R was 1.7 to 2.2 with ellipses and 1.7 to 2.1 with outlines, and φ was 24° to 36°. With an error of 1 pixel the range is almost the same: it comes from the small number of objects. With the 12 fossils of `data/fossils.png` and an error of 2 pixels, R was 1.8 to 2.2.
 - Effect of the clicks on a stereonet, in 300 simulations for each case, with `data/stereonet.png` (radius of 210 pixels). The errors are in the diameter and in the points. With 1, 2 and 3 pixels, 95% of the lines were less than 0.9°, 1.9° and 2.8° from the right ones, and the axis of the group less than 0.8°, 1.5° and 2.3°.
 - Effect of the clicks on lineaments, in 300 simulations for each case, with `data/lineaments.png`. The errors are in the north arrow, which has only 60 pixels, and in the lineaments. With 1, 2 and 3 pixels, 95% of the azimuths were less than 2.3°, 4.4° and 6.1° from the right ones, most of it because of the short arrow. Use the longest north line of the picture, such as a meridian.

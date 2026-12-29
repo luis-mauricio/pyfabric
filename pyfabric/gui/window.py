@@ -159,7 +159,7 @@ class Plot(QtWidgets.QWidget):
 class Window(QtWidgets.QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(f"pyfabric {__version__}")
+        self.setWindowTitle(f"PyFabric {__version__}")
         self.resize(1280, 800)
         self.sets, self.net, self.clicked = [], None, None
         self._clicked_artists = []
@@ -472,7 +472,7 @@ class Window(QtWidgets.QMainWindow):
         system = GEOGRAPHIC
         if metres:
             system, ready = QtWidgets.QInputDialog.getText(
-                self, "pyfabric", tr("Coordinate system and zone, such as UTM 23K:"))
+                self, "PyFabric", tr("Coordinate system and zone, such as UTM 23K:"))
             system = system.strip()
             if not ready or system.lower() in ("", GEOGRAPHIC):
                 return
@@ -990,10 +990,10 @@ class Window(QtWidgets.QMainWindow):
         self.statusBar().showMessage(text, 8000)
 
     def show_error(self, text):
-        QtWidgets.QMessageBox.warning(self, "pyfabric", text)
+        QtWidgets.QMessageBox.warning(self, "PyFabric", text)
 
     def _confirm(self, question):
-        answer = QtWidgets.QMessageBox.question(self, "pyfabric", question)
+        answer = QtWidgets.QMessageBox.question(self, "PyFabric", question)
         return answer == QtWidgets.QMessageBox.StandardButton.Yes
 
     def closeEvent(self, event):
@@ -1008,7 +1008,7 @@ class Window(QtWidgets.QMainWindow):
 def run(paths=()):
     """Open the window, with the files given."""
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
-    app.setApplicationName("pyfabric")
+    app.setApplicationName("PyFabric")
     window = Window()
     window.show()
     for path in paths:

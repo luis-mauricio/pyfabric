@@ -45,44 +45,44 @@ Conturen.pas,39,Zeile,yes,other method,3,Matplotlib contours,joins and smooths t
 Conturen.pas,55,Winkel,yes,other method,3,Matplotlib contours,joins and smooths the contour lines
 Conturen.pas,88,Zeichne,yes,other method,3,Matplotlib contours,joins and smooths the contour lines
 D6OnHelpFix.pas,,(whole file),no,no calculation,,,library or screen without geology
-Dateien.pas,46,Liesharn,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
-Dateien.pas,95,Liesber,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
-Dateien.pas,150,LiesPitch,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
-Dateien.pas,201,LiesDaten,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
-Dateien.pas,250,LiesPunkte,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
-Dateien.pas,295,LiesBrunton,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
-Dateien.pas,347,LiesFlinn,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
-Dateien.pas,395,LiesKarte,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
-Dateien.pas,458,LiesDatenT,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
-Dateien.pas,499,Wlies,partly,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
-Dateien.pas,542,Falsch,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
-Dateien.pas,576,Datsuch,partly,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
-Dateien.pas,607,Testpfad,partly,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
-Dateien.pas,633,Tallies,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
-Dateien.pas,690,LiesKreis,yes,out of scope,,tables,file formats of Fabric8; pyfabric reads CSV and Excel
+Dateien.pas,46,Liesharn,yes,out of scope,,tables,file formats of Fabric8; PyFabric reads CSV and Excel
+Dateien.pas,95,Liesber,yes,out of scope,,tables,file formats of Fabric8; PyFabric reads CSV and Excel
+Dateien.pas,150,LiesPitch,yes,out of scope,,tables,file formats of Fabric8; PyFabric reads CSV and Excel
+Dateien.pas,201,LiesDaten,yes,out of scope,,tables,file formats of Fabric8; PyFabric reads CSV and Excel
+Dateien.pas,250,LiesPunkte,yes,out of scope,,tables,file formats of Fabric8; PyFabric reads CSV and Excel
+Dateien.pas,295,LiesBrunton,yes,out of scope,,tables,file formats of Fabric8; PyFabric reads CSV and Excel
+Dateien.pas,347,LiesFlinn,yes,out of scope,,tables,file formats of Fabric8; PyFabric reads CSV and Excel
+Dateien.pas,395,LiesKarte,yes,out of scope,,tables,file formats of Fabric8; PyFabric reads CSV and Excel
+Dateien.pas,458,LiesDatenT,yes,out of scope,,tables,file formats of Fabric8; PyFabric reads CSV and Excel
+Dateien.pas,499,Wlies,partly,out of scope,,tables,file formats of Fabric8; PyFabric reads CSV and Excel
+Dateien.pas,542,Falsch,yes,out of scope,,tables,file formats of Fabric8; PyFabric reads CSV and Excel
+Dateien.pas,576,Datsuch,partly,out of scope,,tables,file formats of Fabric8; PyFabric reads CSV and Excel
+Dateien.pas,607,Testpfad,partly,out of scope,,tables,file formats of Fabric8; PyFabric reads CSV and Excel
+Dateien.pas,633,Tallies,yes,out of scope,,tables,file formats of Fabric8; PyFabric reads CSV and Excel
+Dateien.pas,690,LiesKreis,yes,out of scope,,tables,file formats of Fabric8; PyFabric reads CSV and Excel
 Drucken.pas,,(whole file),no,out of scope,,,printing and RTF
 DynArrB.pas,,(whole file),no,not used,,,
 Einausga.pas,41,Utisch,yes,migrated,2,"Plane and Line, from_universal_stage",
 Einausga.pas,67,Diskette,yes,not used,,,
 Einausga.pas,128,Datnam,no,no calculation,,,
-Einausga.pas,148,Speichern,yes,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
-Einausga.pas,163,PunkteSpeichern,partly,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
-Einausga.pas,178,KarteSpeichern,no,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
-Einausga.pas,215,Speichern2,yes,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
-Einausga.pas,229,Speichern3,partly,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
-Einausga.pas,243,Speichern4,partly,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
-Einausga.pas,257,SpeichernS,partly,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
-Einausga.pas,271,SpeichernT,partly,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
-Einausga.pas,294,Stressein,partly,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
-Einausga.pas,310,Schreib2,yes,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
-Einausga.pas,325,Schreib3,yes,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
+Einausga.pas,148,Speichern,yes,out of scope,,tables.write_data,file formats of Fabric8; PyFabric saves CSV and Excel
+Einausga.pas,163,PunkteSpeichern,partly,out of scope,,tables.write_data,file formats of Fabric8; PyFabric saves CSV and Excel
+Einausga.pas,178,KarteSpeichern,no,out of scope,,tables.write_data,file formats of Fabric8; PyFabric saves CSV and Excel
+Einausga.pas,215,Speichern2,yes,out of scope,,tables.write_data,file formats of Fabric8; PyFabric saves CSV and Excel
+Einausga.pas,229,Speichern3,partly,out of scope,,tables.write_data,file formats of Fabric8; PyFabric saves CSV and Excel
+Einausga.pas,243,Speichern4,partly,out of scope,,tables.write_data,file formats of Fabric8; PyFabric saves CSV and Excel
+Einausga.pas,257,SpeichernS,partly,out of scope,,tables.write_data,file formats of Fabric8; PyFabric saves CSV and Excel
+Einausga.pas,271,SpeichernT,partly,out of scope,,tables.write_data,file formats of Fabric8; PyFabric saves CSV and Excel
+Einausga.pas,294,Stressein,partly,out of scope,,tables.write_data,file formats of Fabric8; PyFabric saves CSV and Excel
+Einausga.pas,310,Schreib2,yes,out of scope,,tables.write_data,file formats of Fabric8; PyFabric saves CSV and Excel
+Einausga.pas,325,Schreib3,yes,out of scope,,tables.write_data,file formats of Fabric8; PyFabric saves CSV and Excel
 Einausga.pas,339,Laufwerk,yes,no calculation,,,
 Einausga.pas,348,Ausgabe6,yes,migrated,3,statistics.circular_statistics,
-Einausga.pas,422,Tschreiben,yes,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
-Einausga.pas,447,Erweiterung,yes,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
-Einausga.pas,496,RfDatSpeichern,partly,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
-Einausga.pas,510,SchreibKreis,yes,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
-Einausga.pas,525,AchsenSpeichern,partly,out of scope,,tables.write_data,file formats of Fabric8; pyfabric saves CSV and Excel
+Einausga.pas,422,Tschreiben,yes,out of scope,,tables.write_data,file formats of Fabric8; PyFabric saves CSV and Excel
+Einausga.pas,447,Erweiterung,yes,out of scope,,tables.write_data,file formats of Fabric8; PyFabric saves CSV and Excel
+Einausga.pas,496,RfDatSpeichern,partly,out of scope,,tables.write_data,file formats of Fabric8; PyFabric saves CSV and Excel
+Einausga.pas,510,SchreibKreis,yes,out of scope,,tables.write_data,file formats of Fabric8; PyFabric saves CSV and Excel
+Einausga.pas,525,AchsenSpeichern,partly,out of scope,,tables.write_data,file formats of Fabric8; PyFabric saves CSV and Excel
 FormFak.pas,22,Sigrot,yes,migrated,5,faults.stress_ratio,
 FormFak.pas,66,Maxscher,yes,migrated,5,faults.stress_ratio,
 FormFak.pas,108,Rrechnen,yes,migrated,5,faults.stress_ratio,

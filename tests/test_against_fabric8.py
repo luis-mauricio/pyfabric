@@ -1,4 +1,4 @@
-"""Compare pyfabric with the original Fabric8 algorithms on random data.
+"""Compare PyFabric with the original Fabric8 algorithms on random data.
 
 Fabric8 rounds azimuth and inclination to whole degrees, so directions may
 differ by up to 0.71 degrees and angles by up to 1 degree.
@@ -167,7 +167,7 @@ def test_strike_and_side():
 
 
 def test_strike_round_trip():
-    """Fabric8 loses the side of a plane that dips due east; pyfabric keeps it."""
+    """Fabric8 loses the side of a plane that dips due east; PyFabric keeps it."""
     wrong = []
     for direction in range(360):
         assert parse_plane(to_compass(Plane(direction, 30))).dip_direction == direction

@@ -1,4 +1,4 @@
-# PRD: pyfabric
+# PRD: PyFabric
 
 Documento que norteia a migração do Fabric8 para Python. Escrito em etapas: cada seção entra aqui depois de discutida e aprovada.
 
@@ -8,7 +8,7 @@ Criar um conjunto de código Python aberto e gratuito, distribuído pelo GitHub,
 
 **Público:** comunidade geológica em geral, incluindo estudantes, professores, pesquisadores e profissionais.
 
-**Forma de uso:** o usuário baixa o projeto do GitHub e o executa com o Python instalado em seu computador. As bibliotecas necessárias são instaladas com `pip install -r requirements.txt`. O pyfabric não será um programa instalável nem será publicado no PyPI.
+**Forma de uso:** o usuário baixa o projeto do GitHub e o executa com o Python instalado em seu computador. As bibliotecas necessárias são instaladas com `pip install -r requirements.txt`. O PyFabric não será um programa instalável nem será publicado no PyPI.
 
 **Princípios**
 
@@ -16,7 +16,7 @@ Criar um conjunto de código Python aberto e gratuito, distribuído pelo GitHub,
 2. Todo método tem referência científica e testes.
 3. O cálculo é independente da interface.
 4. Os métodos e padrões são os do Fabric8. Antes de cada sprint, o código e a ajuda originais são consultados. Diferenças só entram para corrigir erros ou com aprovação explícita, e ficam registradas neste PRD. Desde a Sprint 11, outros métodos podem entrar ao lado dos atuais, com o Fabric8 como padrão.
-5. Com os mesmos dados, os valores do pyfabric coincidem com os do Fabric8, exceto por arredondamento ou por erros do Fabric8 (listados em `docs/fabric8_errors.pt-BR.md`). Testes automáticos verificam isso.
+5. Com os mesmos dados, os valores do PyFabric coincidem com os do Fabric8, exceto por arredondamento ou por erros do Fabric8 (listados em `docs/fabric8_errors.pt-BR.md`). Testes automáticos verificam isso.
 6. O Fabric8 não é verdade absoluta: pode errar na teoria ou na programação. Cada método é conferido também com fontes independentes (publicações e outros programas, como o APSG). Se houver conflito, vale o conhecimento geológico, e a diferença é relatada.
 
 **Método de trabalho em cada sprint**
@@ -241,14 +241,14 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - [x] **4.6** Criar um notebook de exemplo
 - [x] **4.7** Relatar os erros do Fabric8 e as soluções (nº 22 a 28)
 
-**Validação:** o Clodat foi transcrito em Python para os testes. Sem os erros relatados, ele e o pyfabric dão os mesmos grupos e reuniões em 400 conjuntos simulados (1.177 grupos), com diferenças só de arredondamento. Os índices coincidem com o APSG.
+**Validação:** o Clodat foi transcrito em Python para os testes. Sem os erros relatados, ele e o PyFabric dão os mesmos grupos e reuniões em 400 conjuntos simulados (1.177 grupos), com diferenças só de arredondamento. Os índices coincidem com o APSG.
 
 ### Sprint 5: Falhas
 
 **Decisões**
 
 - **Sentido do movimento:** o sinal segue o Fabric8 (caimento negativo é falha normal). Também é aceita uma coluna `sense`, com `normal` ou `reverse`.
-- **σ1 e σ3:** o Fabric8 pede que sejam marcados com o mouse. O pyfabric calcula o centro das áreas de maior e menor compressão, e o usuário pode informar outros eixos. É um acréscimo, aprovado.
+- **σ1 e σ3:** o Fabric8 pede que sejam marcados com o mouse. O PyFabric calcula o centro das áreas de maior e menor compressão, e o usuário pode informar outros eixos. É um acréscimo, aprovado.
 - **Fator de forma:** os três métodos do Fabric8 (iteração, autovalores e direto), corrigidos.
 - **Troca dos autovalores:** decidida pela direção dos eixos, porque a regra do Fabric8 falha em 15% dos conjuntos simulados (erro 32 do relatório).
 - **Contornos dos diedros:** porcentagem real das falhas. A opção do Fabric8 com cossenos ao quadrado também existe (`smooth=True`).
@@ -267,14 +267,14 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - [x] **5.7** Acrescentar falhas sintéticas e um notebook de exemplo
 - [x] **5.8** Relatar os erros do Fabric8 e as soluções (nº 29 a 40)
 
-**Validação:** as rotinas originais foram transcritas em Python para os testes. A correção da estria, os diedros e a estria teórica coincidem com o pyfabric, exceto por arredondamento e pelos erros relatados. Os diedros são idênticos aos do APSG, e os três métodos recuperam o R de falhas simuladas.
+**Validação:** as rotinas originais foram transcritas em Python para os testes. A correção da estria, os diedros e a estria teórica coincidem com o PyFabric, exceto por arredondamento e pelos erros relatados. Os diedros são idênticos aos do APSG, e os três métodos recuperam o R de falhas simuladas.
 
 ### Sprint 6: Dobras
 
 **Decisões**
 
-- **Espessura t'α:** o Fabric8 mede o comprimento da isógona nas imagens. O pyfabric usa a distância perpendicular à camada (erro 45 do relatório).
-- **Isógonas:** no Fabric8, são desenhadas à mão. O pyfabric as calcula a partir de pontos dos dois limites da camada. É um acréscimo, aprovado.
+- **Espessura t'α:** o Fabric8 mede o comprimento da isógona nas imagens. O PyFabric usa a distância perpendicular à camada (erro 45 do relatório).
+- **Isógonas:** no Fabric8, são desenhadas à mão. O PyFabric as calcula a partir de pontos dos dois limites da camada. É um acréscimo, aprovado.
 - **Vergência:** positiva para a direita, como no rótulo do Fabric8; o cálculo dele usa o contrário (erro 47).
 - **Cliques em imagens:** Sprint 8, com as outras ferramentas de imagem.
 
@@ -288,7 +288,7 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - [x] **6.5** Acrescentar dados sintéticos e um notebook de exemplo
 - [x] **6.6** Relatar os erros do Fabric8 e as soluções (nº 42 a 48)
 
-**Lista de cobertura:** ao preparar a lista, foram lidas as rotinas das Sprints 1 a 5 que ainda não tinham sido lidas por inteiro. Isso revelou os erros 42 a 44, que não afetam o pyfabric.
+**Lista de cobertura:** ao preparar a lista, foram lidas as rotinas das Sprints 1 a 5 que ainda não tinham sido lidas por inteiro. Isso revelou os erros 42 a 44, que não afetam o PyFabric.
 
 **Validação:** os coeficientes coincidem com os da rotina original, transcrita em Python, e com a solução exata. As espessuras foram conferidas em dobras ideais, paralela e similar.
 
@@ -311,13 +311,13 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 
 **Validação:** as três análises recuperam deformações conhecidas em dados simulados. O método de projeção coincide com a rotina original, transcrita em Python. No Rf/φ, a tabela de limites de simetria foi conferida por simulação.
 
-**Conferido em Lisle (1985):** a tabela de limites de simetria é igual. O teste do Fabric8 difere do livro em dois pontos, corrigidos no pyfabric (erros 90 e 91).
+**Conferido em Lisle (1985):** a tabela de limites de simetria é igual. O teste do Fabric8 difere do livro em dois pontos, corrigidos no PyFabric (erros 90 e 91).
 
 ### Sprint 7B: Wellman, Flinn/Hsü e caixa de cisalhamento
 
 **Decisões**
 
-- **Wellman:** o usuário informa as direções das duas linhas de cada fóssil, e o pyfabric calcula os pontos. A elipse é informada pelo usuário, como no Fry.
+- **Wellman:** o usuário informa as direções das duas linhas de cada fóssil, e o PyFabric calcula os pontos. A elipse é informada pelo usuário, como no Fry.
 - **Hsü:** os pontos seguem a grade do Fabric8, com espaçamento uniforme de ν.
 - **Caixa de cisalhamento:** aplicada a pontos e a imagens, sem mudar a área.
 - **Cliques em imagens:** Sprint 8.
@@ -337,7 +337,7 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 
 - **Erros confirmados até a Sprint 7B:** 13, 17, 19, 22, 27, 35, 42, 45 e 57, além do 59 e do 60.
 - **Erro 51:** só existe na versão mais nova do código. A tela do manual e uma cópia antiga do código estão certas.
-- **Regra 5:** os valores do pyfabric coincidem com os das telas na estatística, na rotação, nas interseções, em Fourier, em Mohr e em Rf/φ (`tests/test_manual_pictures.py`).
+- **Regra 5:** os valores do PyFabric coincidem com os das telas na estatística, na rotação, nas interseções, em Fourier, em Mohr e em Rf/φ (`tests/test_manual_pictures.py`).
 - **Próximas sprints:** consultar as imagens dos manuais já na leitura.
 
 ### Sprint 7C: Talbot e Mohr de deformação
@@ -358,7 +358,7 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 
 **Validação:** o método de Talbot recupera deformações conhecidas e coincide com a tela de uma versão mais antiga do Fabric8. A versão atual dá razões erradas (erros 67 e 68). Os erros 67, 70 e 71 aparecem em imagens do programa original.
 
-**Conferido em Talbot (1970):** as fórmulas dão as mesmas razões. O artigo usa principalmente polos de veios; o Fabric8 e o pyfabric usam linhas, e a documentação avisa.
+**Conferido em Talbot (1970):** as fórmulas dão as mesmas razões. O artigo usa principalmente polos de veios; o Fabric8 e o PyFabric usam linhas, e a documentação avisa.
 
 ### Sprint 8A: Mapa estrutural
 
@@ -377,11 +377,11 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - [x] **8A.2** Mapa com planos, linhas, números, estereogramas e imagem de fundo
 - [x] **8A.3** Dados sintéticos e notebook de exemplo
 - [x] **8A.4** Relatar os erros do Fabric8 e as soluções (nº 75 a 87)
-- [x] **8A.5** Comparar o pyfabric com as telas dos manuais da pasta `Kopie`
+- [x] **8A.5** Comparar o PyFabric com as telas dos manuais da pasta `Kopie`
 
 **Arquivo esquecido:** `Unit81.Pas`, que desenha o mapa, não estava na lista de cobertura, porque a busca ignorou a extensão com maiúscula. Foi lido e incluído. A comparação da lista com a pasta, sem distinguir maiúsculas, mostrou só mais um, `TARGA.PAS`, uma biblioteca para abrir imagens.
 
-**Validação:** os símbolos têm a mesma forma dos do Fabric8, e duas estações alinhadas em 045 no terreno aparecem em 045 no mapa. Os valores das telas da pasta `Kopie` coincidem com os do pyfabric na estatística, na rotação, nas interseções e nas estrias teóricas.
+**Validação:** os símbolos têm a mesma forma dos do Fabric8, e duas estações alinhadas em 045 no terreno aparecem em 045 no mapa. Os valores das telas da pasta `Kopie` coincidem com os do PyFabric na estatística, na rotação, nas interseções e nas estrias teóricas.
 
 ### Sprint 8B: Imagens
 
@@ -401,7 +401,7 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 - [x] **8B.5** Imagem sintética, script e notebook de exemplo
 - [x] **8B.6** Corrigir os erros 57, 81, 82, 83, 86 e 87
 
-**Validação:** 52 medidas mostradas em 5 telas dos manuais do Fabric8 coincidem com as do pyfabric, com diferenças de até 1,0° (graus inteiros da lista e precisão da medida na imagem).
+**Validação:** 52 medidas mostradas em 5 telas dos manuais do Fabric8 coincidem com as do PyFabric, com diferenças de até 1,0° (graus inteiros da lista e precisão da medida na imagem).
 
 **Pendente:** testar a janela de cliques em Windows e Linux.
 
@@ -500,14 +500,14 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 | Projeções, círculos máximos e mínimos e rede inclinada | Nenhuma (arredondamento numérico) | |
 | Direção e lado N/S para sentido de mergulho ou caimento | Nenhuma na digitação e no Excel | O Fabric8 erra ao converter arquivos (abaixo) |
 
-**Erros do Fabric8 que o pyfabric não reproduz** (lista completa em [`docs/fabric8_errors.pt-BR.md`](docs/fabric8_errors.pt-BR.md))
+**Erros do Fabric8 que o PyFabric não reproduz** (lista completa em [`docs/fabric8_errors.pt-BR.md`](docs/fabric8_errors.pt-BR.md))
 
 - Ao abrir arquivos, mergulho 90 vira 89, 0 vira 1 e sentido 0 vira 1, sem aviso (`Dateien.pas:239`). Em arquivos de pares, a primeira medida acima de 87 vira 85 (`Dateien.pas:138`).
 - Ao converter um arquivo com direção acima de 180, o plano mergulha para o lado oposto (`Unit5.pas:664`).
 - Um plano que mergulha exatamente para leste, convertido para direção e de volta, passa a mergulhar para oeste (`Unit5.pas:638`).
 - Um clique na borda da projeção igual-área mostra caimento 90, e não 0 (`Unit12.pas:3039`).
 
-**Correção do plano de simetria:** no Fabric8, quando os polos (para baixo) formam de 90° a 110,4°, o resultado bissecta o ângulo obtuso, e não o agudo. Exemplo: para `090/50` e `270/50`, a rotina dá um plano horizontal; o pyfabric dá um vertical. Com √2, os dois coincidem.
+**Correção do plano de simetria:** no Fabric8, quando os polos (para baixo) formam de 90° a 110,4°, o resultado bissecta o ângulo obtuso, e não o agudo. Exemplo: para `090/50` e `270/50`, a rotina dá um plano horizontal; o PyFabric dá um vertical. Com √2, os dois coincidem.
 
 **Acrescentado, não existe no Fabric8**
 
@@ -520,7 +520,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 | Ângulo entre plano e linha | Aprovado (tarefa 1.5), sem aviso de que era acréscimo |
 | Grade desenhada atrás dos dados, ligada por padrão | Desligada na Sprint 2B; continua como opção |
 
-**Existe no Fabric8 e falta no pyfabric**
+**Existe no Fabric8 e falta no PyFabric**
 
 | Item | Situação |
 |---|---|
@@ -553,6 +553,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 - **Fontes:** antes de programar um método novo, a publicação é lida, e o usuário recebe uma proposta.
 - **Versões:** a 0.9 sai no fim da 11A. A 1.0 espera a comparação com o Fabric8 no Windows.
 - **DOI no Zenodo:** não será criado.
+- **Nome:** o programa se chama PyFabric nos textos, na janela e na citação. No código, no ambiente do conda e no endereço do GitHub, continua `pyfabric`.
 - **De fora:** estabilidade de taludes, leitura automática de fotos por inteligência artificial, formatos antigos, DXF, HPGL e impressão.
 - **Rotina que gira a imagem de uma rede vazia** (`Unit37.pas:2152`): de fora. Ela não usa dados, e os dados podem ser girados com `rotate`.
 

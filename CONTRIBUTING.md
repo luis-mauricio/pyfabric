@@ -10,7 +10,7 @@ Open an [issue](https://github.com/luis-mauricio/pyfabric/issues/new) and write:
 
 1. What you did, step by step, or the code you ran.
 2. What you expected and what appeared. For a wrong value, say where the right one comes from: a calculation by hand, another program or a publication.
-3. The version of pyfabric, shown in the title of the window, and your system (Windows, Mac or Linux).
+3. The version of PyFabric, shown in the title of the window, and your system (Windows, Mac or Linux).
 
 A small data file that shows the problem helps a lot. Issues are public: do not send confidential data or coordinates.
 

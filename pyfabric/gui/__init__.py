@@ -1,4 +1,4 @@
-"""Window of pyfabric: python -m pyfabric.gui
+"""Window of PyFabric: python -m pyfabric.gui
 
-It only shows data and calls the functions of pyfabric, which do not need it.
+It only shows data and calls the functions of PyFabric, which do not need it.
 """

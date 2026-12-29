@@ -30,6 +30,6 @@
 | `lineaments.png` | Imitation of a satellite image, with 12 numbered lineaments. The north arrow leans 12° to the right | Values of `lineaments.csv` |
 | `stereonet.png` | Picture of an equal-area stereonet with 10 lines. The ends of the east-west diameter are at (40, 260) and (460, 260), in pixels | 8 lines around 040/20, and 150/40 and 290/62 |
 
-Because of the scatter, the mean of the measurements is close to this value, but not identical. The mean plane of `foliation.csv`, for example, is 124/29, in Fabric8 as well as in pyfabric.
+Because of the scatter, the mean of the measurements is close to this value, but not identical. The mean plane of `foliation.csv`, for example, is 124/29, in Fabric8 as well as in PyFabric.
 
 Columns, in degrees: `dip_direction`, `dip`, `trend`, `plunge` and `strike`. In the files of folds, `x` is to the right, `y` is up, and `vergence` is in degrees. In the files of strain, `ratio` is the long axis divided by the short axis, and the angles are measured from the horizontal, counterclockwise.

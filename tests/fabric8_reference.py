@@ -1,4 +1,4 @@
-"""Original Fabric8 algorithms, used only to check pyfabric.
+"""Original Fabric8 algorithms, used only to check PyFabric.
 
 Line-by-line ports of procedures in Kalkulat.pas (Abc, Rotieren, Rechnen,
 Algorithmus), of the pitch code in Unit4.pas, of the drawing code in Plotten.pas

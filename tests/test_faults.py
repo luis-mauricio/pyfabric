@@ -1,6 +1,6 @@
 """Faults, also compared with the original routines of Fabric8.
 
-The tests called "wrong" record errors of Fabric8 that pyfabric does not repeat.
+The tests called "wrong" record errors of Fabric8 that PyFabric does not repeat.
 They are explained in docs/fabric8_errors.en-US.md.
 """
 

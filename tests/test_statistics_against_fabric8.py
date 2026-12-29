@@ -1,6 +1,6 @@
 """Compare statistics, rose diagrams and densities with the original algorithms.
 
-The tests called "wrong" record errors of Fabric8 that pyfabric does not repeat.
+The tests called "wrong" record errors of Fabric8 that PyFabric does not repeat.
 They are explained in docs/fabric8_errors.en-US.md.
 """
 
@@ -238,7 +238,7 @@ def test_contour_maximum_and_levels():
         maximum, position = count_maximum(lines(data))
         assert maximum == pytest.approx(count * 100 / (n * cell))
         # Fabric8 gives a position 3 degrees too high (error 17 of the report), and
-        # the last point if several have the maximum; pyfabric gives their centre.
+        # the last point if several have the maximum; PyFabric gives their centre.
         theirs = Line((azimuth - 3) % 360, inclination - 3)
         same += density(lines(data), theirs, cell=cell) == pytest.approx(maximum)
         # Between the points of the count, the density can be slightly higher.
@@ -252,7 +252,7 @@ def test_contour_maximum_and_levels():
 @pytest.mark.parametrize("name, read", [
     ("foliation", read_planes), ("lineation", read_lines), ("fold", read_planes)])
 def test_example_files(name, read):
-    """The same file gives the same results in Fabric8 and in pyfabric."""
+    """The same file gives the same results in Fabric8 and in PyFabric."""
     data = read(DATA / f"{name}.csv")
     pairs = [(float(a), float(i)) for a, i in zip(data._azimuth, data._inclination)]
     planes = read is read_planes

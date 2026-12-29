@@ -1,8 +1,8 @@
 [English](fabric8_errors.en-US.md)
 
-# Erros encontrados no Fabric8 e soluções no pyfabric
+# Erros encontrados no Fabric8 e soluções no PyFabric
 
-Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, e do que o pyfabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
+Lista dos erros encontrados no código-fonte do Fabric8 durante a migração, e do que o PyFabric faz em cada caso. Os arquivos citados estão na pasta `Quellen` do Fabric8; o número depois do nome é a linha.
 
 **Como cada erro foi verificado**
 
@@ -295,7 +295,7 @@ A pasta `Kopie` também tem uma cópia mais antiga do código-fonte. Os erros 19
 - **Erro:** os planos já foram convertidos em polos, mas a fórmula os converte de novo. Além disso, os ângulos das estrias acima de 90° são dobrados, e perde-se o lado para o qual a estria se inclina.
 - **Efeito:** com estrias simuladas perfeitas, em 45 conjuntos:
 
-| R verdadeiro | R do Fabric8 | Desvio médio do Fabric8 | R do pyfabric |
+| R verdadeiro | R do Fabric8 | Desvio médio do Fabric8 | R do PyFabric |
 |---|---|---|---|
 | 0,20 | 0,12 a 0,30 | 4° a 7° | 0,20 |
 | 0,50 | 0,34 a 0,75 | 8° a 19° | 0,50 |
@@ -305,7 +305,7 @@ A pasta `Kopie` também tem uma cópia mais antiga do código-fonte. Os erros 19
 
 ### 30. Fator de forma direto
 - **Erro:** a fórmula precisa do polo do plano, mas recebe a linha de mergulho. No diagrama de Mohr, a tensão normal também usa a direção de σ3 onde deveria usar a de σ1.
-- **Efeito:** nos mesmos conjuntos, só 8% das falhas tiveram um R a menos de 0,05 do verdadeiro. A média para R = 0,80 foi de 0,11 a 0,73. O pyfabric dá de 0,78 a 0,81.
+- **Efeito:** nos mesmos conjuntos, só 8% das falhas tiveram um R a menos de 0,05 do verdadeiro. A média para R = 0,80 foi de 0,11 a 0,73. O PyFabric dá de 0,78 a 0,81.
 - **Solução:** o R e as tensões são calculados com vetores, a partir do polo.
 
 ### 31. Ângulo da estria no plano
@@ -398,7 +398,7 @@ A pasta `Kopie` também tem uma cópia mais antiga do código-fonte. Os erros 19
 ### 51. Rf/φ: objetos contados fora do lugar
 - **Erro:** para contar os objetos de cada lado das médias, as posições são calculadas 5 pixels à esquerda e 10 pixels acima de onde eles são desenhados.
 - **Efeito:** objetos próximos das médias vão para o lado errado, e o índice de simetria diminui.
-- **No manual:** a contagem em `Rf-Phi-Method(engl).doc` está certa (simetria 0,97, como no pyfabric). Com os mesmos objetos, o código atual dá 0,81. Uma cópia mais antiga do código (pasta `Kopie`) não tem esse erro, que portanto entrou em uma mudança posterior.
+- **No manual:** a contagem em `Rf-Phi-Method(engl).doc` está certa (simetria 0,97, como no PyFabric). Com os mesmos objetos, o código atual dá 0,81. Uma cópia mais antiga do código (pasta `Kopie`) não tem esse erro, que portanto entrou em uma mudança posterior.
 - **Solução:** são comparados os valores originais, e não os pixels.
 
 ### 52. Rf/φ: classes do χ² fora do lugar
@@ -609,14 +609,14 @@ A pasta `Kopie` também tem uma cópia mais antiga do código-fonte. Os erros 19
 
 ## Procedimentos alterados
 
-O que o pyfabric faz de forma diferente, e por quê, está [nesta lista](changed_procedures.pt-BR.md). Os testes previstos para o programa original estão [em outra](windows_checks.pt-BR.md).
+O que o PyFabric faz de forma diferente, e por quê, está [nesta lista](changed_procedures.pt-BR.md). Os testes previstos para o programa original estão [em outra](windows_checks.pt-BR.md).
 
 ## Erros na ajuda do Fabric8
 
 O código está certo nestes casos:
 
 - **Curtose:** a fórmula da ajuda tem `(1 − R̄)` onde deveria ter `R̄⁴`. A forma do código aparece em publicações sobre estatística circular.
-- **Clodat:** o manual pede no mínimo 4 medidas por agrupamento e compara só as aberturas. O código pede 5 e usa o cone de confiança mais a abertura. O pyfabric segue o código.
+- **Clodat:** o manual pede no mínimo 4 medidas por agrupamento e compara só as aberturas. O código pede 5 e usa o cone de confiança mais a abertura. O PyFabric segue o código.
 - **Parâmetro de concentração:** a ajuda mostra `2 ≥ k ≥ ∞`; os sinais estão invertidos.
 - **Fator de forma:** um arquivo antigo da ajuda diz que R = 0,5 se σ2 = (σ1 − σ3)/2. O correto é (σ1 + σ3)/2, como na ajuda mais nova.
 

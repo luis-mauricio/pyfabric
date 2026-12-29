@@ -1,10 +1,10 @@
 [English](changed_procedures.en-US.md)
 
-# Procedimentos alterados no pyfabric
+# Procedimentos alterados no PyFabric
 
-Onde o pyfabric calcula ou desenha de forma diferente do Fabric8, o que mudou e por quê. Os números são os do [relatório de erros](fabric8_errors.pt-BR.md), que traz os detalhes. Sem número, a mudança é uma escolha, e não a correção de um erro.
+Onde o PyFabric calcula ou desenha de forma diferente do Fabric8, o que mudou e por quê. Os números são os do [relatório de erros](fabric8_errors.pt-BR.md), que traz os detalhes. Sem número, a mudança é uma escolha, e não a correção de um erro.
 
-| Procedimento | Fabric8 | pyfabric | Por que mudou | Erro |
+| Procedimento | Fabric8 | PyFabric | Por que mudou | Erro |
 |---|---|---|---|---|
 | Arredondamento | Arredonda azimute e mergulho para graus inteiros a cada etapa | Só arredonda o que é mostrado | Os arredondamentos se acumulam ao longo das etapas | – |
 | Ângulo entre planos ou entre linhas | Arredonda a metade do ângulo e multiplica por 2; o resultado é sempre par | Não arredonda | Um ângulo de 5° aparecia como 4° | – |

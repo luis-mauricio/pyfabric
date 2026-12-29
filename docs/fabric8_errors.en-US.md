@@ -1,8 +1,8 @@
 [Português](fabric8_errors.pt-BR.md)
 
-# Errors found in Fabric8 and solutions in pyfabric
+# Errors found in Fabric8 and solutions in PyFabric
 
-Errors found in the Fabric8 source code during the migration, and what pyfabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
+Errors found in the Fabric8 source code during the migration, and what PyFabric does in each case. The files are in the `Quellen` folder of Fabric8; the number after the name is the line.
 
 **How each error was checked**
 
@@ -295,7 +295,7 @@ The `Kopie` folder also has an older copy of the source code. Errors 19, 51, 60,
 - **Error:** the planes are already converted to poles, but the formula converts them again. The angles of the striations above 90° are also folded, and the side to which the striation is inclined is lost.
 - **Effect:** with perfect simulated striations, in 45 data sets:
 
-| True R | R of Fabric8 | Mean deviation of Fabric8 | R of pyfabric |
+| True R | R of Fabric8 | Mean deviation of Fabric8 | R of PyFabric |
 |---|---|---|---|
 | 0.20 | 0.12 to 0.30 | 4° to 7° | 0.20 |
 | 0.50 | 0.34 to 0.75 | 8° to 19° | 0.50 |
@@ -305,7 +305,7 @@ The `Kopie` folder also has an older copy of the source code. Errors 19, 51, 60,
 
 ### 30. Direct stress ratio
 - **Error:** the formula needs the pole of the plane, but receives the dip line. In the Mohr diagram, the normal stress also uses the σ3 direction where it should use σ1.
-- **Effect:** in the same data sets, only 8% of the faults had a ratio within 0.05 of the true one. The mean for R = 0.80 went from 0.11 to 0.73. pyfabric gives 0.78 to 0.81.
+- **Effect:** in the same data sets, only 8% of the faults had a ratio within 0.05 of the true one. The mean for R = 0.80 went from 0.11 to 0.73. PyFabric gives 0.78 to 0.81.
 - **Solution:** the ratio and the stresses are calculated with vectors, from the pole.
 
 ### 31. Angle of the striation in the plane
@@ -398,7 +398,7 @@ The `Kopie` folder also has an older copy of the source code. Errors 19, 51, 60,
 ### 51. Rf/φ: objects counted out of place
 - **Error:** to count the objects on each side of the means, their positions are calculated 5 pixels to the left and 10 pixels above the place where they are drawn.
 - **Effect:** objects close to the means go to the wrong side, and the symmetry index is lower.
-- **In the manual:** the count in `Rf-Phi-Method(engl).doc` is right (symmetry 0.97, as in pyfabric). For the same objects, the current code gives 0.81. An older copy of the code (`Kopie` folder) does not have this error, so it came in a later change.
+- **In the manual:** the count in `Rf-Phi-Method(engl).doc` is right (symmetry 0.97, as in PyFabric). For the same objects, the current code gives 0.81. An older copy of the code (`Kopie` folder) does not have this error, so it came in a later change.
 - **Solution:** the original values are compared, not the pixels.
 
 ### 52. Rf/φ: classes of χ² out of place
@@ -609,14 +609,14 @@ The `Kopie` folder also has an older copy of the source code. Errors 19, 51, 60,
 
 ## Changed procedures
 
-What pyfabric does differently, and why, is in [this list](changed_procedures.en-US.md). The checks planned for the original program are in [another one](windows_checks.en-US.md).
+What PyFabric does differently, and why, is in [this list](changed_procedures.en-US.md). The checks planned for the original program are in [another one](windows_checks.en-US.md).
 
 ## Errors in the Fabric8 help
 
 The code is right in these cases:
 
 - **Kurtosis:** the formula in the help has `(1 − R̄)` where it should have `R̄⁴`. The form in the code appears in publications on circular statistics.
-- **Clodat:** the manual asks for at least 4 measurements in a cluster and compares only the apertures. The code asks for 5, and uses the cone of confidence plus the aperture. pyfabric follows the code.
+- **Clodat:** the manual asks for at least 4 measurements in a cluster and compares only the apertures. The code asks for 5, and uses the cone of confidence plus the aperture. PyFabric follows the code.
 - **Concentration parameter:** the help shows `2 ≥ k ≥ ∞`; the signs are reversed.
 - **Stress ratio:** an old help file says that R = 0.5 if σ2 = (σ1 − σ3)/2. The correct value is (σ1 + σ3)/2, as in the newer help.
 

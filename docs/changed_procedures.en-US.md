@@ -1,10 +1,10 @@
 [Português](changed_procedures.pt-BR.md)
 
-# Procedures changed in pyfabric
+# Procedures changed in PyFabric
 
-Where pyfabric calculates or draws in a different way from Fabric8, what changed and why. The numbers are those of the [error report](fabric8_errors.en-US.md), which has the details. Without a number, the change is a choice, not the correction of an error.
+Where PyFabric calculates or draws in a different way from Fabric8, what changed and why. The numbers are those of the [error report](fabric8_errors.en-US.md), which has the details. Without a number, the change is a choice, not the correction of an error.
 
-| Procedure | Fabric8 | pyfabric | Why | Error |
+| Procedure | Fabric8 | PyFabric | Why | Error |
 |---|---|---|---|---|
 | Rounding | Rounds azimuth and dip to whole degrees at each step | Rounds only what is shown | The rounding adds up over several steps | – |
 | Angle between planes or between lines | Rounds half of the angle and multiplies it by 2; the result is always even | Does not round | An angle of 5° was shown as 4° | – |

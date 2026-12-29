@@ -14,7 +14,7 @@ Errors 13, 17, 19, 22, 27, 35, 42, 45, 57, 59, 60, 67, 70, 71 and 75 already app
 
 ## Possible errors
 
-| Priority | Check | What to do | Expected in Fabric8 | pyfabric | Error |
+| Priority | Check | What to do | Expected in Fabric8 | PyFabric | Error |
 |---|---|---|---|---|---|
 | High | Opening files | Save and reopen planes with dips 0 and 90 and azimuth 0 | 0 becomes 1, 90 becomes 89 | The same values | 1 |
 | High | Conversion of strike | Convert a file with strikes above 180 | The plane dips to the opposite side | The same side as when typed | 3 |

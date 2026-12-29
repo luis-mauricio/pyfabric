@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use pyfabric, please cite it, and also Fabric8, where its methods come from."
-title: "pyfabric: structural geology data analysis, based on the methods of Fabric8"
+message: "If you use PyFabric, please cite it, and also Fabric8, where its methods come from."
+title: "PyFabric: structural geology data analysis, based on the methods of Fabric8"
 type: software
 authors:
   - name: "Luis Mauricio"

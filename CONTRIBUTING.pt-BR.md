@@ -10,7 +10,7 @@ Abra uma [issue](https://github.com/luis-mauricio/pyfabric/issues/new) e escreva
 
 1. O que você fez, passo a passo, ou o código que executou.
 2. O que esperava e o que apareceu. Se um valor está errado, diga de onde vem o certo: uma conta à mão, outro programa ou uma publicação.
-3. A versão do pyfabric, que aparece no título da janela, e o seu sistema (Windows, Mac ou Linux).
+3. A versão do PyFabric, que aparece no título da janela, e o seu sistema (Windows, Mac ou Linux).
 
 Um arquivo pequeno de dados que mostre o problema ajuda muito. As issues são públicas: não envie dados nem coordenadas confidenciais.
 

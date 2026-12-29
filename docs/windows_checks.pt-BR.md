@@ -14,7 +14,7 @@ Os erros 13, 17, 19, 22, 27, 35, 42, 45, 57, 59, 60, 67, 70, 71 e 75 já aparece
 
 ## Possíveis erros
 
-| Prioridade | Teste | O que fazer | Esperado no Fabric8 | pyfabric | Erro |
+| Prioridade | Teste | O que fazer | Esperado no Fabric8 | PyFabric | Erro |
 |---|---|---|---|---|---|
 | Alta | Abrir arquivos | Gravar e reabrir planos com mergulhos 0 e 90 e azimute 0 | 0 vira 1, 90 vira 89 | Os mesmos valores | 1 |
 | Alta | Conversão de direção | Converter um arquivo com direções acima de 180 | O plano mergulha para o lado oposto | O mesmo lado de quando se digita | 3 |

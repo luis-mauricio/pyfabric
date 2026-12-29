@@ -1,4 +1,4 @@
-"""pyfabric: structural geology data analysis, based on the methods of Fabric8."""
+"""PyFabric: structural geology data analysis, based on the methods of Fabric8."""
 
 __version__ = "0.9.0"
 

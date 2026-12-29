@@ -1,6 +1,6 @@
 """Read lines from the picture of a stereonet by clicking on them.
 
-Run it in a terminal, from the pyfabric folder:
+Run it in a terminal, from the PyFabric folder:
 
     python examples/click_on_a_picture.py
     python examples/click_on_a_picture.py my_stereonet.png
