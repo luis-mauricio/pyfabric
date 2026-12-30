@@ -15,6 +15,7 @@
 - Falhas: diagrama dos eixos de encurtamento (P) e extensão (T), com os eixos médios (Marrett e Allmendinger, 1990). No código, `kinematic_axes`.
 - Estereograma: margem de erro (95%) do eixo 1 de uma guirlanda, como o eixo de dobra. Na janela, *Error margin of axis 1*, abaixo de *Mean, axes and cones*. No código, `girdle_axis`.
 - Exemplo com dados reais: 719 camadas de uma dobra no Jura suíço, em `data/real`, e o notebook 12.
+- Exemplo com falhas reais: 23 falhas do Rifte Albertino, em Uganda, e o notebook 13, comparado com uma inversão de tensões publicada.
 - O método dos agrupamentos (Clodat) foi conferido com o exemplo publicado por Wallbrecher (1978).
 - Janela: *File > Exit* fecha o programa, também no Mac.
 - Janela: as mensagens do rodapé estão em negrito e ficam por 20 segundos.

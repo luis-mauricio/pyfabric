@@ -1,0 +1,24 @@
+dip_direction,dip,trend,plunge,sense,latitude,longitude,number,quality,in_article,location
+336,61,18,41,normal,2.033333,31.700000,1,A,yes,North Toro-Bunyoro Fault
+336,69,66,26,normal,2.033333,31.700000,2,A,yes,North Toro-Bunyoro Fault
+6,74,44,77,normal,2.033333,31.700000,3,A,yes,North Toro-Bunyoro Fault
+1,71,46,70,normal,2.033333,31.700000,4,A,yes,North Toro-Bunyoro Fault
+65,88,91,88,normal,2.033333,31.700000,5,A,no,North Toro-Bunyoro Fault
+308,66,30,18,normal,2.033333,31.700000,6,A,no,North Toro-Bunyoro Fault
+332,68,59,13,normal,2.033333,31.700000,7,A,yes,North Toro-Bunyoro Fault
+330,71,61,10,normal,2.033333,31.700000,8,A,yes,North Toro-Bunyoro Fault
+120,48,152,39,normal,2.283333,31.316667,9,C,no,Bunia Fault splay_Panyimur hostspring
+121,63,122,61,normal,2.283333,31.316667,10,C,no,Bunia Fault splay_Panyimur hostspring
+178,57,184,51,normal,2.283333,31.316667,11,C,no,Bunia Fault splay_Panyimur hostspring
+189,59,212,64,normal,2.283333,31.316667,12,C,no,Bunia Fault splay_Panyimur hostspring
+274,76,346,46,normal,2.283333,31.316667,13,C,no,Bunia Fault splay_Panyimur hostspring
+154,60,96,47,normal,2.283333,31.316667,14,C,no,Bunia Fault splay_Panyimur hostspring
+80,44,142,25,normal,2.283333,31.316667,15,C,no,Bunia Fault splay_abandoned quarry
+145,74,198,45,normal,2.283333,31.316667,16,A,yes,Bunia Fault splay_abandoned quarry
+301,78,242,44,normal,1.564917,31.116717,21,A,yes,South Toro-Bunyoro Fault
+118,70,176,68,normal,0.717083,30.187556,23,A,yes,Rwimi-Wasa Fault
+300,76,285,79,normal,0.929703,30.492564,24,C,no,Tonya Fault
+307,82,285,78,normal,0.929703,30.492564,25,C,no,Tonya Fault
+288,75,294,81,normal,0.929703,30.492564,26,C,no,Tonya Fault
+245,70,190,66,normal,0.919833,30.237861,27,B,yes,Kibuku Fault_jug segment
+300,70,233,55,normal,0.919321,30.235950,28,A,yes,Kibuku Fault_Main

@@ -24,3 +24,23 @@ Medidas publicadas, com a fonte e as condições de uso. **A licença MIT do PyF
 - Empurrões: cada traço virou uma linha reta, do primeiro ao último ponto dentro da área. Os menores que 50 m ficaram de fora.
 
 O notebook [12](../../examples/12_real_fold.pt-BR.ipynb) usa estes dados.
+
+## Rifte Albertino, Uganda
+
+| Arquivo | Conteúdo |
+|---|---|
+| `albertine_faults.csv` | 23 falhas normais com estrias, medidas em 2022 nas falhas de borda do rifte. `quality` (qualidade): A (alta), B (intermediária) ou C (baixa), dada pelos autores. `in_article`: as 11 falhas da inversão de tensões publicada (`yes`) |
+
+**Fonte:** Kolawole, F., Kiberu, J. M. e Atekwana, E. (2025). [Geological Paleoslip Fault Data for the Albertine Rift, Uganda](https://doi.org/10.5281/zenodo.15079001). Zenodo.
+
+**Condições:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Permite usar e distribuir, inclusive dados modificados, com a referência aos autores.
+
+**O que foi mudado**
+
+- A direção e o quadrante do mergulho viraram sentido de mergulho.
+- As coordenadas viraram graus decimais, e os nomes das colunas mudaram. A data ficou de fora. `number` é o número no arquivo original, em que alguns faltam.
+- A coluna `in_article` foi acrescentada. O artigo não lista as suas falhas: elas foram identificadas pelas estrias desenhadas na figura 1e, que estão a até 0,4° destas.
+
+**Artigo com a inversão:** Kwagalakwe, A. e outros (2025). [Constraining the Kinematics of the Victoria Microplate and the Northern Western Branch of the East African Rift System](https://doi.org/10.1029/2025GL116301). *Geophys. Res. Lett.* 52(20), e2025GL116301.
+
+O notebook [13](../../examples/13_real_faults.pt-BR.ipynb) usa estes dados.

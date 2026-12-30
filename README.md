@@ -146,6 +146,7 @@ The notebooks explain each subject step by step:
 | 10 | [Structural map](examples/10_structural_map.en-US.ipynb) |
 | 11 | [Measurements from pictures](examples/11_pictures.en-US.ipynb) |
 | 12 | [A real fold, in the Swiss Jura](examples/12_real_fold.en-US.ipynb) |
+| 13 | [Real faults, in the Albertine Rift](examples/13_real_faults.en-US.ipynb) |
 
 ## Your data
 

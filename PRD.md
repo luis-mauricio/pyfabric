@@ -562,7 +562,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 | **11A** | 1. Corrigir textos desatualizados; 2. Testes automáticos em Windows e macOS; 3. Versão, citação e orientações para colaborar | Concluída |
 | **11B** | 5. Salvar e reabrir o trabalho; 6. Manter as outras colunas e filtrar por elas; 7. Declinação magnética | Concluída |
 | **11C** | 8. Inversão de tensões e eixos P e T; 9. Margens de erro; 10. Rf/φ pelo método das matrizes | Concluída |
-| **11D** | 4. Exemplos com dados reais publicados | Em andamento |
+| **11D** | 4. Exemplos com dados reais publicados | Concluída |
 | **Depois, prioridade B** | 11. Símbolos de camadas horizontais, verticais e invertidas; 12. Troca de dados com SIG; 13. Elipses de Fry e Wellman ajustadas pelo programa; 14. Contornos de Kamb; 15. Levar para a janela o que só existe no código (círculos mínimos, platina universal, imagem no fundo do estereograma, grade inclinada e notação dos resultados, como N30E/30SE), e incluir a declinação magnética no notebook 1; 16. Relatório com todos os resultados; 17. Janela em português; 18. Dobras cônicas | A fazer |
 | **Depois, prioridade C** | 19. Estatística própria para eixos; 20. Tendência ao deslizamento de falhas; 21. Programa que abre sem instalar o Python; 22. Testemunhos de sondagem orientados; 23. Elipsoide 3D a partir de várias seções; 24. Menos memória com muitos dados | A fazer |
 
@@ -608,13 +608,13 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 
 - **Dados sintéticos:** continuam. Os reais ficam em `data/real`, com a fonte, as condições de uso e o que foi mudado. A licença MIT não se aplica a eles.
 - **Dobra:** 719 camadas perto do Weissenstein, no Jura suíço, do GeoCover (© swisstopo). Os termos do swisstopo permitem processar e distribuir, com a citação da fonte. Não foi encontrado um eixo publicado; a comparação é com a direção dos empurrões do mesmo mapa.
-- **Falhas:** 23 falhas com estrias do Rifte Albertino, em Uganda (Kolawole e outros, 2025, Zenodo 15079001, CC BY 4.0). Comparar com Kwagalakwe e outros (2025), que inverteram as mesmas medidas.
+- **Falhas:** 23 falhas com estrias do Rifte Albertino, em Uganda (Kolawole e outros, 2025, Zenodo 15079001, CC BY 4.0). Comparar com Kwagalakwe e outros (2025), que inverteram parte delas com o Win-Tensor. O artigo usou 11 falhas e não as lista: foram identificadas pela figura 1e. σ1 fica a 5° do publicado, σ3 a 3°, e R é 0,44 (publicado: 0,48 ± 0,13).
 - **Strain:** sem exemplo real. Não foram encontrados dados abertos de Rf/φ.
 - **Tabelas de Angelier (1990) e de Wallbrecher (1978):** ficam só nos testes, com a citação. Não foi encontrada uma licença de reuso nos dois artigos.
 
 **Tarefas**
 
 - [x] **11D.1** Dobra do Weissenstein: dados, fonte e notebook 12
-- [ ] **11D.2** Falhas do Rifte Albertino: dados, fonte e notebook 13
+- [x] **11D.2** Falhas do Rifte Albertino: dados, fonte e notebook 13
 
 A sugestão 21 muda a forma de uso descrita no objetivo. O texto do objetivo será revisto quando ela for programada.

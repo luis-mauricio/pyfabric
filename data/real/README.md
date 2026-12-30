@@ -24,3 +24,23 @@ Published measurements, with the name of the source and the conditions of use. *
 - Thrusts: each trace became one straight line, from its first to its last point inside the area. Those shorter than 50 m were left out.
 
 The notebook [12](../../examples/12_real_fold.en-US.ipynb) uses these data.
+
+## Albertine Rift, Uganda
+
+| File | Content |
+|---|---|
+| `albertine_faults.csv` | 23 normal faults with striations, measured in 2022 on the border faults of the rift. `quality`: A (high), B (intermediate) or C (low), given by the authors. `in_article`: the 11 faults of the published stress inversion |
+
+**Source:** Kolawole, F., Kiberu, J. M. and Atekwana, E. (2025). [Geological Paleoslip Fault Data for the Albertine Rift, Uganda](https://doi.org/10.5281/zenodo.15079001). Zenodo.
+
+**Conditions:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It allows the use and the distribution, also of changed data, with the reference to the authors.
+
+**What was changed**
+
+- Strike and dip quadrant became dip direction.
+- The coordinates became decimal degrees, and the names of the columns were changed. The date was left out. `number` is the number in the original file, where some are missing.
+- The column `in_article` was added. The article does not list its faults: they were identified by the striations drawn in its figure 1e, which are within 0.4° of these.
+
+**Article with the inversion:** Kwagalakwe, A. et al. (2025). [Constraining the Kinematics of the Victoria Microplate and the Northern Western Branch of the East African Rift System](https://doi.org/10.1029/2025GL116301). *Geophys. Res. Lett.* 52(20), e2025GL116301.
+
+The notebook [13](../../examples/13_real_faults.en-US.ipynb) uses these data.

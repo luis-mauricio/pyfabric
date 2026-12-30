@@ -148,6 +148,7 @@ Os notebooks explicam cada assunto passo a passo:
 | 10 | [Mapa estrutural](examples/10_structural_map.pt-BR.ipynb) |
 | 11 | [Medidas a partir de imagens](examples/11_pictures.pt-BR.ipynb) |
 | 12 | [Uma dobra real, no Jura suíço](examples/12_real_fold.pt-BR.ipynb) |
+| 13 | [Falhas reais, no Rifte Albertino](examples/13_real_faults.pt-BR.ipynb) |
 
 ## Seus dados
 

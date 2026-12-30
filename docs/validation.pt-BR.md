@@ -22,6 +22,8 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do PyF
 | Fator de forma R | Estrias simuladas com R conhecido | Recuperado pelos três métodos; com erro de 8° nas estrias e 60 falhas, o erro típico de R é de 0,02 a 0,04 na iteração e nos autovalores, e até 0,07 no método direto |
 | Inversão de tensões: eixos | Dois locais com falhas reais em Angelier (1990), em Creta: AVB (33) e TYM (38) | AVB: 078/75 e 334/04, e os dele são 076/72 e 331/05. TYM: 228/84 e 335/02, e os dele são 232/80 e 325/00 |
 | Inversão de tensões: R | Os mesmos dois locais | Mais baixo: 0,15 e 0,13. Os dois métodos dele dão 0,47 e 0,30 em AVB, e 0,23 e 0,07 em TYM. Veja os limites abaixo |
+| Inversão de tensões: outro programa | 11 falhas reais do Rifte Albertino, invertidas com o Win-Tensor por Kwagalakwe e outros (2025) | 307/84, 213/00 e R = 0,44, e os deles são 294/79, 031/01 e 0,48 ± 0,13: σ1 a 5° e σ3 a 3°. Com os centros dos diedros, R é 0,85 |
+| Estrias fora do plano da falha | As mesmas 11 estrias, a até 13° dos seus planos, medidas na figura 1e do artigo | As estrias corrigidas do PyFabric ficam a até 0,4° das desenhadas pelo Win-Tensor |
 | Margens de erro da inversão | 300 amostras simuladas para cada caso, com erros de 8° ou 15° e 10 a 60 falhas | As margens de 95% contêm σ1 e σ3 verdadeiros em 92% a 95% das amostras, e o R verdadeiro em 96% a 98% |
 | Eixos de encurtamento e extensão | Falhas isoladas com resposta conhecida, e 45° até o plano e até o movimento | Coincide |
 | Coeficientes de Fourier de dobras | Solução exata para pontos a 1/3, 2/3 e 1 da distância | Iguais; chevron, senoide, parábola, semielipse e caixa caem nas linhas esperadas do diagrama |
@@ -174,6 +176,7 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 - Angelier, J. (1990). Inversion of field data in fault tectonics to obtain the regional stress. III. *Geophys. J. Int.* 103, 363-376. Só as tabelas com os dados e os resultados foram lidas.
 - Bott, M. H. P. (1959). The mechanics of oblique slip faulting. *Geol. Mag.* 96, 109-117.
 - Fisher, R. A. (1953). Dispersion on a sphere. *Proc. R. Soc. London A* 217, 295-305.
+- Kwagalakwe, A. e outros (2025). [Constraining the Kinematics of the Victoria Microplate and the Northern Western Branch of the East African Rift System](https://doi.org/10.1029/2025GL116301). *Geophys. Res. Lett.* 52(20), e2025GL116301. O texto, a figura 1e e o Text S1 foram lidos na parte da inversão.
 - Langway, C. C. (1958). [Ice fabrics and the universal stage](https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-7e92-4ef8-e053-411ac80adeb3/content). SIPRE Technical Report 62.
 - Lisle, R. J. (1985). *Geological Strain Analysis: A Manual for the Rf/φ Method*. Pergamon.
 - Marrett, R. e Allmendinger, R. W. (1990). Kinematic analysis of fault-slip data. *J. Struct. Geol.* 12, 973-986. As partes sobre o método foram lidas.
