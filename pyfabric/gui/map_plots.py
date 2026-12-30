@@ -4,18 +4,21 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from ..maps import GEOGRAPHIC, StructuralMap, _limits
+from ..maps import GEOGRAPHIC, StructuralMap, _limits, is_flat, is_upright
 from ..notation import format_coordinate
 from ..orientation import Line, Plane
 from ..pictures import picture_stations
 from ..rose import RoseDiagram
 from ..stereonet import Stereonet
+from ..tables import _simplify
 from .data import place_names
 from .plots import ELSEWHERE
 
 NO_STATIONS = ("The map needs planes or lines with coordinates: open a file that has them, or "
                "click the stations on the picture of a map.")
 _UNCHECKED = "Check the data with coordinates in the list to show them."
+#: Values that mean an overturned bed, without accents and in lower case.
+_OVERTURNED = ("overturned", "inverted", "invertida", "invertido", "uberkippt")
 #: Distance between the mouse and a station, in pixels of the screen.
 _NEAR = 10
 
@@ -46,6 +49,9 @@ class MapOptions:
     show: str = "symbols"  #: or "numbers" of the stations
     values: bool = True  #: dips and plunges beside the symbols
     size: float = 16
+    symbols: str = "standard"  #: or "fabric8", with one symbol for all the planes
+    #: Column of the overturned beds and its value; None finds them, and ("", None) is none.
+    overturned: tuple | None = None
     station: str = "tail"  #: end of the arrow of a line at its station
     legend: bool = True
     margins: tuple | None = None  #: west, east, south and north; None for automatic
@@ -54,6 +60,48 @@ class MapOptions:
     diagram: str = "stereonet"  #: next one to be placed
     diameter: float = 25
     diagrams: list = field(default_factory=list)
+
+
+def polarity_columns(sets):
+    """The other columns of the planes on the map, and the values of each one."""
+    found = {}
+    for item in sets:
+        if item.kind == "planes" and item.system is not None:
+            for name in item.extra_names:
+                values = found.setdefault(name, [])
+                values.extend(text for text in item.choices(name) if text and text not in values)
+    return found
+
+
+def overturned_beds(sets, options):
+    """Column and value that show which beds are overturned, or ("", None)."""
+    columns, chosen = polarity_columns(sets), options.overturned
+    if chosen is not None and (not chosen[0] or chosen[0] in columns):
+        name, value = chosen
+        return name, value if value in columns.get(name, ()) else None
+    for name, values in columns.items():
+        value = likely_value(values)
+        if value is not None:
+            return name, value
+    return "", None
+
+
+def likely_value(values):
+    """The value that means overturned, or None."""
+    return next((text for text in values if _simplify(text) in _OVERTURNED), None)
+
+
+def _plane_symbols(item, options, column, value):
+    """The overturned beds of a data set, and how many planes have each special symbol."""
+    if options.symbols != "standard":
+        return None, ""
+    dip = np.ravel(item.data.dip)
+    flat, upright, overturned = is_flat(dip), is_upright(dip), None
+    counts = [("horizontal", flat.sum()), ("vertical", upright.sum())]
+    if value is not None and column in item.extra_names:
+        overturned = item.extra[:, item.extra_names.index(column)] == value
+        counts.append(("overturned", (overturned & ~flat & ~upright).sum()))
+    return overturned, ", ".join(f"{count} {name}" for name, count in counts if count)
 
 
 def can_draw(kind, item):
@@ -156,23 +204,28 @@ def draw_map(figure, sets, selected, options, net_options, rose_options):
         area.background(options_picture.pixels, picture, alpha=options.strength / 100,
                         cmap="gray")
     view, report = MapView(area, shown), []
+    column, value = overturned_beds(sets, options)
     for item in shown:
+        special = ""
         stations, style = item.stations, {"color": item.color}
         if options.show == "numbers":
             area.numbers(stations, marker=item.marker, label=f"{item.name} (n = {len(item)})",
                          numbers=item.numbers, **style)
         elif item.kind == "planes":
-            area.planes(stations, item.name, options.size, options.values, **style)
+            overturned, special = _plane_symbols(item, options, column, value)
+            area.planes(stations, item.name, options.size, options.values, overturned,
+                        options.symbols, **style)
         else:
             area.lines(stations, item.name, 1.125 * options.size, options.values,
-                       options.station, **style)
-        report.append(f"{item.name} ({item.kind}, n = {len(item)})")
+                       options.station, options.symbols, **style)
+        report.append(f"{item.name} ({item.kind}, n = {len(item)})"
+                      + (f": {special}" if special else ""))
     west, east, south, north = view.limits
     for i, item in enumerate(shown):
         x, y = item.stations.x, item.stations.y
         hidden = int((~((x >= west) & (x <= east) & (y >= south) & (y <= north))).sum())
         if hidden:
-            report[i] += f": {hidden} outside the margins, not shown"
+            report[i] += f"{';' if ':' in report[i] else ':'} {hidden} outside the margins, not shown"
     for item in others:
         report.append(f"{item.name}: not shown, because it uses {item.system} and the map uses "
                       f"{system} coordinates")

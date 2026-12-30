@@ -21,6 +21,25 @@ _STRIKE = Shape(
 )
 
 
+# Symbols of the American standard (FGDC-STD-013-2006), sections 6 and 9. The unit is half
+# of the strike line for planes, and the arrow for lines.
+_CROSS = Shape([(-1, 0), (1, 0), (0, -1), (0, 1)],
+               [Shape.MOVETO, Shape.LINETO, Shape.MOVETO, Shape.LINETO])
+
+
+def _scaled(shape, factor):
+    return shape.transformed(Affine2D().scale(factor))
+
+
+_HORIZONTAL_PLANE = _scaled(Shape.make_compound_path(Shape.unit_circle(), _CROSS), 0.5)
+_VERTICAL_PLANE = Shape([(-1, 0), (1, 0), (0, -0.4), (0, 0.4)], _CROSS.codes)
+_OVERTURNED = Shape.make_compound_path(_STRIKE, _scaled(Shape.arc(180, 360), 0.25))
+_VERTICAL_LINE = Shape.make_compound_path(
+    _scaled(_CROSS, 0.375),
+    Shape([(0, 0.115), (0.115, 0), (0, -0.115), (-0.115, 0), (0, 0.115)], closed=True),
+)
+
+
 def _arrow(tip):
     """Arrow of length 1 that points north, with its tip at the given height."""
     x, y = 0.2 * np.sin(_HEAD), tip - 0.2 * np.cos(_HEAD)
@@ -31,6 +50,19 @@ def _arrow(tip):
 
 
 _ARROWS = {"tail": _arrow(1), "tip": _arrow(0)}
+_HORIZONTAL_LINE = Shape.make_compound_path(
+    _arrow(0.5), _arrow(0.5).transformed(Affine2D().rotate_deg(180)))
+SYMBOLS = ("standard", "fabric8")
+
+
+def is_flat(inclination):
+    """Whether the inclination is 0 when written on the map, without decimals."""
+    return np.round(inclination) == 0
+
+
+def is_upright(inclination):
+    """Whether the inclination is 90 when written on the map, without decimals."""
+    return np.round(inclination) == 90
 
 
 def _coordinates(latitude, longitude, easting, northing, system):
@@ -63,6 +95,15 @@ def _limits(margins, system):
     if limits[0] >= limits[1] or limits[2] >= limits[3]:
         raise ValueError("the margins must be in the order west, east, south, north")
     return limits
+
+
+_WITHOUT_DIRECTION = (_HORIZONTAL_PLANE, _VERTICAL_LINE)
+_WITHOUT_NUMBER = (*_WITHOUT_DIRECTION, _VERTICAL_PLANE, _HORIZONTAL_LINE)
+
+
+def _check_symbols(symbols):
+    if symbols not in SYMBOLS:
+        raise ValueError(f"symbols must be one of {SYMBOLS}, got {symbols!r}")
 
 
 class Stations:
@@ -191,20 +232,30 @@ class StructuralMap:
         self.ax.set_ylim(south, north)
         self.ax.set_aspect(1 / shrink)
 
-    def _symbols(self, stations, shape, size, distance, label, numbers, options):
-        """One symbol for each station, turned to its azimuth, and its inclination."""
+    def _symbols(self, stations, shapes, size, distance, label, numbers, options):
+        """One symbol for each station, turned to its azimuth, and its inclination.
+
+        shapes: the symbol of each station, or None for the usual one, which is the first.
+            The others have no number if they are horizontal or vertical.
+        """
         self._add(stations.x, stations.y, stations.system)
         options.setdefault("color", next(self._colours))
         style = {"linestyle": "none", "markeredgewidth": 1.2, "zorder": 3, **options}
         label = _with_count(label, len(stations))
+        usual, shapes = shapes
+        # The legend shows the usual symbol, if there is one.
+        named = next((i for i, shape in enumerate(shapes) if shape is usual), 0)
         data = stations.data
-        for x, y, azimuth, inclination in zip(
-            stations.x, stations.y, data._azimuth, data._inclination
-        ):
-            marker = MarkerStyle(shape, transform=Affine2D().rotate_deg(-azimuth))
-            self.ax.plot(x, y, marker=marker, markersize=size, label=label, **style)
-            label = None
-            if numbers:
+        for i, (x, y, azimuth, inclination, shape) in enumerate(zip(
+            stations.x, stations.y, data._azimuth, data._inclination, shapes
+        )):
+            turn = 0 if shape in _WITHOUT_DIRECTION else -azimuth
+            marker = MarkerStyle(shape, transform=Affine2D().rotate_deg(turn))
+            # Matplotlib makes all the markers equally large.
+            extent = np.abs(shape.vertices).max()
+            self.ax.plot(x, y, marker=marker, markersize=size * extent,
+                         label=label if i == named else None, **style)
+            if numbers and shape not in _WITHOUT_NUMBER:
                 angle = np.radians(azimuth)
                 self.ax.annotate(
                     f"{inclination:.0f}", (x, y), ha="center", va="center", fontsize=7,
@@ -213,29 +264,63 @@ class StructuralMap:
                     annotation_clip=True,
                 )
 
-    def planes(self, stations, label=None, size=16, numbers=True, **options):
+    def planes(self, stations, label=None, size=16, numbers=True, overturned=None,
+               symbols="standard", **options):
         """Strike line with a short line on the side of the dip, and the dip.
 
         size: length of the strike line, in points.
         numbers: False leaves out the dips.
+        overturned: True for each overturned bed and False for the others. It only changes
+            the symbol: a half circle on the side opposite to the dip.
+        symbols: "standard" also has the symbols of the American standard (FGDC) for
+            horizontal planes (a circle with a cross) and vertical ones (a short line on both
+            sides), without the dip. They are used for dips that round to 0 and 90. In
+            "fabric8", all the planes have the same symbol.
         """
         _require(stations, Stations)
         _require(stations.data, Plane)
-        self._symbols(stations, _STRIKE, size, 0.2 * size + 6, label, numbers, options)
+        _check_symbols(symbols)
+        shapes = np.full(len(stations), _STRIKE, dtype=object)
+        if overturned is not None:
+            if symbols == "fabric8":
+                raise ValueError('symbols="fabric8" has no symbol for overturned beds')
+            overturned = np.asarray(overturned)
+            if overturned.dtype != bool or overturned.shape != (len(stations),):
+                raise ValueError(
+                    f"overturned must have {len(stations)} values, True or False")
+            shapes[overturned] = _OVERTURNED
+        if symbols == "standard":
+            dip = np.ravel(stations.data._inclination)
+            shapes[is_flat(dip)] = _HORIZONTAL_PLANE
+            shapes[is_upright(dip)] = _VERTICAL_PLANE
+        options = {"markerfacecolor": "none", **options}
+        self._symbols(stations, (_STRIKE, shapes), size, 0.2 * size + 6, label, numbers, options)
 
-    def lines(self, stations, label=None, size=18, numbers=True, station="tail", **options):
+    def lines(self, stations, label=None, size=18, numbers=True, station="tail",
+              symbols="standard", **options):
         """Arrow that points to the trend, and the plunge.
 
         size: length of the arrow, in points.
         numbers: False leaves out the plunges.
         station: end of the arrow at the station: "tail" or, as in Fabric8, "tip".
+        symbols: "standard" also has the symbols of the American standard (FGDC) for
+            horizontal lines (an arrow on both ends, with the station in the middle) and
+            vertical ones (a cross with a diamond), without the plunge. In "fabric8", all
+            the lines have the same symbol.
         """
         _require(stations, Stations)
         _require(stations.data, Line)
         if station not in _ARROWS:
             raise ValueError(f'station must be "tail" or "tip", got {station!r}')
+        _check_symbols(symbols)
         distance = size + 6 if station == "tail" else 8
-        self._symbols(stations, _ARROWS[station], 2 * size, distance, label, numbers, options)
+        shapes = np.full(len(stations), _ARROWS[station], dtype=object)
+        if symbols == "standard":
+            plunge = np.ravel(stations.data._inclination)
+            shapes[is_flat(plunge)] = _HORIZONTAL_LINE
+            shapes[is_upright(plunge)] = _VERTICAL_LINE
+        self._symbols(stations, (_ARROWS[station], shapes), 2 * size, distance, label, numbers,
+                      options)
 
     def numbers(self, stations, first=1, numbers=None, **options):
         """Points with the number of each station, in the order of the data.

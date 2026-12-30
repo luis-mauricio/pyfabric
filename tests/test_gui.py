@@ -3509,6 +3509,28 @@ def test_real_data_in_the_window(window):
     assert len(dialog.result_sets) == 1 and not dialog.notes
     window.add_set(dialog.result_sets[0])
     assert len(window.selected) == 719 and "polarity" in window.selected.extra_names
+    # The map finds the overturned beds.
+    window.tabs.setCurrentWidget(window.map)
+    panel = window.map_panel
+    assert (panel.column.currentText(), panel.value.currentText()) == ("polarity", "overturned")
+    counts = "(planes, n = 719): 5 horizontal, 12 vertical"
+    assert f"{counts}, 133 overturned" in window.results.toPlainText()
+    panel.value.setCurrentIndex(panel.value.findData("upright"))
+    assert f"{counts}, 569 overturned" in window.results.toPlainText()
+    panel.column.setCurrentIndex(panel.column.findData("sheet"))
+    assert panel.value.currentData() is None and "overturned" not in window.results.toPlainText()
+    state = panel.state()
+    panel.column.setCurrentIndex(0)
+    assert panel.options.overturned == ("", None) and not panel.value.isEnabled()
+    panel.restore(state)
+    assert panel.options.overturned == ("sheet", None)
+    panel.restore({})
+    window.redraw()
+    assert panel.options.overturned is None and panel.value.currentText() == "overturned"
+    symbols = panel.controls["symbols"]
+    symbols.setCurrentIndex(symbols.findData("fabric8"))
+    assert not panel.column.isEnabled() and "horizontal" not in window.results.toPlainText()
+    symbols.setCurrentIndex(0)
     window.set_filter("polarity", ["overturned"])
     window.tabs.setCurrentWidget(window.stereonet)
     assert "n = 133" in window.results.toPlainText()

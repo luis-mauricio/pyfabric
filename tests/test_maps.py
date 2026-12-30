@@ -232,3 +232,66 @@ def test_wrong_options():
     with pytest.raises(ValueError, match='"tail" or "tip"'):
         chart.lines(Stations(Line(1, 2), easting=683500, northing=7461500, system="UTM 23K"),
                     station="middle")
+
+
+def turned(data, row=0, **options):
+    """Vertices of a symbol, in points from the station."""
+    n = len(np.atleast_1d(data._azimuth))
+    chart = StructuralMap()
+    draw = chart.planes if isinstance(data, Plane) else chart.lines
+    draw(Stations(data, latitude=[50] * n, longitude=[7] * n), size=20, **options)
+    return symbol(chart.ax.lines[row]), [text.get_text() for text in chart.ax.texts]
+
+
+def test_standard_symbols_of_planes():
+    """FGDC-STD-013-2006, 6.1 to 6.4. The strike line has 5 mm, and here 20 points."""
+    mm = 20 / 5
+    flat, texts = turned(Plane([70], [0.4]))
+    assert np.abs(flat).max() == pytest.approx(1.25 * mm, abs=0.02) and texts == []
+    np.testing.assert_allclose(flat[-4:], [(-5, 0), (5, 0), (0, -5), (0, 5)], atol=0.01)
+    # Vertical, with a strike to the north: 1 mm on each side.
+    upright, texts = turned(Plane([90], [89.6]))
+    np.testing.assert_allclose(
+        upright, [(0, 10), (0, -10), (-mm, 0), (mm, 0)], atol=0.01)
+    assert texts == []
+    # Overturned, dipping to the east: the half circle is on the west.
+    overturned, texts = turned(Plane([90], [65]), overturned=[True])
+    np.testing.assert_allclose(overturned[:4], [(0, 10), (0, -10), (0, 0), (mm, 0)], atol=0.01)
+    circle = np.array(overturned[4:])
+    assert circle[:, 0].min() == pytest.approx(-0.625 * mm, abs=0.02)
+    assert circle[:, 0].max() == pytest.approx(0, abs=0.01) and texts == ["65"]
+
+
+def test_standard_symbols_of_lines():
+    """FGDC-STD-013-2006, 9.5 and 9.7. The arrow has 6 mm, and here 20 points."""
+    flat, texts = turned(Line([90], [0]))
+    x = np.array(flat)[:, 0]
+    assert (x.min(), x.max()) == pytest.approx((-10, 10), abs=0.01) and texts == []
+    upright, texts = turned(Line([30], [90]))
+    assert np.abs(upright).max() == pytest.approx(4.5 / 2 * 20 / 6, abs=0.02) and texts == []
+
+
+def test_one_symbol_as_in_fabric8():
+    for data in (Plane([30, 30, 30], [0, 40, 90]), Line([30, 30, 30], [0, 40, 90])):
+        drawn = [turned(data, row, symbols="fabric8") for row in range(3)]
+        np.testing.assert_allclose(drawn[0][0], drawn[1][0])
+        np.testing.assert_allclose(drawn[2][0], drawn[1][0])
+        assert drawn[0][1] == ["0", "40", "90"]
+
+
+def test_legend_has_the_usual_symbol():
+    chart = StructuralMap()
+    chart.planes(Stations(Plane([30, 30], [0, 40]), latitude=[1, 1], longitude=[1, 2]), "Beds")
+    labels = [line.get_label() for line in chart.ax.lines]
+    assert labels[1] == "Beds (n = 2)" and labels[0].startswith("_")
+
+
+def test_wrong_symbols():
+    stations = Stations(Plane([30, 30], [20, 40]), latitude=[1, 1], longitude=[1, 2])
+    for options, message in (
+        ({"overturned": [True]}, "2 values"), ({"overturned": ["yes", "no"]}, "True or False"),
+        ({"symbols": "x"}, "symbols must be"),
+        ({"symbols": "fabric8", "overturned": [True, False]}, "no symbol"),
+    ):
+        with pytest.raises(ValueError, match=message):
+            StructuralMap().planes(stations, **options)

@@ -742,6 +742,18 @@ class MapPanel(Options):
         self.choice("show", "Show", [("Symbols", "symbols"), ("Numbers of the rows", "numbers")])
         self.check("values", "Dips and plunges")
         self.number("size", "Size of the symbols", 4, 60, 0, 2)
+        self.choice("symbols", "Symbols", [
+            ("American standard (FGDC)", "standard"), ("Only one (Fabric8)", "fabric8")])
+        self.controls["symbols"].setToolTip(tr(
+            "The standard has its own symbols for horizontal, vertical and overturned beds"))
+        self.column, self.value = QtWidgets.QComboBox(), QtWidgets.QComboBox()
+        self.form.addRow(tr("Overturned beds"), self.column)
+        self.form.addRow(tr("Value"), self.value)
+        self.column.setToolTip(tr("Column of the data that tells which beds are overturned"))
+        self.value.setToolTip(tr("Value of the overturned beds in this column"))
+        self.column.currentIndexChanged.connect(lambda _: self._choose_column())
+        self.value.currentIndexChanged.connect(lambda _: self._set(
+            "overturned", (self.column.currentData(), self.value.currentData())))
         self.choice("station", "Arrow of a line", [
             ("Starts at the station", "tail"), ("Ends at the station (Fabric8)", "tip")])
         self.check("legend", "Legend")
@@ -781,13 +793,18 @@ class MapPanel(Options):
 
     def state(self):
         margins = self.options.margins
-        return {**super().state(), "margins": None if margins is None else list(margins)}
+        beds = self.options.overturned
+        return {**super().state(), "margins": None if margins is None else list(margins),
+                "overturned": None if beds is None else list(beds)}
 
     def restore(self, state, picture=None, diagrams=()):
         """picture: a Background, or None. diagrams: a list of MapDiagram."""
         self.place.setChecked(False)
         options, margins = self.options, state.get("margins")
         options.margins = None if margins is None else tuple(map(str, margins))
+        beds = state.get("overturned")
+        options.overturned = (str(beds[0]), None if beds[1] is None else str(beds[1])) \
+            if isinstance(beds, list) and len(beds) == 2 else None
         options.picture, options.diagrams = picture, list(diagrams)
         self.margins.write(options.margins)
         self.picture_margins.write(None if picture is None else picture.margins)
@@ -799,7 +816,28 @@ class MapPanel(Options):
         self.options.diagrams = [one for one in self.options.diagrams
                                  if any(one.item is item for item in sets)]
         self._fill()
+        self._fill_overturned()
         self._enable()
+
+    def _fill_overturned(self):
+        """List the columns of the planes, and the values of the one that is used."""
+        columns = map_plots.polarity_columns(self._sets)
+        name, value = map_plots.overturned_beds(self._sets, self.options)
+        for box, choices, chosen in (
+                (self.column, [(tr("Not indicated"), ""), *((one, one) for one in columns)], name),
+                (self.value, [(tr("Choose a value"), None),
+                              *((one, one) for one in columns.get(name, ()))], value)):
+            box.blockSignals(True)
+            box.clear()
+            for text, data in choices:
+                box.addItem(text, data)
+            box.setCurrentIndex([data for _, data in choices].index(chosen))
+            box.blockSignals(False)
+
+    def _choose_column(self):
+        name = self.column.currentData()
+        values = map_plots.polarity_columns(self._sets).get(name, ())
+        self._set("overturned", (name, map_plots.likely_value(values)))
 
     def _fill(self):
         chosen = self.data.currentData()
@@ -845,8 +883,11 @@ class MapPanel(Options):
     def _enable(self):
         options = self.options
         symbols = options.show == "symbols"
-        for field in ("values", "size", "station"):
+        for field in ("values", "size", "symbols", "station"):
             self.controls[field].setEnabled(symbols)
+        standard = symbols and options.symbols == "standard"
+        self.column.setEnabled(standard and self.column.count() > 1)
+        self.value.setEnabled(standard and bool(self.column.currentData()))
         self.automatic.setEnabled(options.margins is not None)
         picture = options.picture
         self.picture.setText(tr("No picture") if picture is None else picture.name)

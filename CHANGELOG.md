@@ -16,6 +16,7 @@
 - Stereonet: error margin (95%) of axis 1 of a girdle, such as the fold axis. In the window, *Error margin of axis 1*, below *Mean, axes and cones*. In the code, `girdle_axis`.
 - Example with real data: 719 beds of a fold in the Swiss Jura, in `data/real`, and notebook 12.
 - Example with real faults: 23 faults of the Albertine Rift, in Uganda, and notebook 13, compared with a published stress inversion.
+- Map: symbols of the American standard (FGDC) for horizontal, vertical and overturned beds, and for horizontal and vertical lines. In the window, *Symbols* and *Overturned beds*, in the tab *Map*. The only symbol of Fabric8 is still available.
 - The method of the clusters (Clodat) was checked with the example published by Wallbrecher (1978).
 - Window: *File > Exit* closes the program, also on the Mac.
 - Window: the messages at the bottom are in bold and stay for 20 seconds.
