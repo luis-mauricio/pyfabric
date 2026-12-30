@@ -10,6 +10,7 @@ Fabric8 can be wrong in theory or in programming. The methods of PyFabric are th
 |---|---|---|
 | Angles, intersections, rotations | APSG 2.1.1 | Same (300 cases for each operation) |
 | Magnetic declination | Rule of [NOAA](https://www.ngdc.noaa.gov/geomag/calculators/help/bearingHelp.html): true azimuth = magnetic azimuth + declination, positive to the east; rotation around a vertical axis | Same (300 planes and 300 lines) |
+| Conversion of coordinates | UTM formulas (series of Krüger) and the parameters of [IBGE](https://geoftp.ibge.gov.br/metodos_e_outros_documentos_de_referencia/outros_documentos_tecnicos/pmrg/revista_ponto_de_referencia.pdf) from SAD 69 to SIRGAS 2000, written again in the tests | Same, within 2 mm (3 places in Brazil). Real Swiss data: within 1.5 m of the approximate formulas of swisstopo |
 | Mean orientation, *k*, cone of confidence | APSG 2.1.1; simulation | Same; the 95% cone contains the true mean in 93% to 96% of the samples |
 | Eigenvalues and axes | APSG 2.1.1 | Same |
 | Cylindricity | Parameter K of Woodcock (1977), calculated with APSG | Same: a cylindricity of 50% is K = 1, the limit between cluster and girdle |
@@ -154,7 +155,8 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 - Talbot plots mostly the **poles** of the veins. Fabric8 and PyFabric use **lines**: the directions of the veins on the outcrop surface. He considers lines more appropriate in theory, but slower to measure. With poles, the ratios would be wrong.
 
 **Structural map.**
-- PyFabric does not convert coordinates between systems, as Fabric8 does not. All the data on a map must use the same one, with the same zone and datum.
+- All the data on a map must use the same coordinate system, with the same zone and datum. `convert_coordinates` changes the system, which Fabric8 does not do. PyFabric does not know the datum of a file: it has to be given.
+- The accuracy of a conversion is that of the method available. SAD 69 and Corrego Alegre 1970-72 have 5 m; the grids of IBGE, which are better, are only used if they are installed in pyproj.
 - With latitude and longitude, the proportion is right only at the middle latitude. This is enough for local and regional maps, not for continents.
 - In UTM and Gauss-Krüger, north on the map is the north of the grid. Measurements with a compass refer to the magnetic north; correct them with the magnetic declination, when opening the file or in the menu *Calculate*. For these maps, use the angle between the grid north and the magnetic north.
 - A background picture must have the north at the top and the same coordinates as the map. A map scanned in UTM does not fit margins in latitude and longitude exactly.

@@ -182,6 +182,8 @@ class DataSet:
         self.color, self.marker, self.visible = color, marker, True
         #: Kind of plane, for its symbol on the map.
         self.surface = "bedding"
+        #: Datum of the latitudes and longitudes, if it is known. That of metres is in system.
+        self.datum = None
         self.changed = False
         self._values = np.array(values, dtype=float)
         names, texts = extra or ((), ())
@@ -284,13 +286,17 @@ class DataSet:
         self.filter = None if name is None else (name, frozenset(values))
         self._rows = None
 
-    def derive(self, name, values=None, rows=slice(None)):
-        """A new data set with some of the rows, or with new values for them."""
+    def derive(self, name, values=None, rows=slice(None), system=None):
+        """A new data set with some of the rows, or with new values for them.
+
+        system: of the coordinates, if it is another one.
+        """
         result = DataSet(name, self.kind, self.values[rows] if values is None else values,
-                         system=self.system, extra=(self.extra_names, self.extra[rows]))
+                         system=system or self.system,
+                         extra=(self.extra_names, self.extra[rows]))
         result._used = self.used[rows].copy()
         result.changed, result.declination = True, self.declination
-        result.surface = self.surface
+        result.surface, result.datum = self.surface, self.datum
         return result
 
     @property

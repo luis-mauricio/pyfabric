@@ -98,7 +98,7 @@ Os textos da janela são em inglês.
 | *Strain* | `ellipses.csv`, `outlines.csv`, `centres.csv`, `markers.csv`, `ellipsoids.csv`, `veins.csv` | Clique nos objetos de uma imagem, como `objects.png` e `fossils.png`; arraste os quadrados vermelhos para ajustar a elipse ou o cone |
 | *Map* | `stations.csv` | Coloque estereogramas e rosetas no mapa e arraste-os; clique nas estações da imagem de um mapa, como `map.png` |
 
-O menu *Calculate* tem os cálculos entre planos e linhas, as rotações, a tensão em um plano, a deformação ao longo de uma linha e a caixa de cisalhamento (*Shear box*), que deforma desenhos e imagens.
+O menu *Calculate* tem os cálculos entre planos e linhas, as rotações, a tensão em um plano, a deformação ao longo de uma linha, a conversão de coordenadas e a caixa de cisalhamento (*Shear box*), que deforma desenhos e imagens.
 
 ## Código
 

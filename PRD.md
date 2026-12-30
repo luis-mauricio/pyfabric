@@ -366,7 +366,7 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 
 - **Proporção:** com latitude e longitude, o mapa é corrigido pelo cosseno da latitude média. As coordenadas não mudam.
 - **Seta da lineação:** o início fica na estação. A opção `station="tip"` põe a ponta na estação, como no Fabric8. O padrão americano (FGDC, seção 9), lido em 29/12/2026, também põe o início na estação.
-- **Coordenadas:** graus decimais, graus e minutos, graus, minutos e segundos, ou metros (UTM, Gauss-Krüger e outros). Não há conversão entre sistemas, como no Fabric8. Um número ambíguo, como `345.120` em metros, exige a opção `decimal`.
+- **Coordenadas:** graus decimais, graus e minutos, graus, minutos e segundos, ou metros (UTM, Gauss-Krüger e outros). O Fabric8 não converte entre sistemas; no PyFabric, a conversão entrou na etapa 11F. Um número ambíguo, como `345.120` em metros, exige a opção `decimal`.
 - **Letra O:** não é aceita em longitudes, porque significa oeste em português e leste em alemão.
 - **Cliques na imagem de um mapa:** Sprint 8B, com os outros cliques.
 
@@ -564,7 +564,8 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 | **11C** | 8. Inversão de tensões e eixos P e T; 9. Margens de erro; 10. Rf/φ pelo método das matrizes | Concluída |
 | **11D** | 4. Exemplos com dados reais publicados | Concluída |
 | **11E** | 11. Símbolos de camadas horizontais, verticais e invertidas | Concluída |
-| **Depois, prioridade B** | 12. Troca de dados com SIG; 13. Elipses de Fry e Wellman ajustadas pelo programa; 14. Contornos de Kamb; 15. Levar para a janela o que só existe no código (círculos mínimos, platina universal, imagem no fundo do estereograma, grade inclinada e notação dos resultados, como N30E/30SE), e incluir a declinação magnética no notebook 1; 16. Relatório com todos os resultados; 17. Janela em português; 18. Dobras cônicas | A fazer |
+| **11F** | 12. Troca de dados com SIG | Em andamento |
+| **Depois, prioridade B** | 13. Elipses de Fry e Wellman ajustadas pelo programa; 14. Contornos de Kamb; 15. Levar para a janela o que só existe no código (círculos mínimos, platina universal, imagem no fundo do estereograma, grade inclinada e notação dos resultados, como N30E/30SE), e incluir a declinação magnética no notebook 1; 16. Relatório com todos os resultados; 17. Janela em português; 18. Dobras cônicas | A fazer |
 | **Depois, prioridade C** | 19. Estatística própria para eixos; 20. Tendência ao deslizamento de falhas; 21. Programa que abre sem instalar o Python; 22. Testemunhos de sondagem orientados; 23. Elipsoide 3D a partir de várias seções; 24. Menos memória com muitos dados | A fazer |
 
 #### Etapa 11B: Salvar, colunas e declinação
@@ -633,5 +634,25 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 
 - [x] **11E.1** Símbolos horizontais, verticais e invertidos, no código e na janela
 - [x] **11E.2** Escolher acamamento (traço) ou foliação (triângulo) para cada conjunto de dados
+
+#### Etapa 11F: Troca de dados com SIG
+
+**Decisões**
+
+- **Biblioteca nova:** pyproj (mínimo 3.7.0), que usa o mesmo motor de cálculo do QGIS, o PROJ. Quem já instalou o PyFabric precisa rodar de novo o comando de instalação.
+- **Conversão:** o datum de origem é sempre informado pelo usuário, porque os arquivos não o trazem. O resultado é um conjunto novo, com a precisão. Os azimutes não mudam.
+- **Sem conversão confiável:** o programa recusa e não tenta adivinhar. Exemplo: Córrego Alegre 1961 sem a grade do IBGE.
+- **SAD 69:** parâmetros do IBGE (R.PR 01/2005), conferidos na revista Ponto de Referência, do IBGE. A resolução em si não abriu. Os de Córrego Alegre 1970-72 são os do registro EPSG e não foram conferidos em um documento do IBGE.
+- **GeoJSON e GeoPackage:** abrir e salvar. **Shapefile:** só abrir, porque ele corta os nomes das colunas em 10 letras. Só pontos.
+- **Bibliotecas:** GeoPackage com o que o Python já tem, e shapefile com a pyshp. A pyogrio (GDAL) só para conferir os arquivos durante o desenvolvimento.
+- **Norte no mapa:** a seta mostrará o norte verdadeiro. Em UTM, ele difere do norte do mapa, e *Results* informará a diferença.
+- **De fora:** salvar shapefile, linhas e polígonos, e símbolos prontos para o QGIS.
+
+**Tarefas**
+
+- [x] **11F.1** Converter coordenadas, no código e na janela
+- [ ] **11F.2** Abrir e salvar GeoJSON e GeoPackage
+- [ ] **11F.3** Abrir shapefile
+- [ ] **11F.4** Escala e norte no mapa
 
 A sugestão 21 muda a forma de uso descrita no objetivo. O texto do objetivo será revisto quando ela for programada.

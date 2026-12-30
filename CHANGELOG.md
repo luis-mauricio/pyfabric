@@ -18,6 +18,7 @@
 - Example with real faults: 23 faults of the Albertine Rift, in Uganda, and notebook 13, compared with a published stress inversion.
 - Map: symbols of the American standard (FGDC) for horizontal, vertical and overturned beds, and for horizontal and vertical lines. In the window, *Symbols* and *Overturned beds*, in the tab *Map*. The only symbol of Fabric8 is still available. Each data set can be bedding or foliation, in *Selected planes* or with `kind="foliation"`.
 - Fixed: the latitudes of a wide map were written over each other.
+- Conversion of coordinates between latitude and longitude, UTM and other systems, with the accuracy. In the window, *Calculate > Convert coordinates*. In the code, `convert_coordinates`. **It needs a new library, pyproj:** run the installation command again.
 - The method of the clusters (Clodat) was checked with the example published by Wallbrecher (1978).
 - Window: *File > Exit* closes the program, also on the Mac.
 - Window: the messages at the bottom are in bold and stay for 20 seconds.

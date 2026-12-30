@@ -1284,6 +1284,13 @@ def test_message_without_pyside(tmp_path):
     assert result.returncode == 1 and "requirements-gui.txt" in result.stderr
 
 
+def test_message_without_pyproj():
+    result = subprocess.run(
+        [sys.executable, "-c", "import sys; sys.modules['pyproj'] = None\nimport pyfabric"],
+        capture_output=True, text=True, cwd=os.path.join(DATA, ".."))
+    assert result.returncode == 1 and "pip install -r requirements.txt" in result.stderr
+
+
 def test_core_does_not_need_the_window():
     code = "import sys, pyfabric, pyfabric.gui.plots; assert 'PySide6' not in sys.modules"
     subprocess.run([sys.executable, "-c", code], check=True, cwd=os.path.join(DATA, ".."))
@@ -3564,3 +3571,90 @@ def test_foliation_on_the_map(window, tmp_path):
     symbols = panel.controls["symbols"]
     symbols.setCurrentIndex(symbols.findData("fabric8"))
     assert not panel.surface.isEnabled() and "n = 719" in window.results.toPlainText()
+
+
+def test_convert_coordinates(window, tmp_path):
+    tool = window.convert_tool
+    tool.open_beside()
+    assert not tool.button.isEnabled() and "with coordinates" in tool.message.text()
+    metres = DataSet("m", "planes", [[10, 20, 683000, 7461000], [30, 40, 684000, 7462000]],
+                     system="UTM 23K", extra=(["site"], [["a"], ["b"]]))
+    window.add_set(metres)
+    assert (tool.source.zone.currentData(), tool.source.side.currentData()) == (23, "S")
+    tool.button.click()
+    assert "Choose the datum of the data" in tool.message.text() and len(window.sets) == 1
+    choose(tool.source.datum, "SAD 69")
+    tool.button.click()
+    assert "new coordinates" in tool.message.text()
+    choose(tool.target.datum, "SIRGAS 2000")
+    tool.button.click()
+    new = window.selected
+    assert new.name == "m, SIRGAS 2000" and (new.system, new.datum) == ("geographic", "SIRGAS 2000")
+    assert "Accuracy: 5 m" in tool.message.text() and window.tabs.currentWidget() is window.map
+    assert "Convert coordinates" in window.results.toPlainText()  # the other is not shown
+    np.testing.assert_allclose(new.values[0], [10, 20, -22.949546, -43.215612], atol=1e-6)
+    assert new.extra.tolist() == [["a"], ["b"]] and metres.values[0, 2] == 683000
+    # The choices stay for the next one, and UTM uses the zone of the data.
+    assert tool.data.currentData() is metres and tool.source.datum.currentData() == "SAD 69"
+    choose(tool.target.kind, True)
+    assert not tool.target.side.isEnabled()
+    tool.button.click()
+    assert window.selected.system == "SIRGAS 2000 / UTM 23S"
+    np.testing.assert_allclose(window.selected.values[0, 2:], [682955.38, 7460954.36], atol=0.01)
+    # The data tell what they know.
+    tool.data.setCurrentIndex(1)
+    assert tool.source.datum.currentData() == "SIRGAS 2000" and not tool.message.text()
+    choose(tool.target.datum, "other")
+    tool.target.code.setText("x")
+    tool.button.click()
+    assert "Write the EPSG code" in tool.message.text()
+    tool.target.code.setText("29193")
+    tool.button.click()
+    assert window.selected.system == "EPSG:29193"
+    np.testing.assert_allclose(window.selected.values[0, 2:], [683000, 7461000], atol=0.01)
+    tool.data.setCurrentIndex(3)
+    assert tool.source.text() == "29193"
+    choose(tool.target.datum, "WGS 84")
+    choose(tool.target.kind, False)
+    tool.button.click()
+    assert "different datums: SIRGAS 2000, WGS 84" in window.results.toPlainText()
+    path = tmp_path / "a.pyfabric"
+    window.save_project(path)
+    window.open(path)
+    assert [item.datum for item in window.sets] == [None, "SIRGAS 2000", None, None, "WGS 84"]
+
+
+@pytest.mark.parametrize("name", ["convert_tool", "rotation", "declination", "calculator"])
+def test_tools_grow_for_a_long_message(window, name):
+    for item in read_located(file("stations.csv"), "stations"):
+        window.add_set(item)
+    tool = getattr(window, name)
+    tool.open_beside()
+    QtWidgets.QApplication.processEvents()
+    button = tool.close_button.height()
+    assert tool.height() <= max(tool.sizeHint().height(), 420)  # not taller than it needs
+    tool.message.setText("A long message that needs several lines to be written. " * 5)
+    for _ in range(5):
+        QtWidgets.QApplication.processEvents()
+    message = tool.message
+    assert message.height() >= message.heightForWidth(message.width())
+    assert tool.close_button.height() == button
+
+
+def test_old_message_goes_and_choices_stay(window):
+    for item in read_located(file("stations.csv"), "stations"):
+        window.add_set(item)
+    tool = window.convert_tool
+    tool.open_beside()
+    choose(tool.source.datum, "SAD 69")
+    tool.button.click()
+    assert "new coordinates" in tool.message.text()
+    tool.close()
+    tool.open_beside()
+    assert not tool.message.text() and tool.source.datum.currentData() == "SAD 69"
+    window.rotation.open_beside()
+    window.rotation.button.click()
+    assert window.rotation.message.text()
+    window.rotation.close()
+    window.rotation.open_beside()
+    assert not window.rotation.message.text()

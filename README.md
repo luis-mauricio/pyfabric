@@ -96,7 +96,7 @@ To check the installation, run `python -m pytest`. It takes one or two minutes, 
 | *Strain* | `ellipses.csv`, `outlines.csv`, `centres.csv`, `markers.csv`, `ellipsoids.csv`, `veins.csv` | Click on objects on a picture, such as `objects.png` and `fossils.png`; drag the red squares to fit the ellipse or the cone |
 | *Map* | `stations.csv` | Place stereonets and rose diagrams on the map and drag them; click on stations on the picture of a map, such as `map.png` |
 
-The *Calculate* menu has the calculations between planes and lines, rotations, stress on a plane, strain along a line and the shear box, which deforms drawings and pictures.
+The *Calculate* menu has the calculations between planes and lines, rotations, stress on a plane, strain along a line, the conversion of coordinates and the shear box, which deforms drawings and pictures.
 
 ## Code
 

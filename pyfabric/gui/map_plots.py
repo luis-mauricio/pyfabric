@@ -234,7 +234,10 @@ def draw_map(figure, sets, selected, options, net_options, rose_options):
             report[i] += f"{';' if ':' in report[i] else ':'} {hidden} outside the margins, not shown"
     for item in others:
         report.append(f"{item.name}: not shown, because it uses {item.system} and the map uses "
-                      f"{system} coordinates")
+                      f"{system} coordinates. See Calculate > Convert coordinates")
+    datums = sorted({item.datum for item in shown if item.datum and system == GEOGRAPHIC})
+    if len(datums) > 1:
+        notes.append(f"The data use different datums: {', '.join(datums)}. Convert them to one")
     for diagram in options.diagrams:
         if diagram.system == system and west <= diagram.x <= east and south <= diagram.y <= north:
             ax, text = _draw_diagram(area, diagram, net_options, rose_options)

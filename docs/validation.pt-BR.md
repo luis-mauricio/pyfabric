@@ -10,6 +10,7 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do PyF
 |---|---|---|
 | Ângulos, interseções, rotações | APSG 2.1.1 | Coincide (300 casos por operação) |
 | Declinação magnética | Regra da [NOAA](https://www.ngdc.noaa.gov/geomag/calculators/help/bearingHelp.html): azimute verdadeiro = azimute magnético + declinação, positiva para leste; rotação em torno de um eixo vertical | Igual (300 planos e 300 linhas) |
+| Conversão de coordenadas | Fórmulas da projeção UTM (série de Krüger) e os parâmetros do [IBGE](https://geoftp.ibge.gov.br/metodos_e_outros_documentos_de_referencia/outros_documentos_tecnicos/pmrg/revista_ponto_de_referencia.pdf) de SAD 69 para SIRGAS 2000, escritos de novo nos testes | Igual, com até 2 mm de diferença (3 lugares no Brasil). Dados reais da Suíça: até 1,5 m das fórmulas aproximadas do swisstopo |
 | Orientação média, *k*, cone de confiança | APSG 2.1.1; simulação | Coincide; o cone de 95% contém a média verdadeira em 93% a 96% dos sorteios |
 | Autovalores e eixos | APSG 2.1.1 | Coincide |
 | Cilindricidade | Parâmetro K de Woodcock (1977), calculado com o APSG | Coincide: cilindricidade de 50% equivale a K = 1, o limite entre agrupamento e guirlanda |
@@ -154,7 +155,8 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 - Talbot marca na rede principalmente os **polos** dos veios. O Fabric8 e o PyFabric usam **linhas**: as direções dos veios na superfície do afloramento. Ele considera as linhas mais adequadas na teoria, mas mais demoradas de medir. Com polos, as razões sairiam erradas.
 
 **Mapa estrutural.**
-- O PyFabric não converte coordenadas entre sistemas, como o Fabric8. Todos os dados de um mapa devem usar o mesmo, com o mesmo fuso e datum.
+- Todos os dados de um mapa devem usar o mesmo sistema de coordenadas, com o mesmo fuso e datum. `convert_coordinates` muda o sistema, o que o Fabric8 não faz. O PyFabric não sabe o datum de um arquivo: ele precisa ser informado.
+- A precisão de uma conversão é a do método disponível. SAD 69 e Córrego Alegre 1970-72 têm 5 m; as grades do IBGE, que são melhores, só são usadas se estiverem instaladas no pyproj.
 - Com latitude e longitude, a proporção só é exata na latitude média. Isso basta para mapas locais e regionais, mas não para continentes.
 - Em UTM e Gauss-Krüger, o norte do mapa é o da quadrícula. As medidas de bússola se referem ao norte magnético; corrija-as com a declinação magnética, ao abrir o arquivo ou no menu *Calculate*. Para esses mapas, use o ângulo entre o norte da quadrícula e o norte magnético.
 - Uma imagem de fundo precisa ter o norte para cima e as mesmas coordenadas do mapa. Um mapa digitalizado em UTM não se ajusta exatamente a margens em latitude e longitude.

@@ -3,6 +3,7 @@
 __version__ = "0.9.0"
 
 from .clusters import find_clusters
+from .coordinates import convert_coordinates, coordinate_system
 from .density import density
 from .ellipsoid import FlinnDiagram, HsuDiagram, ellipsoid_shape
 from .fabric_shape import (
@@ -100,6 +101,8 @@ __all__ = [
     "angle_between",
     "circular_statistics",
     "click_points",
+    "convert_coordinates",
+    "coordinate_system",
     "correct_declination",
     "density",
     "dip_isogons",

@@ -126,7 +126,8 @@ class Stations:
 
     Latitudes and longitudes are in decimal degrees, negative in the south and in the west,
     or text such as "22°57.125'S". Eastings and northings are in metres, and need the name
-    of the system and its zone. PyFabric does not convert between systems.
+    of the system and its zone. See convert_coordinates to use another
+    system.
     """
 
     def __init__(

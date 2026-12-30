@@ -165,6 +165,16 @@ class Tool(QtWidgets.QDialog):
         if default is not None:
             default.setDefault(True)
 
+    def event(self, event):
+        """Keep room for the whole message. Qt would cut the text and press the buttons."""
+        done = super().event(event)
+        kinds = QtCore.QEvent.Type
+        if event.type() in (kinds.LayoutRequest, kinds.Resize, kinds.Show) and self.isVisible():
+            layout = self.layout()  # before it is shown, the width is not the final one
+            if layout is not None and layout.hasHeightForWidth():
+                self.setMinimumHeight(layout.totalMinimumHeightForWidth(self.width()))
+        return done
+
     def open_beside(self):
         self.show()
         self.raise_()
@@ -301,6 +311,11 @@ class Rotation(Tool):
             if item is chosen:
                 self.data.setCurrentIndex(self.data.count() - 1)
         self.button.setEnabled(bool(items))
+
+    def open_beside(self):
+        if not self.isVisible():
+            self.message.clear()  # it was about the last time
+        super().open_beside()
 
     def use_click(self):
         if self.window_.clicked is None:

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ..coordinates import convert_coordinates
 from ..geometry import (
     angle_between, intersection, line_from_pitch, pitch, plane_from_lines, rotate, symmetry_plane,
 )
@@ -151,6 +152,17 @@ def rotated_set(item, axis, angle):
     data = rotate(item.data, axis, angle)
     return item.derive(f"{item.name}, {angle:g}° around {axis}", np.column_stack(
         [data._azimuth, data._inclination, item.values[:, 2:]]))  # the places do not change
+
+
+def converted_set(item, source, target):
+    """The measurements with coordinates in another system, as a new data set, and a report."""
+    done = convert_coordinates(item.stations, source, target)
+    places = (done.stations.y, done.stations.x) if done.target.geographic else (
+        done.stations.x, done.stations.y)
+    result = item.derive(f"{item.name}, {done.target}", np.column_stack(
+        [item.values[:, :2], *places]), system=done.stations.system)
+    result.datum = done.target.datum if done.target.geographic else None
+    return result, str(done)
 
 
 def group_sets(item, analysis):

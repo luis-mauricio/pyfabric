@@ -15,7 +15,8 @@ from ..maps import GEOGRAPHIC
 from ..orientation import Line, Plane
 from ..projection import project, unproject
 from ..stereonet import _COLOURS
-from .calculate import group_sets, rotated_set
+from .calculate import converted_set, group_sets, rotated_set
+from .convert_tool import ConvertTool
 from .data import (
     FOLD_KINDS, NUMBERS, STRAIN_KINDS, WITH_EXTRA, DataSet, declination_report,
     filter_report,
@@ -218,6 +219,8 @@ class Window(QtWidgets.QMainWindow):
         self.rotation.wanted.connect(self.rotate)
         self.declination = DeclinationTool(self)
         self.declination.wanted.connect(self.set_declination)
+        self.convert_tool = ConvertTool(self)
+        self.convert_tool.wanted.connect(self.convert)
         for tool in (self.calculator, self.striation):
             tool.wanted.connect(self.add_result)
         self.picture = PictureTool(self)
@@ -397,6 +400,7 @@ class Window(QtWidgets.QMainWindow):
         action(calculate, "Angles and intersections...", self.calculator.open_beside, "Ctrl+I")
         action(calculate, "Rotate data...", self.rotation.open_beside, "Ctrl+R")
         action(calculate, "Magnetic declination...", self.declination.open_beside)
+        action(calculate, "Convert coordinates...", self.convert_tool.open_beside)
         calculate.addSeparator()
         action(calculate, "Theoretical striation...", self.striation.open_beside)
         action(calculate, "Stress on a plane...", self.mohr.open_beside)
@@ -509,6 +513,17 @@ class Window(QtWidgets.QMainWindow):
             self.add_result(rotated_set(item, axis, angle))
         except ValueError as error:
             self.show_error(str(error))
+
+    def convert(self, item, source, target):
+        """Add the data with their coordinates in another system."""
+        try:
+            result, report = converted_set(item, source, target)
+        except ValueError as error:
+            self.convert_tool.message.setText(str(error))
+            return
+        self.add_result(result)
+        self.tabs.setCurrentWidget(self.map)
+        self.convert_tool.message.setText(report)
 
     def set_declination(self, item, declination):
         """Correct the azimuths of a data set, which can be undone."""
@@ -1075,8 +1090,8 @@ class Window(QtWidgets.QMainWindow):
         self._show_report(plot, report)
         if report and not plot.figure.axes:  # tells why there is no plot
             plot.figure.text(0.5, 0.5, report, ha="center", va="center", wrap=True, color="0.4")
-        for tool in (self.calculator, self.rotation, self.declination, self.striation,
-                     self.map_picture):
+        for tool in (self.calculator, self.rotation, self.declination, self.convert_tool,
+                     self.striation, self.map_picture):
             tool.show_sets(self.sets, self.selected)
         plot.canvas.draw_idle()
 

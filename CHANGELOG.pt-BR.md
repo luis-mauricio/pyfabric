@@ -18,6 +18,7 @@
 - Exemplo com falhas reais: 23 falhas do Rifte Albertino, em Uganda, e o notebook 13, comparado com uma inversão de tensões publicada.
 - Mapa: símbolos do padrão americano (FGDC) para camadas horizontais, verticais e invertidas, e para linhas horizontais e verticais. Na janela, *Symbols* e *Overturned beds*, na aba *Map*. O símbolo único do Fabric8 continua disponível. Cada conjunto de dados pode ser acamamento ou foliação, em *Selected planes* ou com `kind="foliation"`.
 - Correção: as latitudes de um mapa largo ficavam umas sobre as outras.
+- Conversão de coordenadas entre latitude e longitude, UTM e outros sistemas, com a precisão. Na janela, *Calculate > Convert coordinates*. No código, `convert_coordinates`. **Ela precisa de uma biblioteca nova, a pyproj:** rode de novo o comando de instalação.
 - O método dos agrupamentos (Clodat) foi conferido com o exemplo publicado por Wallbrecher (1978).
 - Janela: *File > Exit* fecha o programa, também no Mac.
 - Janela: as mensagens do rodapé estão em negrito e ficam por 20 segundos.

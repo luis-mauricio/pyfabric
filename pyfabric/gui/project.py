@@ -35,7 +35,7 @@ def set_to_dict(item):
         "filter": None if item.filter is None else [item.filter[0], sorted(item.filter[1])],
         "declination": float(item.declination),
         "color": item.color, "marker": item.marker, "visible": item.visible,
-        "surface": item.surface,
+        "surface": item.surface, "datum": item.datum,
         "diagram": item.diagram, "tilt": float(item.tilt), "tolerance": float(item.tolerance),
         "ellipses": [[*key, float(one.first), float(one.second), float(one.angle)]
                      for key, one in item.ellipses.items() if one.adjusted],
@@ -64,6 +64,8 @@ def set_from_dict(data):
         item.marker = data["marker"]
     if data.get("surface") == "foliation":  # not in the first projects
         item.surface = "foliation"
+    if data.get("datum") is not None:
+        item.datum = str(data["datum"])
     item.visible, item.diagram = bool(data["visible"]), data["diagram"]
     item.tilt, item.tolerance = float(data["tilt"]), float(data["tolerance"])
     for diagram, normalised, *numbers in data["ellipses"]:
