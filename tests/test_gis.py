@@ -6,6 +6,8 @@ import struct
 
 import numpy as np
 import pytest
+import shapefile
+from pyproj import CRS
 
 from pyfabric import (
     Line, Plane, Stations, coordinate_system, read_planes, read_stations, write_stations,
@@ -237,3 +239,94 @@ def test_damaged_geopackage(tmp_path):
     path.write_bytes(b"not a database, but some other file")
     with pytest.raises(ValueError, match="not a valid GeoPackage"):
         layer_names(path)
+
+
+FIELDS = [("dip_direct", "N", 6, 1), ("dip", "N", 4), ("site", "C", 20)]
+
+
+def make_shapefile(path, *shapes, kind=shapefile.POINT, system="EPSG:31983", encoding="utf-8",
+                   fields=FIELDS, rows=((120, 30, "é"), (130.5, 40, ""))):
+    with shapefile.Writer(str(path), shapeType=kind, encoding=encoding) as file:
+        for field in fields:
+            file.field(*field)
+        for shape, row in zip(shapes, rows):
+            file.null() if shape is None else getattr(file, shape[0])(*shape[1:])
+            file.record(*row)
+    if system is not None:
+        path.with_suffix(".prj").write_text(CRS(system).to_wkt("WKT1_ESRI"))
+    return path
+
+
+def test_shapefile(tmp_path):
+    path = make_shapefile(tmp_path / "beds.shp", ("point", 683000.25, 7461000), ("point", 1, 2))
+    new = read_stations(path, "planes")
+    assert (new.system, new.datum) == ("SIRGAS 2000 / UTM 23S", None)
+    assert (new.x.tolist(), new.y.tolist()) == ([683000.25, 1], [7461000, 2])
+    assert new.data.dip_direction.tolist() == [120, 130.5] and new.data.dip.tolist() == [30, 40]
+    layer = read_layer(path)  # the name was cut to 10 characters
+    assert layer.names == ["dip_direction", "dip", "site", "easting", "northing"]
+    assert layer.rows[0][2] == "é" and layer_names(path) == ["beds"]
+    for end in ("shp", "dbf", "prj"):
+        (tmp_path / f"beds.{end}").rename(tmp_path / f"BEDS.{end.upper()}")
+    assert read_layer(tmp_path / "BEDS.SHP") == layer
+    with pytest.raises(ValueError, match="cannot save"):
+        write_stations(path, new)
+
+
+@pytest.mark.parametrize("page, encoding", [
+    (None, "utf-8"), (None, "latin-1"), ("UTF-8", "utf-8"), ("ISO-8859-1", "latin-1"),
+    ("1250", "cp1250"), ("ANSI 1250", "cp1250"), ("what", "utf-8")])
+def test_letters_of_a_shapefile(tmp_path, page, encoding):
+    text = "Ł" if encoding == "cp1250" else "ção"
+    path = make_shapefile(tmp_path / "a.shp", ("point", 1, 2), encoding=encoding,
+                          rows=[(1, 2, text)])
+    if page is not None:
+        path.with_suffix(".cpg").write_text(page)
+    assert read_layer(path).rows[0][2] == text
+
+
+def test_geometries_of_a_shapefile(tmp_path):
+    for kind, shape in ((shapefile.POINTZ, ("pointz", 1, 2, 500)),
+                        (shapefile.POINTM, ("pointm", 1, 2, 5)),
+                        (shapefile.MULTIPOINT, ("multipoint", [[1, 2]]))):
+        path = make_shapefile(tmp_path / f"{kind}.shp", shape, None, kind=kind, system="EPSG:4326")
+        layer = read_layer(path)
+        assert [row[-2:] for row in layer.rows] == [["1", "2"], [None, None]]
+        assert (layer.system, layer.datum) == ("geographic", "WGS 84")
+    for kind, shape in ((shapefile.MULTIPOINT, ("multipoint", [[1, 2], [3, 4]])),
+                        (shapefile.POLYLINE, ("line", [[[1, 2], [3, 4]]]))):
+        with pytest.raises(ValueError, match="Only single points"):
+            read_layer(make_shapefile(tmp_path / f"other_{kind}.shp", shape, kind=kind))
+
+
+def test_shapefile_without_a_system(tmp_path):
+    path = make_shapefile(tmp_path / "a.shp", ("point", 683000, 7461000), system=None)
+    with pytest.raises(ValueError, match="does not tell"):
+        read_stations(path, "planes")
+    assert read_stations(path, "planes", system="UTM 23K").system == "UTM 23K"
+    path = make_shapefile(tmp_path / "b.shp", ("point", -43, -22), system=None)
+    new = read_stations(path, "planes")
+    assert (new.system, new.datum) == ("geographic", None)
+    path.with_suffix(".prj").write_text("LOCAL")
+    with pytest.raises(ValueError, match="no EPSG code"):
+        read_layer(path)
+
+
+def test_wrong_shapefiles(tmp_path):
+    path = tmp_path / "a.shp"
+    with pytest.raises(FileNotFoundError):
+        read_layer(path)
+    make_shapefile(path, ("point", 1, 2))
+    path.write_bytes(b"abc" * 50)
+    with pytest.raises(ValueError, match="not a valid shapefile"):
+        read_layer(path)
+    path.with_suffix(".dbf").unlink()
+    with pytest.raises(ValueError, match="needs the file a.dbf"):
+        read_layer(path)
+
+
+def test_cut_names_do_not_repeat(tmp_path):
+    path = make_shapefile(
+        tmp_path / "a.shp", ("point", 1, 2), rows=[("120/30", "x", 7)],
+        fields=[("Orientatio", "C", 9), ("inclinatio", "C", 5), ("lat", "N", 5)])
+    assert read_layer(path).names[:3] == ["orientation", "inclination", "lat"]

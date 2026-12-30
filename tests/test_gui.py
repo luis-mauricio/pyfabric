@@ -1285,9 +1285,10 @@ def test_message_without_pyside(tmp_path):
     assert result.returncode == 1 and "requirements-gui.txt" in result.stderr
 
 
-def test_message_without_pyproj():
+@pytest.mark.parametrize("name", ["pyproj", "shapefile"])
+def test_message_without_a_new_library(name):
     result = subprocess.run(
-        [sys.executable, "-c", "import sys; sys.modules['pyproj'] = None\nimport pyfabric"],
+        [sys.executable, "-c", f"import sys; sys.modules['{name}'] = None\nimport pyfabric"],
         capture_output=True, text=True, cwd=os.path.join(DATA, ".."))
     assert result.returncode == 1 and "pip install -r requirements.txt" in result.stderr
 
@@ -3808,3 +3809,22 @@ def test_the_message_is_below_the_data(window, app):
         app.processEvents()
         text = window.message.mapTo(window, window.message.contentsRect().topLeft()).x()
         assert text == window.data_title.mapTo(window, QtCore.QPoint()).x() > 5
+
+
+def test_shapefile_in_the_window(window, tmp_path):
+    from test_gis import make_shapefile
+    path = make_shapefile(tmp_path / "beds.shp", ("point", 683000, 7461000))
+    dialog = OpenDialog(str(path))
+    assert dialog.system.text() == "SIRGAS 2000 / UTM 23S" and dialog.system.isReadOnly()
+    dialog.accept()
+    item, = dialog.result_sets
+    assert item.values.tolist() == [[120, 30, 683000, 7461000]]
+    window.add_set(item)
+    window.save_data(path)
+    assert "cannot save beds.shp" in window.errors[-1]
+    path.with_suffix(".prj").unlink()
+    dialog = OpenDialog(str(path))
+    assert not dialog.system.isReadOnly()
+    dialog.system.setText("UTM 23K")
+    dialog.accept()
+    assert dialog.result_sets[0].system == "UTM 23K"

@@ -81,7 +81,7 @@ To check the installation, run `python -m pytest`. It takes one or two minutes, 
 ## Window
 
 1. Open the window with `python -m pyfabric.gui`.
-2. Choose *File > Open* and one of the files in `data/`, such as `foliation.csv`. CSV and Excel files are accepted, with a decimal point or comma, and also the GeoJSON and GeoPackage files of GIS programs, such as QGIS.
+2. Choose *File > Open* and one of the files in `data/`, such as `foliation.csv`. CSV and Excel files are accepted, with a decimal point or comma, and also the GeoJSON, GeoPackage and shapefile files of GIS programs, such as QGIS.
 3. The data appear in a table, where you can correct them, and in the diagrams. To leave a data set out of a diagram, uncheck it in the list.
 4. Choose the diagram in the tabs and its options in the panel on the right.
 5. Save the figure as PNG, SVG or PDF, and the data as CSV or Excel, in the *File* menu. Data with coordinates can also be saved as GeoPackage or GeoJSON.
@@ -157,6 +157,8 @@ Compasses measure from the magnetic north. To correct the azimuths, type the mag
 The other columns of the file, such as the outcrop and the lithology, are kept. In the window, choose one of them in *Filter* to use only some of its values in all the diagrams and results, or *Separate* to make one data set for each value. Try it with `outcrops.csv`. Saving a file always includes all the rows.
 
 GeoJSON and GeoPackage files carry the coordinate system, so PyFabric reads it from them. When saving, type the datum if PyFabric asks for it. GeoPackage keeps the coordinates; GeoJSON only accepts latitudes and longitudes in WGS 84, so the others are converted. Only points are read, not lines or polygons, and the altitude of the points is not kept. In the code: `read_stations("beds.gpkg", "planes")` and `write_stations("beds.gpkg", stations)`.
+
+Shapefiles (`.shp`) can be opened, but not saved, because they cut the names of the columns to 10 letters. Keep the `.dbf` and `.prj` files in the same folder: they have the measurements and the coordinate system.
 
 ## Folders
 

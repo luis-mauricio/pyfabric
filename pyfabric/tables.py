@@ -109,7 +109,8 @@ def _read(path, sheet, header, rows):
         cells, separator = _read_csv(path, header)
     else:
         raise ValueError(
-            f"unsupported file type: {path.name} (use .csv, .xlsx, .geojson or .gpkg)")
+            f"unsupported file type: {path.name} (use .csv, .xlsx, .geojson, "
+            ".gpkg or .shp)")
     if header is not None and header > len(cells):
         raise ValueError(f"{path.name} has no row {header}")
     width = max(map(len, cells), default=0) if separator is None else len(cells[header - 1])
@@ -845,8 +846,8 @@ def read_stations(
       zone: system="UTM 23K". decimal ("." or ",") is only needed if a value such as
       345.120 can be read in two ways.
 
-    GeoJSON (.geojson) and GeoPackage (.gpkg) files tell their system, and only points are
-    read. For a GeoPackage, sheet is the position or the name of the layer.
+    GeoJSON (.geojson), GeoPackage (.gpkg) and shapefiles (.shp, with the .dbf and .prj
+    files) tell their system, and only points are read. For a GeoPackage, sheet is the position or the name of the layer.
 
     See read_planes for the other options.
     """

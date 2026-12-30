@@ -50,8 +50,8 @@ from .tools import (
 )
 
 Qt = QtCore.Qt
-DATA_FILES = ("CSV, Excel, GeoJSON, GeoPackage, PyFabric (*.csv *.txt *.tsv *.xlsx *.xlsm "
-              f"*.geojson *.json *.gpkg *{SUFFIX})")
+DATA_FILES = ("CSV, Excel, GeoJSON, GeoPackage, Shapefile, PyFabric (*.csv *.txt *.tsv *.xlsx "
+              f"*.xlsm *.geojson *.json *.gpkg *.shp *{SUFFIX})")
 #: Usual error of a click on a picture, in pixels.
 CLICK_ERROR = 2.0
 MARKERS = [("Circle", "o"), ("Triangle", "^"), ("Square", "s"), ("Diamond", "D")]

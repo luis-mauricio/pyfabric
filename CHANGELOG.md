@@ -20,6 +20,7 @@
 - Fixed: the latitudes of a wide map were written over each other.
 - Conversion of coordinates between latitude and longitude, UTM and other systems, with the accuracy. In the window, *Calculate > Convert coordinates*. In the code, `convert_coordinates`. **It needs a new library, pyproj:** run the installation command again.
 - GeoJSON and GeoPackage files, of GIS programs such as QGIS, can be opened and saved, with their coordinate system. Only points. In the code, `read_stations` and `write_stations`.
+- Shapefiles of points can be opened, but not saved. In the code, `read_stations`. **They need a new library, pyshp:** run the installation command again.
 - Fixed: coordinates very close to 0°, such as 0.000004°, were refused.
 - The method of the clusters (Clodat) was checked with the example published by Wallbrecher (1978).
 - Window: *File > Exit* closes the program, also on the Mac.

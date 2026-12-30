@@ -649,6 +649,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 - **GeoJSON:** é sempre salvo em WGS 84, como manda a norma (RFC 7946), com conversão se for preciso. **GeoPackage:** mantém o sistema. Se o datum não for conhecido, a janela pergunta.
 - **Recusas:** não substituir um GeoPackage que tenha outras camadas ou que esteja aberto em outro programa; não ler nem salvar sistemas sem código EPSG. A altitude dos pontos não é lida.
 - **Nomes:** os códigos EPSG dos fusos UTM conhecidos aparecem com o nome, como `SIRGAS 2000 / UTM 23S` para `EPSG:31983`.
+- **Shapefile:** precisa do `.dbf`. Sem o `.prj`, é lido como latitude e longitude se as coordenadas couberem em 90° e 180°; senão, o sistema é informado pelo usuário. Os nomes cortados, como `dip_direct`, são reconhecidos. `declination_applied` cortado não é reconhecido.
 - **Norte no mapa:** a seta mostrará o norte verdadeiro. Em UTM, ele difere do norte do mapa, e *Results* informará a diferença.
 - **De fora:** salvar shapefile, linhas e polígonos, e símbolos prontos para o QGIS.
 
@@ -656,7 +657,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 
 - [x] **11F.1** Converter coordenadas, no código e na janela
 - [x] **11F.2** Abrir e salvar GeoJSON e GeoPackage
-- [ ] **11F.3** Abrir shapefile
+- [x] **11F.3** Abrir shapefile
 - [ ] **11F.4** Escala e norte no mapa
 
 #### Etapa 11G: Dobras com várias camadas

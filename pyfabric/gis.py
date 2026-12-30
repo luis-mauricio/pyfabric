@@ -1,9 +1,10 @@
 """Read and save points with measurements in the files of GIS programs, such as QGIS.
 
 GeoJSON follows RFC 7946, and GeoPackage follows the standard of the OGC, which is a
-SQLite database.
+SQLite database. Shapefiles are only read, because they cut the names of the columns.
 """
 
+import codecs
 import json
 import math
 import sqlite3
@@ -13,6 +14,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+
+try:
+    import shapefile
+except ModuleNotFoundError as error:
+    raise ModuleNotFoundError(
+        "PyFabric now needs pyshp. Install it with: pip install -r requirements.txt",
+        name=error.name) from None
 from pyproj import CRS
 from pyproj.exceptions import CRSError
 
@@ -21,9 +29,11 @@ from .maps import GEOGRAPHIC, Stations
 from .notation import _simplify
 from .orientation import Plane
 
-SUFFIXES = (".geojson", ".json", ".gpkg")
+SUFFIXES = (".geojson", ".json", ".gpkg", ".shp")
 _NOT_POINTS = "{} has lines, polygons or groups of points. Only single points can be read"
 _ENVELOPES = {0: 0, 1: 32, 2: 48, 3: 48, 4: 64}  # bytes before the geometry
+#: Names of columns that a shapefile cuts to 10 characters.
+_CUT = {name[:10]: name for name in ("dip_direction", "inclination", "orientation")}
 #: Names of attributes that would be confused with the coordinates of the points.
 _PLACES = {
     ("longitude", "latitude"): {"longitude", "long", "lon", "lng", "latitude", "lat"},
@@ -48,7 +58,7 @@ class Layer:
 
 
 def layer_names(path):
-    """Names of the layers with points. A GeoJSON file has only one."""
+    """Names of the layers with points. Only a GeoPackage can have more than one."""
     path = Path(path)
     if path.suffix.lower() != ".gpkg":
         return [path.stem]
@@ -61,6 +71,8 @@ def read_layer(path, layer=0):
     path = Path(path)
     if path.suffix.lower() == ".gpkg":
         names, rows, points, system = _read_geopackage(path, layer)
+    elif path.suffix.lower() == ".shp":
+        names, rows, points, system = _read_shapefile(path)
     else:
         names, rows, points, system = _read_geojson(path)
     if system is None or system == GEOGRAPHIC:  # not known
@@ -226,14 +238,24 @@ def _geopackage_system(srs, found, path):
         organization, code, definition = found
         if str(organization).upper() == "EPSG":
             return f"EPSG:{code}"
-        try:
-            code = CRS.from_wkt(definition).to_epsg()
-        except CRSError:
-            code = None
-        if code is not None:
-            return f"EPSG:{code}"
-    raise ValueError(f"the coordinate system of {path.name} has no EPSG code. Save the file "
-                     "again in another system, such as WGS 84")
+        return _defined_system(definition, path)
+    raise _without_code(path)
+
+
+def _defined_system(definition, path):
+    """EPSG code of a system that is described in WKT."""
+    try:
+        code = CRS.from_wkt(definition).to_epsg()
+    except CRSError:
+        code = None
+    if code is None:
+        raise _without_code(path)
+    return f"EPSG:{code}"
+
+
+def _without_code(path):
+    return ValueError(f"the coordinate system of {path.name} has no EPSG code. Save the file "
+                      "again in another system, such as WGS 84")
 
 
 def _geopackage_point(blob, path):
@@ -337,6 +359,76 @@ def _write_geopackage(path, stations, columns, system):
         path.write_bytes(base.serialize())
 
 
+# Shapefile
+
+def _part(path, suffix):
+    """One of the files of a shapefile, or None. The case of the names can be different."""
+    return next((one for one in sorted(path.parent.iterdir())
+                 if one.stem == path.stem and one.suffix.lower() == suffix), None)
+
+
+def _read_shapefile(path):
+    if not path.exists():
+        raise FileNotFoundError(f"there is no file {path}")
+    table, page, system = (_part(path, suffix) for suffix in (".dbf", ".cpg", ".prj"))
+    if table is None:
+        raise ValueError(f"{path.name} needs the file {path.stem}.dbf, which has the "
+                         "measurements, in the same folder")
+    encodings = ["utf-8", "latin-1"]  # the last one reads everything
+    if page is not None:
+        name = page.read_text("latin-1").strip().split(" ")[-1]
+        try:
+            encodings.insert(0, codecs.lookup(f"cp{name}" if name.isdecimal() else name).name)
+        except LookupError:
+            pass
+    for encoding in encodings:
+        try:
+            names, rows, shapes = _read_shapes(path, table, encoding)
+            break
+        except UnicodeError:
+            continue
+        except shapefile.ShapefileException as error:
+            if encoding != encodings[-1]:  # the last versions also use it for the encoding
+                continue
+            raise ValueError(f"{path.name} is not a valid shapefile: {error}") from None
+        except (ValueError, KeyError, IndexError, TypeError, struct.error):
+            raise ValueError(f"{path.name} is not a valid shapefile") from None
+    points = [_shapefile_point(*shape, path) for shape in shapes]
+    if system is not None:
+        system = _defined_system(system.read_text("latin-1"), path)
+    elif all(abs(x) <= 180 and abs(y) <= 90 for x, y in filter(None, points)):
+        system = GEOGRAPHIC
+    names = [name if _CUT.get(name.lower()) in (None, *names) else _CUT[name.lower()]
+             for name in names]
+    return names, rows, points, system
+
+
+def _checked(reader):
+    """The reader, if the file starts as all shapefiles do. pyshp does not look at it."""
+    reader.shp.seek(0)
+    if reader.shp.read(4) != b"\x00\x00\x27\x0a":
+        raise ValueError
+    return reader
+
+
+def _read_shapes(path, table, encoding):
+    """Names, rows, and the type and points of each geometry."""
+    with path.open("rb") as shapes, table.open("rb") as records, \
+            _checked(shapefile.Reader(shp=shapes, dbf=records, encoding=encoding)) as reader:
+        names = [field[0] for field in reader.fields if field[0] != "DeletionFlag"]
+        found = [(list(one.record), one.shape.shapeType, list(getattr(one.shape, "points", [])))
+                 for one in reader.iterShapeRecords()]
+    return names, [row for row, *_ in found], [shape for _, *shape in found]
+
+
+def _shapefile_point(kind, points, path):
+    if kind == shapefile.NULL:
+        return None
+    if kind % 10 not in (1, 8) or len(points) != 1:  # a point or a group, also with z or m
+        raise ValueError(_NOT_POINTS.format(path.name))
+    return _point(points[0])
+
+
 # Both
 
 def _column(values, size):
@@ -369,7 +461,7 @@ def write_stations(path, stations, *, system=None, overwrite=False, **values):
     """
     path = Path(path)
     if path.suffix.lower() not in (".geojson", ".gpkg"):
-        raise ValueError(f"unsupported file type: {path.name} (use .geojson or .gpkg)")
+        raise ValueError(f"cannot save {path.name}: use .geojson or .gpkg")
     if not isinstance(stations, Stations):
         raise TypeError(f"expected Stations, got {type(stations).__name__}")
     if path.exists() and not overwrite:

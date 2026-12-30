@@ -20,6 +20,7 @@
 - Correção: as latitudes de um mapa largo ficavam umas sobre as outras.
 - Conversão de coordenadas entre latitude e longitude, UTM e outros sistemas, com a precisão. Na janela, *Calculate > Convert coordinates*. No código, `convert_coordinates`. **Ela precisa de uma biblioteca nova, a pyproj:** rode de novo o comando de instalação.
 - Arquivos GeoJSON e GeoPackage, de programas de SIG como o QGIS, podem ser abertos e salvos, com o seu sistema de coordenadas. Só pontos. No código, `read_stations` e `write_stations`.
+- Shapefiles de pontos podem ser abertos, mas não salvos. No código, `read_stations`. **Eles precisam de uma biblioteca nova, a pyshp:** rode de novo o comando de instalação.
 - Corrigido: coordenadas muito próximas de 0°, como 0,000004°, eram recusadas.
 - O método dos agrupamentos (Clodat) foi conferido com o exemplo publicado por Wallbrecher (1978).
 - Janela: *File > Exit* fecha o programa, também no Mac.
