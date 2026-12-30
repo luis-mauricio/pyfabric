@@ -32,6 +32,14 @@ def test_side_without_a_letter():
     assert parse_coordinate("43 E", "longitude", "SW") == 43
 
 
+def test_coordinates_next_to_the_equator():
+    assert parse_coordinate(0.000004, "latitude") == 0.000004  # str() gives 4e-06
+    assert parse_coordinate("-4.5e-06", "longitude") == -0.0000045
+    assert parse_coordinate(4e-6, "latitude", "SW") == -4e-6
+    with pytest.raises(ValueError, match="at most 90"):
+        parse_coordinate(1e20, "latitude")
+
+
 @pytest.mark.parametrize("text, axis, message", [
     ("43°10'O", "longitude", "needs the letter E or W"),
     ("22°S", "longitude", "needs the letter"),

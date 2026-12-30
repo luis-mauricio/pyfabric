@@ -1,6 +1,8 @@
 """Read orientations and coordinates written as text, such as "120/30" or "22°57.5'S"."""
 
 import re
+import unicodedata
+from decimal import Decimal
 
 from .orientation import Line, Plane, gon_to_degrees
 
@@ -10,6 +12,12 @@ _BEARING = rf"[NS]\s*{_NUMBER}\s*[EW]|N-?S|E-?W|{_NUMBER}"
 _PATTERN = re.compile(
     rf"\s*({_BEARING})\s*[/;\s]\s*({_NUMBER})\s*(?:[/;]\s*)?(NE|NW|SE|SW|N|S|E|W)?\s*"
 )
+
+
+def _simplify(name):
+    """A name without accents, case, spaces or underscores, to compare it with others."""
+    text = unicodedata.normalize("NFKD", str(name)).encode("ascii", "ignore").decode()
+    return "".join(c for c in text.lower() if c.isalnum())
 
 
 def parse_number(text):
@@ -41,6 +49,8 @@ def parse_coordinate(text, axis, sector=None):
         raise ValueError(f'sector must be "NE", "NW", "SE", "SW" or None, got {sector!r}')
     letters, limit = _LIMITS[axis]
     clean = str(text).strip().upper()
+    if re.fullmatch(r"[+-]?\d+(?:\.\d+)?E[+-]?\d+", clean):  # 4e-06, as Python writes 0.000004
+        clean = f"{Decimal(clean):f}"
     for written, mark in (("º", "°"), ("″", "''"), ("”", "''"), ('"', "''")):
         clean = clean.replace(written, mark)
     clean = re.sub("[′´’‘`]", "'", clean).replace("−", "-")

@@ -565,6 +565,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 | **11D** | 4. Exemplos com dados reais publicados | Concluída |
 | **11E** | 11. Símbolos de camadas horizontais, verticais e invertidas | Concluída |
 | **11F** | 12. Troca de dados com SIG | Em andamento |
+| **11G** | 25. Dobras com várias camadas (sugestão de um usuário) | A fazer |
 | **Depois, prioridade B** | 13. Elipses de Fry e Wellman ajustadas pelo programa; 14. Contornos de Kamb; 15. Levar para a janela o que só existe no código (círculos mínimos, platina universal, imagem no fundo do estereograma, grade inclinada e notação dos resultados, como N30E/30SE), e incluir a declinação magnética no notebook 1; 16. Relatório com todos os resultados; 17. Janela em português; 18. Dobras cônicas | A fazer |
 | **Depois, prioridade C** | 19. Estatística própria para eixos; 20. Tendência ao deslizamento de falhas; 21. Programa que abre sem instalar o Python; 22. Testemunhos de sondagem orientados; 23. Elipsoide 3D a partir de várias seções; 24. Menos memória com muitos dados | A fazer |
 
@@ -645,14 +646,44 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 - **SAD 69:** parâmetros do IBGE (R.PR 01/2005), conferidos na revista Ponto de Referência, do IBGE. A resolução em si não abriu. Os de Córrego Alegre 1970-72 são os do registro EPSG e não foram conferidos em um documento do IBGE.
 - **GeoJSON e GeoPackage:** abrir e salvar. **Shapefile:** só abrir, porque ele corta os nomes das colunas em 10 letras. Só pontos.
 - **Bibliotecas:** GeoPackage com o que o Python já tem, e shapefile com a pyshp. A pyogrio (GDAL) só para conferir os arquivos durante o desenvolvimento.
+- **GeoJSON:** é sempre salvo em WGS 84, como manda a norma (RFC 7946), com conversão se for preciso. **GeoPackage:** mantém o sistema. Se o datum não for conhecido, a janela pergunta.
+- **Recusas:** não substituir um GeoPackage que tenha outras camadas ou que esteja aberto em outro programa; não ler nem salvar sistemas sem código EPSG. A altitude dos pontos não é lida.
+- **Nomes:** os códigos EPSG dos fusos UTM conhecidos aparecem com o nome, como `SIRGAS 2000 / UTM 23S` para `EPSG:31983`.
 - **Norte no mapa:** a seta mostrará o norte verdadeiro. Em UTM, ele difere do norte do mapa, e *Results* informará a diferença.
 - **De fora:** salvar shapefile, linhas e polígonos, e símbolos prontos para o QGIS.
 
 **Tarefas**
 
 - [x] **11F.1** Converter coordenadas, no código e na janela
-- [ ] **11F.2** Abrir e salvar GeoJSON e GeoPackage
+- [x] **11F.2** Abrir e salvar GeoJSON e GeoPackage
 - [ ] **11F.3** Abrir shapefile
 - [ ] **11F.4** Escala e norte no mapa
+
+#### Etapa 11G: Dobras com várias camadas
+
+Sugestão de um usuário que testou as isógonas. O objetivo é repetir comparações como a de Nabavi e Fossen (2021, *Earth-Science Reviews* 222, 103812): várias camadas de uma dobra, desenhadas sobre uma foto, com as isógonas e as espessuras de cada uma.
+
+**Situação atual**
+
+- Isógonas e espessuras são calculadas para uma camada de cada vez, com uma só charneira.
+- Cada camada clicada tem a sua própria origem, e a posição entre as camadas se perde. As coordenadas estão em pixels.
+- Cada limite é salvo em um arquivo, sem o nome do horizonte.
+
+**Decisões**
+
+- **Horizontes:** clicados em sequência, com a mesma origem. A base de uma camada é o topo da seguinte.
+- **Espessura relativa (t'α):** dividida pela espessura na charneira da própria camada. Por isso, vale 1 em α = 0.
+- **Classes de Ramsay:** os limites e a tolerância da classe 1B serão propostos depois da leitura das fontes.
+- **De fora, por enquanto:** elipses de strain a partir das camadas e extremos de d²I/dα². Os métodos precisam ser lidos antes.
+
+**Tarefas**
+
+- [ ] **11G.0** Ler Nabavi e Fossen (2021) e um arquivo de exemplo do usuário, e apresentar a proposta detalhada
+- [ ] **11G.1** Clicar vários horizontes na mesma foto, com escala
+- [ ] **11G.2** Abrir e salvar todos os horizontes em um só arquivo, com X, Y e nome
+- [ ] **11G.3** Isógonas de todas as camadas no mesmo desenho, com cores pela classe de Ramsay
+- [ ] **11G.4** Gráfico de espessura com todas as camadas, um para cada flanco
+- [ ] **11G.5** Dobras em sequência, separadas pelos pontos de inflexão
+- [ ] **11G.6** Comparar com os resultados publicados e com os de outro programa, a partir dos mesmos pontos
 
 A sugestão 21 muda a forma de uso descrita no objetivo. O texto do objetivo será revisto quando ela for programada.

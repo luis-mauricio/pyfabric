@@ -34,6 +34,7 @@ from .geometry import (
     rotate,
     symmetry_plane,
 )
+from .gis import write_stations
 from .maps import Stations, StructuralMap
 from .mohr import MohrDiagram, StrainMohrDiagram, strain_along_line, stress_on_plane
 from .notation import parse_line, parse_plane, to_compass
@@ -168,4 +169,5 @@ __all__ = [
     "unproject",
     "vein_axes",
     "write_data",
+    "write_stations",
 ]

@@ -9,6 +9,7 @@ from PySide6 import QtCore, QtWidgets
 from .aim import PictureCanvas
 from .figure import new_figure
 from .picture_tool import PICTURES
+from .recent import in_last_folder, keep_folder
 from .shear_box import SHAPES, ShearBox, Step, describe, shape
 from .texts import tr
 from .tools import DecimalBox, Tool
@@ -254,7 +255,8 @@ class ShearTool(Tool):
 
     def choose_figure_file(self):
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, tr("Save figure"), "shear_box.png", "PNG (*.png);;SVG (*.svg);;PDF (*.pdf)")
+            self, tr("Save figure"), in_last_folder("shear_box.png"),
+            "PNG (*.png);;SVG (*.svg);;PDF (*.pdf)")
         if path:
             self.save_figure(path)
 
@@ -264,5 +266,6 @@ class ShearTool(Tool):
         except (ValueError, OSError) as error:
             self.message.setText(str(error))
         else:
+            keep_folder(path)
             self.message.setText(tr("Saved: {}").format(path))
         self.canvas.draw_idle()

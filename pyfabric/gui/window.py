@@ -1,6 +1,7 @@
 """Main window: data on the left, plots in the middle, options and results on the right."""
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -11,6 +12,8 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from .. import __version__
 from ..clusters import find_clusters
+from ..coordinates import DATUMS
+from ..gis import is_gis
 from ..maps import GEOGRAPHIC
 from ..orientation import Line, Plane
 from ..projection import project, unproject
@@ -36,7 +39,7 @@ from .orientation_picture import LineamentPicture, StereonetPicture
 from .picture_tool import PICTURES, PictureTool
 from .plots import ELSEWHERE, draw_fabric, draw_rose, draw_stereonet
 from .project import SUFFIX, read_project, set_to_dict, write_project
-from .recent import RecentFiles
+from .recent import RecentFiles, in_last_folder, keep_folder
 from .settings import SettingsWindow, use_appearance
 from .shear_tool import ShearTool
 from .strain_picture import StrainPicture
@@ -47,7 +50,8 @@ from .tools import (
 )
 
 Qt = QtCore.Qt
-DATA_FILES = f"CSV, Excel, PyFabric (*.csv *.txt *.tsv *.xlsx *.xlsm *{SUFFIX})"
+DATA_FILES = ("CSV, Excel, GeoJSON, GeoPackage, PyFabric (*.csv *.txt *.tsv *.xlsx *.xlsm "
+              f"*.geojson *.json *.gpkg *{SUFFIX})")
 #: Usual error of a click on a picture, in pixels.
 CLICK_ERROR = 2.0
 MARKERS = [("Circle", "o"), ("Triangle", "^"), ("Square", "s"), ("Diamond", "D")]
@@ -281,7 +285,8 @@ class Window(QtWidgets.QMainWindow):
     def _data_panel(self):
         panel = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(panel)
-        layout.addWidget(QtWidgets.QLabel(f"<b>{tr('Data')}</b>"))
+        self.data_title = QtWidgets.QLabel(f"<b>{tr('Data')}</b>")
+        layout.addWidget(self.data_title)
         self.list = QtWidgets.QListWidget(maximumHeight=150)
         self.list.currentRowChanged.connect(lambda _: self._select())
         self.list.itemChanged.connect(self._item_changed)
@@ -672,7 +677,7 @@ class Window(QtWidgets.QMainWindow):
         self.setWindowTitle(f"PyFabric {__version__}{name}")
 
     def choose_project_file(self):
-        start = self.project or f"project{SUFFIX}"
+        start = self.project or in_last_folder(f"project{SUFFIX}")
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
             self, tr("Save project as"), str(start), f"PyFabric (*{SUFFIX})")
         if path:
@@ -702,6 +707,7 @@ class Window(QtWidgets.QMainWindow):
             self._describe(row)
         self._use_project(path)
         self.recent.add(path)
+        keep_folder(path)
         self.show_message(tr("Project saved: {}").format(self.project.name))
 
     def open_project(self, path):
@@ -984,16 +990,32 @@ class Window(QtWidgets.QMainWindow):
         item = self.selected
         ending = {None: "", True: ", checked", False: ", unchecked"}[used]
         comma = tr("CSV with decimal comma") + " (*.csv)"
+        filters = f"CSV (*.csv);;{comma};;Excel (*.xlsx)"
+        if item.system is not None:
+            filters += ";;GeoPackage (*.gpkg);;GeoJSON (*.geojson)"
+        # The name can have "SIRGAS 2000 / UTM 23S", and "/" would be a folder.
+        name = re.sub(r'\s*[\\/:*?"<>|]\s*', "-", f"{item.name}{ending}")
         path, chosen = QtWidgets.QFileDialog.getSaveFileName(
-            self, tr("Save data as"), f"{item.name}{ending}.csv",
-            f"CSV (*.csv);;{comma};;Excel (*.xlsx)")
+            self, tr("Save data as"), in_last_folder(f"{name}.csv"), filters)
         if path:
-            if not Path(path).suffix:
-                path += ".xlsx" if "xlsx" in chosen else ".csv"
+            ending = re.search(r"\*(\.\w+)", chosen or "*.csv").group(1)
+            # The suggested name ends in .csv, and some systems keep it with another type.
+            kept = Path(path).suffix.lower() == ".csv" and ending != ".csv"
+            if kept or not Path(path).suffix:
+                path = (path[:-4] if kept else path) + ending
                 if Path(path).exists() and not self._confirm(
                         tr("Replace {}?").format(Path(path).name)):
                     return
             self.save_data(path, "," if chosen == comma else ".", used)
+
+    def _ask_datum(self, item):
+        """Datum of the coordinates, or an EPSG code, or "" to give up."""
+        text, accepted = QtWidgets.QInputDialog.getItem(
+            self, tr("Datum of the coordinates"), tr(
+                "{}: choose the datum of the coordinates. It is written on the map or in the "
+                "settings of the GPS.\nFor another system, write its EPSG code.").format(
+                    item.name), ["", *DATUMS], 0, True)
+        return text.strip() if accepted else ""
 
     def save_data(self, path, decimal=".", used=None):
         """Save the selected data set, or only its checked or unchecked faults.
@@ -1010,19 +1032,33 @@ class Window(QtWidgets.QMainWindow):
                     "other columns and sheets will be lost."))):
             return
         try:
-            (item if used is None else item.part(used)).save(path, decimal)
+            system = None
+            if is_gis(path) and item.system is not None and item.full_system() is None:
+                answer = self._ask_datum(item)
+                if not answer:
+                    return
+                system = item.full_system(answer)
+            done = (item if used is None else item.part(used)).save(path, decimal, system)
+            if item.system == GEOGRAPHIC and system is not None:
+                item.datum = system
         except (ValueError, OSError) as error:
             self.show_error(str(error))
             return
         self._describe(self.list.currentRow())
+        keep_folder(path)
         text = tr("Saved: {}").format(Path(path).name)
         if len(item) < item.total:
             text += tr(" (all the rows, without the filter)")
+        if done is not None:
+            accuracy = tr("not known") if done.accuracy is None else f"{done.accuracy:g} m"
+            text += tr(". Converted from {} to WGS 84, accuracy {}").format(
+                done.source, accuracy)
         self.show_message(text)
 
     def choose_figure_file(self):
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, tr("Save figure"), "figure.png", "PNG (*.png);;SVG (*.svg);;PDF (*.pdf)")
+            self, tr("Save figure"), in_last_folder("figure.png"),
+            "PNG (*.png);;SVG (*.svg);;PDF (*.pdf)")
         if path:
             self.save_figure(path)
 
@@ -1039,6 +1075,7 @@ class Window(QtWidgets.QMainWindow):
             if self.handles is not None:
                 self.handles.set_editable(True)
         self.tabs.currentWidget().canvas.draw_idle()
+        keep_folder(path)
         self.show_message(tr("Saved: {}").format(Path(path).name))
 
     # Plots
@@ -1356,6 +1393,20 @@ class Window(QtWidgets.QMainWindow):
     def _confirm(self, question):
         answer = QtWidgets.QMessageBox.question(self, "PyFabric", question)
         return answer == QtWidgets.QMessageBox.StandardButton.Yes
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._align_message()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._align_message()
+
+    def _align_message(self):
+        """Put the message below the data. The corners of the windows of the Mac are round."""
+        left, now = (widget.mapTo(self, QtCore.QPoint()).x()
+                     for widget in (self.data_title, self.message))
+        self.message.setContentsMargins(max(left - now, 0), 0, 0, 0)
 
     def closeEvent(self, event):
         event.setAccepted(self._may_leave("Quit"))

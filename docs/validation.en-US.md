@@ -155,7 +155,8 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 - Talbot plots mostly the **poles** of the veins. Fabric8 and PyFabric use **lines**: the directions of the veins on the outcrop surface. He considers lines more appropriate in theory, but slower to measure. With poles, the ratios would be wrong.
 
 **Structural map.**
-- All the data on a map must use the same coordinate system, with the same zone and datum. `convert_coordinates` changes the system, which Fabric8 does not do. PyFabric does not know the datum of a file: it has to be given.
+- All the data on a map must use the same coordinate system, with the same zone and datum. `convert_coordinates` changes the system, which Fabric8 does not do. CSV and Excel files do not tell the datum: it has to be given. GeoJSON and GeoPackage files tell it.
+- The files written by `write_stations` were read by GDAL 3.12.4, the library that QGIS uses, and the files written by GDAL were read by PyFabric, with 719 points in the Swiss system. The coordinates and the dips were the same. The GeoPackage files also passed the validator of GDAL. The files were not opened in QGIS itself.
 - The accuracy of a conversion is that of the method available. SAD 69 and Corrego Alegre 1970-72 have 5 m; the grids of IBGE, which are better, are only used if they are installed in pyproj.
 - With latitude and longitude, the proportion is right only at the middle latitude. This is enough for local and regional maps, not for continents.
 - In UTM and Gauss-Krüger, north on the map is the north of the grid. Measurements with a compass refer to the magnetic north; correct them with the magnetic declination, when opening the file or in the menu *Calculate*. For these maps, use the angle between the grid north and the magnetic north.

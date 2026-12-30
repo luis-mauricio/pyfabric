@@ -92,7 +92,7 @@ def test_swiss_coordinates():
     ("sirgas2000", "SIRGAS 2000"), ("SAD69 UTM zone 23k", "SAD 69 / UTM 23S"),
     ("WGS 84 / UTM 32T", "WGS 84 / UTM 32N"), ("WGS84, UTM 23 S", "WGS 84 / UTM 23S"),
     ("Córrego Alegre 1970-72/UTM 22J", "Corrego Alegre 1970-72 / UTM 22S"),
-    ("4674", "SIRGAS 2000"), ("epsg:31983", "EPSG:31983"),
+    ("4674", "SIRGAS 2000"), ("epsg:31983", "SIRGAS 2000 / UTM 23S"), ("EPSG:2056", "EPSG:2056"),
 ])
 def test_names(text, name):
     system = coordinate_system(text)

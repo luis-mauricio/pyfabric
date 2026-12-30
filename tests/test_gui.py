@@ -2,6 +2,7 @@
 
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import zipfile
@@ -3610,10 +3611,10 @@ def test_convert_coordinates(window, tmp_path):
     assert "Write the EPSG code" in tool.message.text()
     tool.target.code.setText("29193")
     tool.button.click()
-    assert window.selected.system == "EPSG:29193"
+    assert window.selected.system == "SAD 69 / UTM 23S"
     np.testing.assert_allclose(window.selected.values[0, 2:], [683000, 7461000], atol=0.01)
     tool.data.setCurrentIndex(3)
-    assert tool.source.text() == "29193"
+    assert tool.source.text() == "SAD 69 / UTM 23S"
     choose(tool.target.datum, "WGS 84")
     choose(tool.target.kind, False)
     tool.button.click()
@@ -3658,3 +3659,152 @@ def test_old_message_goes_and_choices_stay(window):
     window.rotation.close()
     window.rotation.open_beside()
     assert not window.rotation.message.text()
+
+
+def test_gis_files_in_the_window(window, tmp_path, monkeypatch):
+    for item in read_located(file("stations.csv"), "stations"):
+        window.add_set(item)
+    window.list.setCurrentRow(0)
+    item, asked = window.sets[0], []
+    path = tmp_path / "beds.gpkg"
+
+    def answer(text):
+        return lambda *args: (asked.append(args[2]), (text, bool(text)))[1]
+    monkeypatch.setattr(QtWidgets.QInputDialog, "getItem", answer(""))
+    window.save_data(path)
+    assert len(asked) == 1 and not path.exists() and item.datum is None
+    monkeypatch.setattr(QtWidgets.QInputDialog, "getItem", answer("SIRGAS 2000"))
+    window.save_data(path)
+    assert len(asked) == 2 and path.exists() and item.datum == "SIRGAS 2000"
+    window.save_data(tmp_path / "beds.geojson")  # the datum is known now
+    assert len(asked) == 2 and "to WGS 84, accuracy 1 m" in window.message.text()
+    dialog = OpenDialog(path)
+    assert dialog.kind.currentData() == "planes" and dialog.system.text() == "SIRGAS 2000"
+    assert dialog.system.isVisibleTo(dialog) and dialog.system.isReadOnly()
+    assert not dialog.sector.isVisibleTo(dialog) and not dialog.header.isVisibleTo(dialog)
+    dialog.accept()
+    new, = dialog.result_sets
+    np.testing.assert_allclose(new.values, item.values)
+    assert (new.system, new.datum, new.extra_names) == ("geographic", "SIRGAS 2000", ())
+    window.convert(item, "SIRGAS 2000", "SIRGAS 2000 / UTM")
+    window.selected.set_declination(-20)
+    path = tmp_path / "metres.gpkg"
+    window.save_data(path)
+    dialog = OpenDialog(path)
+    assert dialog.system.text() == "SIRGAS 2000 / UTM 23S" and not dialog.declination.isEnabled()
+    dialog.accept()
+    new, = dialog.result_sets
+    assert new.system == "SIRGAS 2000 / UTM 23S" and new.declination == -20
+    np.testing.assert_allclose(new.values, window.selected.values, atol=1e-6)
+    assert not window.errors
+
+
+def test_datum_for_metres(tmp_path):
+    item = DataSet("m", "planes", [[10, 20, 683000, 7461000]], system="UTM 23K")
+    assert item.full_system() is None and item.full_system("SAD 69") == "SAD 69 / UTM 23S"
+    assert item.full_system("31983") == "SIRGAS 2000 / UTM 23S"
+    with pytest.raises(ValueError, match="does not fit"):
+        item.full_system("4326")
+    item.system = "local"
+    with pytest.raises(ValueError, match="write the EPSG code"):
+        item.full_system("SAD 69")
+    with pytest.raises(ValueError, match="with coordinates"):
+        DataSet("a", "planes", [[10, 20]]).save(tmp_path / "a.gpkg")
+
+
+def test_layers_and_name_to_save(window, tmp_path, monkeypatch):
+    item = DataSet("a, SIRGAS 2000 / UTM 23S", "planes", [[10, 20, 683000, 7461000]],
+                   system="SIRGAS 2000 / UTM 23S", extra=(["site"], [["007"]]))
+    window.add_set(item)
+    asked = []
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName",
+                        lambda *args: (asked.append(args), ("", ""))[1])
+    window.choose_data_file()
+    assert asked[0][2] == "a, SIRGAS 2000-UTM 23S.csv" and "*.gpkg" in asked[0][3]
+    path = str(tmp_path / "one")
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName",
+                        lambda *args: (path, "GeoPackage (*.gpkg)"))
+    window.choose_data_file()
+    path += ".gpkg"
+    base = sqlite3.connect(path)
+    for command in (
+            "CREATE TABLE two AS SELECT * FROM one",
+            "INSERT INTO gpkg_contents SELECT 'two', data_type, 'two', '', last_change, 0, 0, "
+            "0, 0, srs_id FROM gpkg_contents",
+            "INSERT INTO gpkg_geometry_columns SELECT 'two', 'geom', 'POINT', srs_id, 0, 0 "
+            "FROM gpkg_geometry_columns", "UPDATE two SET dip = 77"):
+        base.execute(command)
+    base.commit()
+    base.close()
+    dialog = OpenDialog(path)
+    dialog.sheet.setCurrentIndex(1)
+    dialog.accept()
+    new, = dialog.result_sets
+    assert new.name == "two" and new.values[0, 1] == 77 and "007" in new.extra[0]
+    window._confirm = lambda text: True
+    window.choose_data_file()
+    assert "other layers" in window.errors[-1]
+
+
+def test_the_type_chosen_when_saving(window, tmp_path, monkeypatch):
+    window.add_set(DataSet("beds", "planes", [[10, 20, 683000, 7461000]],
+                           system="SIRGAS 2000 / UTM 23S"))
+    for name, chosen, saved in (
+            ("a.csv", "GeoPackage (*.gpkg)", "a.gpkg"), ("b.csv", "Excel (*.xlsx)", "b.xlsx"),
+            ("c.csv", "CSV (*.csv)", "c.csv"), ("d.gpkg", "CSV (*.csv)", "d.gpkg")):
+        monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName",
+                            lambda *args: (str(tmp_path / name), chosen))
+        window.choose_data_file()
+        assert [one.name for one in tmp_path.iterdir()] == [saved]
+        (tmp_path / saved).unlink()
+    (tmp_path / "a.gpkg").write_text("mine")
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName",
+                        lambda *args: (str(tmp_path / "a.csv"), "GeoPackage (*.gpkg)"))
+    window._confirm = lambda text: False
+    window.choose_data_file()
+    assert (tmp_path / "a.gpkg").read_text() == "mine"
+
+
+def test_saving_starts_in_the_last_folder(window, tmp_path, monkeypatch):
+    window.add_set(DataSet("a", "planes", [[120, 30]]))
+    asked = []
+
+    def ask(answer):
+        monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", lambda *args: (
+            asked.append(Path(args[2])), (str(answer) if answer else "", ""))[1])
+
+    one, two = tmp_path / "one", tmp_path / "two"
+    one.mkdir()
+    two.mkdir()
+    ask(one / "a.csv")
+    window.choose_data_file()
+    ask(two / "f.png")
+    window.choose_figure_file()
+    assert asked[-1] == one / "figure.png"
+    ask(tmp_path / "missing" / "a.csv")  # not saved: the folder does not change
+    window.choose_data_file()
+    ask(None)  # cancelled
+    window.shear.choose_figure_file()
+    window.choose_project_file()
+    assert window.errors and asked[-3:] == [
+        two / "a.csv", two / "shear_box.png", two / "project.pyfabric"]
+    ask(one / "p.pyfabric")
+    window.choose_project_file()
+    ask(None)
+    window.choose_data_file()
+    window.choose_project_file()  # a project has its own place
+    assert asked[-2:] == [one / "a.csv", one / "p.pyfabric"]
+    (one / "a.csv").unlink()
+    (one / "p.pyfabric").unlink()
+    one.rmdir()
+    window.choose_data_file()  # the folder does not exist any more
+    assert asked[-1] == Path("a.csv")
+
+
+def test_the_message_is_below_the_data(window, app):
+    window.show_message("Saved")
+    for width in (1100, 1400):
+        window.resize(width, 800)
+        app.processEvents()
+        text = window.message.mapTo(window, window.message.contentsRect().topLeft()).x()
+        assert text == window.data_title.mapTo(window, QtCore.QPoint()).x() > 5

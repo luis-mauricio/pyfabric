@@ -155,7 +155,8 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 - Talbot marca na rede principalmente os **polos** dos veios. O Fabric8 e o PyFabric usam **linhas**: as direções dos veios na superfície do afloramento. Ele considera as linhas mais adequadas na teoria, mas mais demoradas de medir. Com polos, as razões sairiam erradas.
 
 **Mapa estrutural.**
-- Todos os dados de um mapa devem usar o mesmo sistema de coordenadas, com o mesmo fuso e datum. `convert_coordinates` muda o sistema, o que o Fabric8 não faz. O PyFabric não sabe o datum de um arquivo: ele precisa ser informado.
+- Todos os dados de um mapa devem usar o mesmo sistema de coordenadas, com o mesmo fuso e datum. `convert_coordinates` muda o sistema, o que o Fabric8 não faz. Os arquivos CSV e Excel não trazem o datum: ele precisa ser informado. Os arquivos GeoJSON e GeoPackage o trazem.
+- Os arquivos escritos por `write_stations` foram lidos pelo GDAL 3.12.4, a biblioteca que o QGIS usa, e os arquivos escritos pelo GDAL foram lidos pelo PyFabric, com 719 pontos no sistema suíço. As coordenadas e os mergulhos foram iguais. Os arquivos GeoPackage também passaram no validador do GDAL. Os arquivos não foram abertos no próprio QGIS.
 - A precisão de uma conversão é a do método disponível. SAD 69 e Córrego Alegre 1970-72 têm 5 m; as grades do IBGE, que são melhores, só são usadas se estiverem instaladas no pyproj.
 - Com latitude e longitude, a proporção só é exata na latitude média. Isso basta para mapas locais e regionais, mas não para continentes.
 - Em UTM e Gauss-Krüger, o norte do mapa é o da quadrícula. As medidas de bússola se referem ao norte magnético; corrija-as com a declinação magnética, ao abrir o arquivo ou no menu *Calculate*. Para esses mapas, use o ângulo entre o norte da quadrícula e o norte magnético.

@@ -6,6 +6,7 @@ from pathlib import Path
 import pandas as pd
 from PySide6 import QtCore, QtWidgets
 
+from ..gis import is_gis, layer_names, read_layer
 from ..maps import GEOGRAPHIC
 from ..orientation import Line, Plane
 from ..notation import parse_number
@@ -155,10 +156,16 @@ class OpenDialog(QtWidgets.QDialog):
             with pd.ExcelFile(self.path) as book:
                 self.sheet.addItems([str(name) for name in book.sheet_names])
             form.addRow(tr("Sheet"), self.sheet)
+        self._gis = is_gis(self.path)
+        if self._gis:
+            self.sheet.addItems(layer_names(self.path))
+            if self.sheet.count() > 1:
+                form.addRow(tr("Layer"), self.sheet)
         self.header = QtWidgets.QSpinBox(minimum=0 if self._excel else 1, maximum=9999, value=1)
         if self._excel:
             self.header.setSpecialValueText(tr("no names"))
-        form.addRow(tr("Row with the column names"), self.header)
+        if not self._gis:
+            form.addRow(tr("Row with the column names"), self.header)
 
         self.preview = QtWidgets.QTableWidget()
         self.preview.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -225,7 +232,7 @@ class OpenDialog(QtWidgets.QDialog):
         self._read_names()
 
     def _source(self):
-        return {"sheet": self.sheet.currentIndex() if self._excel else 0,
+        return {"sheet": self.sheet.currentIndex() if self._excel or self._gis else 0,
                 "header": self.header.value() or None}
 
     def _read_names(self):
@@ -234,6 +241,11 @@ class OpenDialog(QtWidgets.QDialog):
         self.preview.clear()
         try:
             names, body, _ = _read(self.path, rows=None, **self._source())
+            if self._gis:
+                layer = read_layer(self.path, self.sheet.currentIndex())
+                self.system.setText(layer.datum or (
+                    "" if layer.system in (None, GEOGRAPHIC) else layer.system))
+                self.system.setReadOnly(layer.system is not None)
         except (ValueError, OSError) as error:
             names, body = [], {}
             self.message.setText(str(error))
@@ -303,9 +315,10 @@ class OpenDialog(QtWidgets.QDialog):
         places = self.places.currentData() if located else None
         keys = (*(self.written.currentData() or ()), *_PLACES[places])
         self.form.setRowVisible(self.places, located)
-        self.form.setRowVisible(self.sector, places == "geographic")
-        self.form.setRowVisible(self.system, places == "metres")
-        self.form.setRowVisible(self.decimal, places == "metres")
+        self.form.setRowVisible(self.sector, places == "geographic" and not self._gis)
+        self.form.setRowVisible(self.system, places == "metres" or bool(
+            places and self._gis and self.system.text()))
+        self.form.setRowVisible(self.decimal, places == "metres" and not self._gis)
         for key, box in self.columns.items():
             self.form.setRowVisible(box, key in keys)
         for widget in (self.unit, self.declination):  # only with azimuths
@@ -346,7 +359,12 @@ class OpenDialog(QtWidgets.QDialog):
             options["unit"] = self.unit.currentData()
         if self.right_hand.isVisibleTo(self):
             options["right_hand_rule"] = self.right_hand.isChecked()
-        if places == "geographic":
+        if places and self._gis:
+            if places == "metres" and not self.system.text().strip():
+                raise ValueError("write the system and its zone, such as UTM 23K")
+            if places == "metres":
+                options.update(system=self.system.text().strip())
+        elif places == "geographic":
             options.update(system=GEOGRAPHIC, sector=self.sector.currentData())
         elif places == "metres":
             options.update(system=self.system.text().strip(), decimal=self.decimal.currentData())
@@ -360,6 +378,8 @@ class OpenDialog(QtWidgets.QDialog):
             else:
                 sets = read_located(self.path, kind, **options)
         for item in sets:
+            if self._gis and self.sheet.count() > 1:
+                item.name = item.name.replace(self.path.stem, self.sheet.currentText(), 1)
             if self.applied is not None and kind not in _PLAIN:
                 item.declination = self.applied
             elif declination:

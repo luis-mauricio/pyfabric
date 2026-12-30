@@ -1,9 +1,8 @@
-"""Read and save measurements in CSV and Excel files."""
+"""Read measurements in CSV, Excel and GIS files, and save them in CSV and Excel."""
 
 import csv
 import io
 import re
-import unicodedata
 import warnings
 from functools import partial
 from pathlib import Path
@@ -13,9 +12,10 @@ import pandas as pd
 
 from .faults import Fault
 from .folds import fold_shape
+from .gis import is_gis, read_layer
 from .maps import GEOGRAPHIC, Stations
 from .notation import (
-    parse_coordinate, parse_line, parse_metres, parse_number, parse_plane, to_degrees,
+    _simplify, parse_coordinate, parse_line, parse_metres, parse_number, parse_plane, to_degrees,
 )
 from .orientation import Line, Plane
 
@@ -74,11 +74,6 @@ class DataError(ValueError):
         super().__init__(f"{len(problems)} invalid row(s) in {file}:\n" + "\n".join(lines))
 
 
-def _simplify(name):
-    text = unicodedata.normalize("NFKD", str(name)).encode("ascii", "ignore").decode()
-    return "".join(c for c in text.lower() if c.isalnum())
-
-
 def _read_csv(path, header):
     raw = path.read_bytes()
     try:
@@ -103,12 +98,18 @@ def _read(path, sheet, header, rows):
     if path.suffix.lower() in (".xlsx", ".xlsm"):
         table = pd.read_excel(path, sheet_name=sheet, header=None, dtype=str)
         cells = [[None if pd.isna(c) else c for c in row] for row in table.to_numpy(dtype=object)]
+    elif is_gis(path):
+        if header != 1:
+            raise ValueError("a GIS file has the names of its columns: leave out the header")
+        layer = read_layer(path, sheet)
+        cells = [layer.names, *layer.rows]
     elif path.suffix.lower() in (".csv", ".txt", ".tsv"):
         if header is None:
             raise ValueError("header=None works only with Excel files; add a header row to the CSV")
         cells, separator = _read_csv(path, header)
     else:
-        raise ValueError(f"unsupported file type: {path.name} (use .csv or .xlsx)")
+        raise ValueError(
+            f"unsupported file type: {path.name} (use .csv, .xlsx, .geojson or .gpkg)")
     if header is not None and header > len(cells):
         raise ValueError(f"{path.name} has no row {header}")
     width = max(map(len, cells), default=0) if separator is None else len(cells[header - 1])
@@ -480,7 +481,9 @@ def _load_file(
                 "or choose them with columns"
             )
         if kind in _COORDINATES:
-            parse = partial(parse, **places)
+            # The numbers of a GIS file always have a decimal point and a sign.
+            parse = partial(parse, **(
+                {"sector": None, "decimal": "."} if is_gis(path) else places))
         readers.append(([(key, found[key]) for key in keys], parse))
     values, problems, decimals = [], [], {".": [], ",": []}
     for number, row in body.items():
@@ -803,8 +806,27 @@ def read_ellipsoids(path, *, columns=None, sheet=0, header=1, rows=None, on_erro
     )[0]
 
 
+def _file_system(path, sheet, system):
+    """Coordinate system and datum. GIS files tell theirs."""
+    paths = [path] if isinstance(path, (str, Path)) else list(path)
+    found = {(layer.system, layer.datum) for one in paths if is_gis(one)
+             for layer in [read_layer(one, sheet)]}
+    if not found:
+        return system or GEOGRAPHIC, None
+    if len(found) > 1 or not all(map(is_gis, paths)):
+        raise ValueError("the files have different coordinate systems: read one at a time")
+    own, datum = found.pop()
+    if own is None and system is None:
+        raise ValueError('the file does not tell its coordinate system: use system="UTM 23K", '
+                         "for example")
+    if None not in (own, system) and own != system:
+        raise ValueError(f"the coordinates of the file are in {own}, not in {system}: leave "
+                         "out the option system")
+    return own or system, datum
+
+
 def read_stations(
-    path, kind, *, system=GEOGRAPHIC, sector=None, decimal=None, columns=None, sheet=0,
+    path, kind, *, system=None, sector=None, decimal=None, columns=None, sheet=0,
     header=1, rows=None, right_hand_rule=False, unit="deg", on_error="raise",
 ):
     """Read measurements with coordinates, for StructuralMap.
@@ -823,6 +845,9 @@ def read_stations(
       zone: system="UTM 23K". decimal ("." or ",") is only needed if a value such as
       345.120 can be read in two ways.
 
+    GeoJSON (.geojson) and GeoPackage (.gpkg) files tell their system, and only points are
+    read. For a GeoPackage, sheet is the position or the name of the layer.
+
     See read_planes for the other options.
     """
     kinds = {"planes": Plane, "lines": Line, "both": "typed"}
@@ -830,6 +855,7 @@ def read_stations(
         raise ValueError(f"kind must be one of {tuple(kinds)}, got {kind!r}")
     if kind == "both" and right_hand_rule:
         raise ValueError('right_hand_rule cannot be used with kind="both"')
+    system, datum = _file_system(path, sheet, system)
     names = ("latitude", "longitude") if system == GEOGRAPHIC else ("easting", "northing")
     first, second, data = _load(
         path, [(names[0], ""), (names[1], ""), (kinds[kind], "")], columns=columns, sheet=sheet,
@@ -838,7 +864,8 @@ def read_stations(
     )
 
     def stations(data, chosen=slice(None)):
-        return Stations(data, system=system, **dict(zip(names, (first[chosen], second[chosen]))))
+        return Stations(data, system=system, datum=datum,
+                        **dict(zip(names, (first[chosen], second[chosen]))))
 
     if kind != "both":
         return stations(data)

@@ -19,8 +19,7 @@ from pyproj.exceptions import CRSError
 from pyproj.transformer import TransformerGroup
 
 from .maps import GEOGRAPHIC, Stations
-from .notation import format_coordinate
-from .tables import _simplify
+from .notation import _simplify, format_coordinate
 
 #: Reference systems (datums) with a name, and their EPSG codes for latitude and longitude.
 DATUMS = {
@@ -74,6 +73,17 @@ class CoordinateSystem:
         """Whether it has latitudes and longitudes, and not metres."""
         return self.crs.is_geographic
 
+    @property
+    def epsg(self):
+        """Its EPSG code, or None."""
+        if self.zone is None:
+            return self.crs.to_epsg()
+        try:
+            return CRS.from_user_input(
+                f"{self.crs.geodetic_crs.name} / UTM zone {self.zone}{self.name[-1]}").to_epsg()
+        except CRSError:
+            return None
+
     def __str__(self):
         return self.name
 
@@ -125,8 +135,10 @@ def _from_code(code):
     datum = next((name for name, one in DATUMS.items()
                   if CRS.from_epsg(one) == CRS.from_user_input(crs.geodetic_crs)),
                  crs.geodetic_crs.name)
-    if crs.is_geographic and datum in DATUMS:
+    if datum in DATUMS and crs.is_geographic:
         return CoordinateSystem(datum, crs, datum)
+    if datum in DATUMS and crs.utm_zone:
+        return coordinate_system(f"{datum} / UTM {crs.utm_zone}")
     return CoordinateSystem(f"EPSG:{code}", crs, datum)
 
 
@@ -196,8 +208,9 @@ def convert_coordinates(stations, source, target):
         meridian = 6 * target.zone - 183
         away = np.abs((longitude - meridian + 180) % 360 - 180)
         outside = int((away > _HALF_ZONE).sum())
-    return Conversion(Stations(stations.data, **dict(zip(names, (x, y))), system=system),
-                      source, target, accuracy, middle, outside)
+    moved = Stations(stations.data, **dict(zip(names, (x, y))), system=system,
+                     datum=target.name if target.geographic else None)
+    return Conversion(moved, source, target, accuracy, middle, outside)
 
 
 def _transform(source, target, area, x, y):

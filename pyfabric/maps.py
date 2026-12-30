@@ -128,10 +128,14 @@ class Stations:
     or text such as "22°57.125'S". Eastings and northings are in metres, and need the name
     of the system and its zone. See convert_coordinates to use another
     system.
+
+    datum: name of the reference system of latitudes and longitudes, such as "SIRGAS 2000",
+        if it is known. It is only used to save them for a GIS program.
     """
 
     def __init__(
-        self, data, *, latitude=None, longitude=None, easting=None, northing=None, system=None
+        self, data, *, latitude=None, longitude=None, easting=None, northing=None, system=None,
+        datum=None,
     ):
         if not isinstance(data, (Plane, Line)):
             raise TypeError(f"data must be a Plane or Line, got {type(data).__name__}")
@@ -141,7 +145,7 @@ class Stations:
             raise ValueError(f"{size} measurements, {len(x)} and {len(y)} coordinates")
         if not (np.isfinite(x).all() and np.isfinite(y).all()):
             raise ValueError("the coordinates must be finite numbers")
-        self.x, self.y = x, y
+        self.x, self.y, self.datum = x, y, datum
         self.data = type(data)(np.ravel(data._azimuth), np.ravel(data._inclination))
 
     @property

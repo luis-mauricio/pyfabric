@@ -1,4 +1,4 @@
-"""Menu with the last files opened or saved."""
+"""Menu with the last files opened or saved, and the folder of the last one saved."""
 
 import json
 from pathlib import Path
@@ -10,6 +10,17 @@ from .texts import tr
 
 #: Number of files in the menu.
 MOST = 10
+
+
+def in_last_folder(name):
+    """The name in the folder of the last saved file, to suggest it when saving."""
+    folder = settings.store().value("save_folder")
+    return str(Path(folder) / name) if folder and Path(folder).is_dir() else name
+
+
+def keep_folder(path):
+    """Remember the folder of a file that was just saved."""
+    settings.store().setValue("save_folder", str(Path(path).resolve().parent))
 
 
 class RecentFiles(QtCore.QObject):

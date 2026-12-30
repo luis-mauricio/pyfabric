@@ -161,7 +161,7 @@ def converted_set(item, source, target):
         done.stations.x, done.stations.y)
     result = item.derive(f"{item.name}, {done.target}", np.column_stack(
         [item.values[:, :2], *places]), system=done.stations.system)
-    result.datum = done.target.datum if done.target.geographic else None
+    result.datum = done.target.name if done.target.geographic else None
     return result, str(done)
 
 

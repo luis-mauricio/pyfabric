@@ -67,8 +67,9 @@ class SystemFields:
                 datum, zone, side = utm_parts(item.system) or (None, None, None)
             except ValueError:
                 pass
-            if item.system.upper().startswith("EPSG:"):
-                datum, code = _OTHER, item.system[5:]
+        name = "" if item is None else (item.system if self.metres else item.datum or "")
+        if name.upper().startswith("EPSG:"):
+            datum, code = _OTHER, name[5:]
         if datum is not None and self.datum.findData(datum) < 0:
             datum = None
         for box, value in ((self.datum, datum), (self.zone, zone), (self.side, side)):

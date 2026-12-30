@@ -83,10 +83,10 @@ Para conferir a instalação, execute `python -m pytest`. Leva um ou dois minuto
 Os textos da janela são em inglês.
 
 1. Abra a janela com `python -m pyfabric.gui`.
-2. Escolha *File > Open* e um dos arquivos de `data/`, como `foliation.csv`. São aceitos arquivos CSV e Excel, com ponto ou vírgula decimal.
+2. Escolha *File > Open* e um dos arquivos de `data/`, como `foliation.csv`. São aceitos arquivos CSV e Excel, com ponto ou vírgula decimal, e também os arquivos GeoJSON e GeoPackage de programas de SIG, como o QGIS.
 3. Os dados aparecem em uma tabela, onde podem ser corrigidos, e nos diagramas. Para tirar um conjunto de dados de um diagrama, desmarque-o na lista.
 4. Escolha o diagrama nas abas e as opções dele no painel da direita.
-5. Salve a figura em PNG, SVG ou PDF, e os dados em CSV ou Excel, no menu *File*.
+5. Salve a figura em PNG, SVG ou PDF, e os dados em CSV ou Excel, no menu *File*. Dados com coordenadas também podem ser salvos como GeoPackage ou GeoJSON.
 6. Para parar e continuar outro dia, escolha *File > Save project*. O arquivo `.pyfabric` guarda os dados, as correções, os filtros, as opções de todas as abas, os ajustes feitos à mão e o mapa com a imagem. Ele não guarda o histórico do desfazer, o zoom, as fotos das janelas em que você clica pontos nem os valores digitados no menu *Calculate*. Abra-o com *File > Open* ou *File > Open recent*.
 7. Em *File > Settings*, escolha o modo claro, o modo escuro ou as cores do sistema, que são o padrão. Os diagramas são sempre brancos, como nas figuras salvas.
 
@@ -157,6 +157,8 @@ Os planos são escritos como direção de mergulho e mergulho (`120/30`), e as l
 As bússolas medem a partir do norte magnético. Para corrigir os azimutes, digite a declinação magnética do lugar e do ano ao abrir o arquivo, ou use *Calculate > Magnetic declination*. E é somada, e W é subtraída. No código: `correct_declination(foliation, -21.5)` para 21,5° W.
 
 As outras colunas do arquivo, como o afloramento e a litologia, são mantidas. Na janela, escolha uma delas em *Filter* para usar só alguns dos valores em todos os diagramas e resultados, ou *Separate* para criar um conjunto de dados para cada valor. Experimente com `outcrops.csv`. Ao salvar, o arquivo sempre leva todas as linhas.
+
+Os arquivos GeoJSON e GeoPackage trazem o sistema de coordenadas, e o PyFabric o lê deles. Ao salvar, informe o datum se o PyFabric pedir. O GeoPackage mantém as coordenadas; o GeoJSON só aceita latitudes e longitudes em WGS 84, por isso as outras são convertidas. Só pontos são lidos, não linhas nem polígonos, e a altitude dos pontos não é mantida. No código: `read_stations("beds.gpkg", "planes")` e `write_stations("beds.gpkg", stations)`.
 
 ## Pastas
 

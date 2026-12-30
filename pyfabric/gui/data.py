@@ -7,9 +7,11 @@ from pathlib import Path
 
 import numpy as np
 
+from ..coordinates import DATUMS, coordinate_system, utm_parts
 from ..faults import Fault
 from ..folds import fold_shape
 from ..geometry import correct_declination
+from ..gis import is_gis, write_stations
 from ..maps import GEOGRAPHIC, Stations
 from ..notation import (
     format_coordinate, parse_coordinate, parse_line, parse_metres, parse_number, parse_plane,
@@ -314,7 +316,32 @@ class DataSet:
         """The measurements with their places, for StructuralMap."""
         x_y = dict(zip(place_names(self.system), self.values[:, 2:].T))
         system = {} if self.system == GEOGRAPHIC else {"system": self.system}
-        return Stations(self.data, **x_y, **system)
+        return Stations(self.data, **x_y, **system, datum=self.datum)
+
+    def full_system(self, answer=None):
+        """Name of the coordinate system with its datum, or None if the datum is not known.
+
+        answer: the datum, or the EPSG code of the system.
+        """
+        if answer is None:
+            name = self.datum if self.system == GEOGRAPHIC else self.system
+        elif self.system != GEOGRAPHIC and answer in DATUMS:
+            _, zone, side = utm_parts(self.system) or (None, None, None)
+            if zone is None or side is None:
+                raise ValueError(f"{self.system} does not tell the UTM zone with N or S: write "
+                                 "the EPSG code of the system instead of the datum")
+            name = f"{answer} / UTM {zone}{side}"
+        else:
+            name = answer
+        try:
+            system = None if name is None else coordinate_system(name)
+        except ValueError:
+            if answer is None:
+                return None
+            raise
+        if system is not None and system.geographic != (self.system == GEOGRAPHIC):
+            raise ValueError(f"{system} does not fit these coordinates")
+        return None if system is None else str(system)
 
     @property
     def data(self):
@@ -547,25 +574,35 @@ class DataSet:
                                                        for key in own))
         columns = {}
         for name, texts in zip(self.extra_titles, self._extra.T):
-            if _simplify(name) in taken or name in ("path", "decimal", "overwrite"):
+            if _simplify(name) in taken or name in (
+                    "path", "stations", "system", "decimal", "overwrite"):
                 name = f"{name}_original"
-            columns[name] = _as_numbers(texts) if Path(path).suffix.lower() == ".xlsx" else texts
+            as_numbers = is_gis(path) or Path(path).suffix.lower() == ".xlsx"
+            columns[name] = _as_numbers(texts) if as_numbers else texts
         return columns
 
-    def save(self, path, decimal="."):
+    def save(self, path, decimal=".", system=None):
         """Save all the measurements, also those left out by a filter.
 
-        An existing file is replaced.
+        An existing file is replaced. system: for a GIS file, if the data do not tell it. If
+        the coordinates had to be converted, returns the Conversion.
         """
         if self.filter is not None:
-            self.whole.save(path, decimal)
+            done = self.whole.save(path, decimal, system)
             self._saved(path)
-            return
+            return done
+        if is_gis(path) and self.system is None:
+            raise ValueError("only planes and lines with coordinates can be saved for a GIS")
         if not len(self):
             raise ValueError("there are no measurements to save")
         done = self._other_columns(path)
         if self.declination:
             done[DECLINATION] = self.declination
+        if is_gis(path):
+            result = write_stations(path, self.stations, system=system or self.full_system(),
+                                    overwrite=True, **done)
+            self._saved(path)
+            return result
         if self.kind in NUMBERS:
             columns = dict(zip((name.replace(" ", "_") for name in self.columns), self.values.T))
             write_data(path, decimal=decimal, overwrite=True, **columns, **done)
@@ -698,7 +735,7 @@ def _types(path, *, columns=None, sheet=0, header=1, rows=None, skipped=(), **_)
                      for number, cells in body.items() if number not in skipped])
 
 
-def read_located(path, kind, system=GEOGRAPHIC, **options):
+def read_located(path, kind, system=None, **options):
     """Data sets with coordinates. The options are those of read_stations.
 
     kind: "planes", "lines" or "stations", for a file with both and a column for the type.
@@ -708,6 +745,8 @@ def read_located(path, kind, system=GEOGRAPHIC, **options):
         found = zip(("planes", "lines"), read_stations(path, "both", system=system, **options))
     else:
         found = [(kind, read_stations(path, kind, system=system, **options))]
+    found = list(found)
+    system = next(stations.system for _, stations in found if stations is not None)
     parts = (*_PARTS[kind], *place_names(system))
     skipped = _skipped_rows(read_located, path, kind, system, **options)
     names, texts = _read_extra(path, parts, skipped=skipped, **options)
@@ -724,4 +763,5 @@ def read_located(path, kind, system=GEOGRAPHIC, **options):
         chosen = of_kind == one if kind == "stations" else slice(None)
         sets.append(DataSet(name, one, values, path, system=system,
                             extra=(names, texts[chosen])))
+        sets[-1].datum = stations.datum
     return sets
