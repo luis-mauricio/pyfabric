@@ -145,6 +145,7 @@ The notebooks explain each subject step by step:
 | 9 | [Talbot method and Mohr diagram for strain](examples/09_talbot_and_strain_mohr.en-US.ipynb) |
 | 10 | [Structural map](examples/10_structural_map.en-US.ipynb) |
 | 11 | [Measurements from pictures](examples/11_pictures.en-US.ipynb) |
+| 12 | [A real fold, in the Swiss Jura](examples/12_real_fold.en-US.ipynb) |
 
 ## Your data
 
@@ -160,7 +161,7 @@ The other columns of the file, such as the outcrop and the lithology, are kept. 
 |---|---|
 | `pyfabric/` | Code; the window is in `pyfabric/gui/` |
 | `examples/` | Notebooks, in English and Portuguese, and a script to click on a picture |
-| `data/` | Synthetic example data |
+| `data/` | Synthetic example data and, in [`data/real/`](data/real/README.md), published real data, which have their own conditions of use |
 | `tests/` | Tests |
 | `docs/` | Records of the project |
 
@@ -186,4 +187,4 @@ Fabric8 was developed by Prof. Dr. Eckart Wallbrecher and others. His family rel
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE), except for the data in `data/real/`, which have [their own conditions](data/real/README.md).

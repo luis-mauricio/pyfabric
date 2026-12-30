@@ -3501,3 +3501,14 @@ def test_margin_of_axis_1_in_the_window(window):
     assert window.stereonet_panel.state()["margin"] is True
     controls["statistics"].setChecked(False)
     assert "Error margin" not in results.toPlainText() and not controls["margin"].isEnabled()
+
+
+def test_real_data_in_the_window(window):
+    dialog = OpenDialog(file("real/weissenstein_beds.csv"))
+    dialog.accept()
+    assert len(dialog.result_sets) == 1 and not dialog.notes
+    window.add_set(dialog.result_sets[0])
+    assert len(window.selected) == 719 and "polarity" in window.selected.extra_names
+    window.set_filter("polarity", ["overturned"])
+    window.tabs.setCurrentWidget(window.stereonet)
+    assert "n = 133" in window.results.toPlainText()

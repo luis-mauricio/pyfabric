@@ -14,6 +14,7 @@
 - Faults: σ1 and σ3 by linear inversion (Michael, 1984), beside the right dihedra of Fabric8, with optional error margins (95%) for σ1, σ3 and R. In the window, *From the inversion*, in the tab *Faults*. In the code, `stress_inversion`.
 - Faults: diagram of the shortening (P) and extension (T) axes, with the mean ones (Marrett and Allmendinger, 1990). In the code, `kinematic_axes`.
 - Stereonet: error margin (95%) of axis 1 of a girdle, such as the fold axis. In the window, *Error margin of axis 1*, below *Mean, axes and cones*. In the code, `girdle_axis`.
+- Example with real data: 719 beds of a fold in the Swiss Jura, in `data/real`, and notebook 12.
 - The method of the clusters (Clodat) was checked with the example published by Wallbrecher (1978).
 - Window: *File > Exit* closes the program, also on the Mac.
 - Window: the messages at the bottom are in bold and stay for 20 seconds.

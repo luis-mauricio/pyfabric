@@ -2,6 +2,8 @@
 
 # Dados de exemplo
 
+Os dados reais estão em [`real/`](real/README.pt-BR.md).
+
 Dados **sintéticos**, gerados por `generate_data.py`. Não são medidas de campo. Cada arquivo foi criado espalhando medidas em volta de uma orientação escolhida, como no campo.
 
 | Arquivo | Conteúdo | Valor usado para gerar os dados |
