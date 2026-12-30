@@ -34,3 +34,10 @@ def limits(values):
     """Limits that hold the 95% of the values in the middle."""
     low, high = np.quantile(values, (0.025, 0.975))
     return float(low), float(high)
+
+
+def around(axis, vectors):
+    """Angle (°) around an axis with 95% of the axes of the draws, and those inside it."""
+    angles = np.degrees(np.arccos(np.clip(np.abs(vectors @ axis), 0, 1)))
+    limit = float(np.quantile(angles, 0.95))
+    return limit, vectors[angles <= limit]

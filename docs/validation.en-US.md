@@ -15,7 +15,8 @@ Fabric8 can be wrong in theory or in programming. The methods of PyFabric are th
 | Cylindricity | Parameter K of Woodcock (1977), calculated with APSG | Same: a cylindricity of 50% is K = 1, the limit between cluster and girdle |
 | Woodcock and Vollmer indices | APSG 2.1.1 | Same |
 | Limits of the significance test | Values of Woodcock and Naylor (1983), quoted in another paper | **Close**: 95% limit of 2.08 for 50 data (2.09 quoted) and 2.63 for 30 (2.72 quoted). The quoted eigenvalues have only two decimal places |
-| Clusters (Clodat) | None found for the complete method | Only compared with Fabric8 and with data of known groups |
+| Clusters (Clodat) | Lineations of the Apuan Alps in table 2 of Wallbrecher (1978): 167 of the 201 measurements, in 11 groups | Same link angle (6.60°). The 9 groups with 5 or more data are linked in the same way; with 99% of confidence, the rule of Fabric8 rejects 3 of them, with 6 and 7 data (see the limits). For the 11 groups, R%, *k* and the cone are the same to two decimal places, and the means to the whole degree |
+| Error margin of the fold axis | 400 simulated samples for each case, with 10 to 60 poles over 120° or 180° and errors of 5° or 10° | The 95% margin has the real axis in 90% to 96% of the samples with 15 to 60 poles, and in 89% to 92% with 10 |
 | Right dihedra | APSG 2.1.1 | Same (40 faults, 2,000 directions) |
 | Theoretical striations (Bott, 1959) | Formula used by Fabric8, compared with the shear stress calculated with vectors | Same, except for rounding |
 | Stress ratio | Simulated striations with a known R | Recovered by the three methods; with an error of 8° in the striations and 60 faults, the typical error of R is 0.02 to 0.04 for iteration and eigenvalues, and up to 0.07 for the direct method |
@@ -92,6 +93,8 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 
 **Clusters.**
 - The groups depend on the chosen density. Compare several values.
+- The article of 1978 accepts groups with 4 measurements, and compares only the cones of confidence. PyFabric follows the code of Fabric8: at least 5 measurements, and cone + aperture.
+- Fabric8 also rejects the clusters with a cone wider than the aperture, a rule that was not found in the article. In practice, a cluster needs at least 8 measurements with 99% of confidence, 6 with 95% and 5 with 90%, even if they are almost parallel. To see small groups, use 90%.
 - "Not separated" is a practical rule: the circles (cone + aperture) of two groups overlap. It is not a formal statistical test.
 - A chain of close measurements is one group, even if its ends are far apart.
 
@@ -179,6 +182,7 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 - Mulchrone, K. F., O'Sullivan, F. and Meere, P. A. (2003). [Finite strain estimation using the mean radial length of elliptical objects with bootstrap confidence intervals](https://doi.org/10.1016/S0191-8141(02)00049-4). *J. Struct. Geol.* 25, 529-539. Only the parts on the error margins were read.
 - Shimamoto, T. and Ikeda, Y. (1976). [A simple algebraic method for strain estimation from deformed ellipsoidal objects. 1. Basic theory](https://doi.org/10.1016/0040-1951(76)90107-4). *Tectonophysics* 36, 315-337. The part on two dimensions was read.
 - Talbot, C. J. (1970). [The minimum strain ellipsoid using deformed quartz veins](https://doi.org/10.1016/0040-1951(70)90027-2). *Tectonophysics* 9, 47-76.
+- Wallbrecher, E. (1978). [Ein Cluster-Verfahren zur richtungsstatistischen Analyse tektonischer Daten](https://doi.org/10.1007/BF01983240). *Geol. Rundsch.* 67, 840-857. The method, the example and its results were read.
 - Wallbrecher, E., Fritz, H. and Unzog, W. (1996). Estimation of the shape factor of a palaeostress ellipsoid by comparison with theoretical slickenline patterns and application of an eigenvalue method. *Tectonophysics* 255, 177.
 - Wang, Y. et al. (2002). [A vertical girdle fabric in the NorthGRIP deep ice core](https://doi.org/10.3189/172756402781817301). *Ann. Glaciol.* 35, 515-520. It gives the formulas of R% (from Wallbrecher, 1978) and of the spherical aperture.
 - Woodcock, N. H. (1977). Specification of fabric shapes using an eigenvalue method. *Geol. Soc. Am. Bull.* 88, 1231-1236.
@@ -188,4 +192,4 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 - Circular kurtosis: [arXiv 2601.19117](https://arxiv.org/pdf/2601.19117) and [arXiv 1712.01824](https://arxiv.org/pdf/1712.01824).
 - Programs: [APSG](https://github.com/ondrolexa/apsg) and [mplstereonet](https://mplstereonet.readthedocs.io/en/latest/mplstereonet.html).
 
-Bott (1959), Fisher (1953), Woodcock (1977), Woodcock and Naylor (1983), Wallbrecher (1986) and Wallbrecher et al. (1996) were not read in the original. The formulas of Fisher and Woodcock were checked through programs and papers that cite them; those of R% and of the spherical aperture, in Wang et al. (2002); the circular aperture, only through the Fabric8 help. The cluster method (Clodat) has no independent source yet: the probable one is Wallbrecher (1978), *Geol. Rundsch.* 67, 840-857.
+Bott (1959), Fisher (1953), Woodcock (1977), Woodcock and Naylor (1983) and Wallbrecher (1986) were not read in the original. The formulas of Fisher and Woodcock were checked through programs and papers that cite them; those of R% and of the spherical aperture, in Wang et al. (2002); the circular aperture, only through the Fabric8 help.

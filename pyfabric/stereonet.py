@@ -36,7 +36,7 @@ from .projection import (
     small_circle_area,
     unproject,
 )
-from .statistics import mean_orientation, principal_axes
+from .statistics import girdle_axis, mean_orientation, principal_axes
 from .talbot import _check as _check_veins
 from .talbot import vein_axes
 
@@ -319,6 +319,23 @@ class Stereonet:
             bbox={"boxstyle": "circle,pad=0.2", "facecolor": color, "edgecolor": "white"},
         )
 
+    def _mark_draws(self, vector, name, vectors, color, label=None):
+        """Mark an axis over the axes of the draws of its error margin."""
+        style = {"marker": "o", "linestyle": "none", "color": color, "markeredgewidth": 0}
+        vectors = np.where(vectors[:, 2:] < 0, -vectors, vectors)  # only lines that point down
+        self._curve(vectors, markersize=1.8, alpha=0.5, zorder=2.8, clip_on=False, **style)
+        self.ax.plot([], [], markersize=5, label=f"{label or name}, 95% of the draws", **style)
+        # The name goes beside the axis, towards the centre, to leave the draws visible.
+        x, y = project_vectors(vector, self.projection, self.hemisphere)
+        away = np.hypot(x, y)
+        side = (0, 1) if away < 0.1 else (-x / away, -y / away)
+        self.ax.plot(x, y, "o", color="black", markersize=3, zorder=6)
+        self.ax.annotate(
+            name, (x, y), xytext=(26 * side[0], 26 * side[1]), textcoords="offset points",
+            color="white", fontsize=9, ha="center", va="center", zorder=7,
+            bbox={"boxstyle": "circle,pad=0.2", "facecolor": "black", "edgecolor": "white"},
+            arrowprops={"arrowstyle": "-", "color": "black", "linewidth": 0.8})
+
     def _girdle_arc(self, axes, color, label=None):
         half = np.radians(axes.circular_aperture / 2)
         t = np.linspace(-half, half, 361)[:, None]
@@ -332,17 +349,24 @@ class Stereonet:
                 part, color=color, linewidth=1.5, zorder=3, label=label if i == 0 else None
             )
 
-    def statistics(self, data, confidence=99, color="black"):
+    def statistics(self, data, confidence=99, color="black", margin=False):
         """Plot the mean (C) and the principal axes (1, 2 and 3) of planes or lines.
 
         It also draws the cone of confidence and the aperture: a small circle for
         clusters, or an arc for girdles. Returns the results of mean_orientation
         and principal_axes.
+
+        margin: True to draw also the error margin of axis 1, only for girdles. See
+            girdle_axis.
         """
+        fold = girdle_axis(data) if margin else None
         mean, axes = mean_orientation(data, confidence), principal_axes(data)
         centre = Line.from_vector(mean.mean.vector)
         for vector, name in [*zip(axes.axes.vector, "123"), (centre.vector, "C")]:
-            self._mark(vector, name, color)
+            if name != "1" or fold is None:
+                self._mark(vector, name, color)
+        if fold is not None:
+            self._mark_draws(fold.axis.vector, "1", fold.draws, "#D55E00", "Axis 1")
         cone, aperture = mean.confidence_cone, mean.spherical_aperture
         if 0 < cone < aperture:
             self.small_circle(
@@ -480,19 +504,7 @@ class Stereonet:
         for name, axis, vectors, color in (
                 ("σ1", inversion.sigma1, inversion.sigma1_draws, "#D55E00"),
                 ("σ3", inversion.sigma3, inversion.sigma3_draws, "#009E73")):
-            style = {"marker": "o", "linestyle": "none", "color": color, "markeredgewidth": 0}
-            self._curve(vectors, markersize=1.8, alpha=0.5, zorder=2.8, clip_on=False, **style)
-            self.ax.plot([], [], markersize=5, label=f"{name}, 95% of the draws", **style)
-            # The name goes beside the axis, towards the centre, to leave the draws visible.
-            x, y = project_vectors(axis.vector, self.projection, self.hemisphere)
-            away = np.hypot(x, y)
-            side = (0, 1) if away < 0.1 else (-x / away, -y / away)
-            self.ax.plot(x, y, "o", color="black", markersize=3, zorder=6)
-            self.ax.annotate(
-                name, (x, y), xytext=(26 * side[0], 26 * side[1]), textcoords="offset points",
-                color="white", fontsize=9, ha="center", va="center", zorder=7,
-                bbox={"boxstyle": "circle,pad=0.2", "facecolor": "black", "edgecolor": "white"},
-                arrowprops={"arrowstyle": "-", "color": "black", "linewidth": 0.8})
+            self._mark_draws(axis.vector, name, vectors, color)
 
     def kinematic_axes(self, faults):
         """Plot the shortening (P) and extension (T) axes of faults, and the mean ones.

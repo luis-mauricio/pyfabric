@@ -13,6 +13,8 @@
 - Strain a partir de elipses pela média das suas matrizes de forma (Shimamoto e Ikeda, 1976), ao lado do método Rf/φ do Fabric8, com margens de erro (95%) opcionais. Na janela, *Strain ratio from*, na aba *Strain*. No código, `matrix_strain`.
 - Falhas: σ1 e σ3 por inversão linear (Michael, 1984), ao lado dos diedros retos do Fabric8, com margens de erro (95%) opcionais para σ1, σ3 e R. Na janela, *From the inversion*, na aba *Faults*. No código, `stress_inversion`.
 - Falhas: diagrama dos eixos de encurtamento (P) e extensão (T), com os eixos médios (Marrett e Allmendinger, 1990). No código, `kinematic_axes`.
+- Estereograma: margem de erro (95%) do eixo 1 de uma guirlanda, como o eixo de dobra. Na janela, *Error margin of axis 1*, abaixo de *Mean, axes and cones*. No código, `girdle_axis`.
+- O método dos agrupamentos (Clodat) foi conferido com o exemplo publicado por Wallbrecher (1978).
 - Janela: *File > Exit* fecha o programa, também no Mac.
 - Janela: as mensagens do rodapé estão em negrito e ficam por 20 segundos.
 

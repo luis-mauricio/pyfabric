@@ -423,7 +423,7 @@ As telas das Sprints 1 e 2 (cálculos, rotação, plotagem, círculos máximos e
 **Pendente**
 
 - Confirmar os erros no Fabric8 original, no Windows.
-- Conferir o método de agrupamentos (Clodat) em Wallbrecher (1978), *Geologische Rundschau* 67, 840-857, DOI 10.1007/BF01983240. O site da editora estava fora do ar em 27/12/2026.
+- ~~Conferir o método de agrupamentos (Clodat) em Wallbrecher (1978)~~: feito em 29/12/2026, na etapa 11C.
 
 **Fontes conferidas:** Lisle (1985) e Talbot (1970) foram lidos. O livro de Wallbrecher (1986) não está disponível; as fórmulas de R% e da abertura esférica foram conferidas em Wang et al. (2002). A abertura circular continua só com a ajuda do Fabric8.
 
@@ -561,7 +561,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 |---|---|---|
 | **11A** | 1. Corrigir textos desatualizados; 2. Testes automáticos em Windows e macOS; 3. Versão, citação e orientações para colaborar | Concluída |
 | **11B** | 5. Salvar e reabrir o trabalho; 6. Manter as outras colunas e filtrar por elas; 7. Declinação magnética | Concluída |
-| **11C** | 8. Inversão de tensões e eixos P e T; 9. Margens de erro; 10. Rf/φ pelo método das matrizes | Em andamento |
+| **11C** | 8. Inversão de tensões e eixos P e T; 9. Margens de erro; 10. Rf/φ pelo método das matrizes | Concluída |
 | **11D** | 4. Exemplos com dados reais publicados | A fazer |
 | **Depois, prioridade B** | 11. Símbolos de camadas horizontais, verticais e invertidas; 12. Troca de dados com SIG; 13. Elipses de Fry e Wellman ajustadas pelo programa; 14. Contornos de Kamb; 15. Levar para a janela o que só existe no código (círculos mínimos, platina universal, imagem no fundo do estereograma, grade inclinada e notação dos resultados, como N30E/30SE), e incluir a declinação magnética no notebook 1; 16. Relatório com todos os resultados; 17. Janela em português; 18. Dobras cônicas | A fazer |
 | **Depois, prioridade C** | 19. Estatística própria para eixos; 20. Tendência ao deslizamento de falhas; 21. Programa que abre sem instalar o Python; 22. Testemunhos de sondagem orientados; 23. Elipsoide 3D a partir de várias seções; 24. Menos memória com muitos dados | A fazer |
@@ -591,12 +591,15 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 - **R nas falhas de Angelier (1990):** pela iteração do Fabric8, que foi mantida, R dá 0,15 em AVB e 0,13 em TYM. O 0,30 de AVB citado na proposta usava outro critério de ajuste.
 - **Eixos P e T:** chamados *shortening* e *extension*, com P e T entre parênteses, como recomendam Marrett e Allmendinger (1990). Cada um a 45° do plano da falha; o resultado médio é a soma dos tensores, com o mesmo peso para todas as falhas. Mostram deformação, não tensão.
 - **Margens de erro:** 95%, por sorteio das medidas com repetição, 2.000 vezes (Michael, 1987). Desligadas por padrão. Os mesmos dados dão sempre a mesma margem. Com menos de 15 medidas, um aviso.
+- **Margem do eixo de dobra:** só para guirlandas (cilindricidade de 50% ou mais), com pelo menos 5 medidas.
+- **Clodat:** o artigo de 1978 confirma o método. O Fabric8 também rejeita grupos com cone maior que a abertura, regra que não foi encontrada no artigo; com 99% de confiança, isso exige na prática 8 medidas por grupo. A regra do Fabric8 foi mantida.
 - **Sem margem de erro:** diedros retos e Rf/φ pelo menor χ², que não foram testados. O R só pela inversão não será usado: nas simulações, a margem continha o valor verdadeiro em 59% a 84% dos casos.
 
 **Tarefas**
 
 - [x] **11C.1** Rf/φ pelas matrizes, com margens de erro
 - [x] **11C.2** Inversão de tensões, eixos P e T e margens de σ1, σ3 e R
-- [ ] **11C.3** Margem de erro do eixo de dobra
+- [x] **11C.3** Margem de erro do eixo de dobra
+- [x] **11C.4** Teste do Clodat com a tabela 2 de Wallbrecher (1978)
 
 A sugestão 21 muda a forma de uso descrita no objetivo. O texto do objetivo será revisto quando ela for programada.

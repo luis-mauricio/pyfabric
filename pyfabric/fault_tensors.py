@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .faults import StressRatio, _require_faults, _up, stress_ratio
-from .margins import FEW, SAMPLES, draws
+from .margins import FEW, SAMPLES, around, draws
 from .margins import limits as margin_limits
 from .orientation import Line
 
@@ -102,13 +102,6 @@ def _iterated_ratios(normals, slips, axes, counts):
     return (100 - np.argmax(best[::-1], axis=0)) / 100
 
 
-def _around(axis, vectors):
-    """Margin around an axis, and the vectors inside it."""
-    angles = np.degrees(np.arccos(np.clip(np.abs(vectors @ axis), 0, 1)))
-    limit = float(np.quantile(angles, 0.95))
-    return limit, vectors[angles <= limit]
-
-
 def stress_inversion(faults, margins=False):
     """Stress axes and stress ratio of a group of faults, at least 5.
 
@@ -140,7 +133,7 @@ def stress_inversion(faults, margins=False):
         found.append(some)
         ratios.append(_iterated_ratios(normals, slips, some, counts))
     found = np.concatenate(found)
-    first, third = _around(axes[0], found[:, 0]), _around(axes[2], found[:, 2])
+    first, third = around(axes[0], found[:, 0]), around(axes[2], found[:, 2])
     return StressInversion(
         n, *(lines[i] for i in range(3)), result, first[0], third[0],
         margin_limits(np.concatenate(ratios)), first[1], third[1])

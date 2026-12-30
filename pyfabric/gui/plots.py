@@ -8,7 +8,7 @@ from ..fabric_shape import (
     fabric_indices, significance,
 )
 from ..rose import RoseDiagram
-from ..statistics import circular_statistics, mean_orientation, principal_axes
+from ..statistics import circular_statistics, girdle_axis, mean_orientation, principal_axes
 from ..stereonet import Stereonet
 from .data import FOLD_KINDS, STRAIN_KINDS
 
@@ -28,6 +28,7 @@ class StereonetOptions:
     levels: list | None = None
     style: str = "lines"
     statistics: bool = False
+    margin: bool = False  #: error margin of axis 1, only with the statistics
     clusters: bool = False
     cluster_density: float = 2
     confidence: float = 99
@@ -140,7 +141,12 @@ def draw_stereonet(figure, sets, selected, options):
         ):
             report.append(_try(title, function)[1])
         if options.statistics:
-            _try("Statistics", lambda: net.statistics(selected.data, options.confidence))
+            fold = None
+            if options.margin:
+                fold, text = _try("Error margin", lambda: girdle_axis(selected.data))
+                report.append(text)
+            _try("Statistics", lambda: net.statistics(
+                selected.data, options.confidence, margin=fold is not None))
     if options.legend and net.ax.get_legend_handles_labels()[0]:
         net.legend()
     return net, "\n\n".join(report)

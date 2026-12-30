@@ -5,16 +5,18 @@ turned to the side of the mean. For planes, the vectors are the poles.
 
 References:
 Fisher, R. A. (1953). Dispersion on a sphere. Proc. R. Soc. London A 217, 295-305.
+Michael, A. J. (1987): see margins.py, for the error margins.
 Mardia, K. V. (1972). Statistics of Directional Data. Academic Press.
 Wallbrecher, E. (1986). Tektonische und gefuegeanalytische Arbeitsweisen. Enke.
 Woodcock, N. H. (1977). Specification of fabric shapes using an eigenvalue
 method. Geol. Soc. Am. Bull. 88, 1231-1236.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
+from .margins import FEW, SAMPLES, around, draws
 from .orientation import Line, Plane
 
 _ZERO = 1e-9
@@ -153,6 +155,44 @@ def principal_axes(data):
         cylindricity=float(shape / 90 * 100),
         circular_aperture=float(2 * np.degrees(np.arcsin(np.sqrt(min(2 * values[1], 1))))),
     )
+
+
+@dataclass(frozen=True)
+class GirdleAxis:
+    """Result of girdle_axis."""
+
+    axis: Line  #: axis 1 of principal_axes: the fold axis, for the poles of a fold
+    n: int
+    margin: float  #: angle (°) around the axis with 95% of the draws
+    draws: np.ndarray = field(repr=False)  #: axes of the draws inside it, as unit vectors
+
+    def __str__(self):
+        text = (f"Axis 1 (fold axis, for the poles of a fold): {self.axis}\n"
+                f"95% margin, from {SAMPLES} draws: within {self.margin:.0f}°")
+        if self.n < FEW:
+            text += f"\nWith fewer than {FEW} measurements, the margin may be too narrow"
+        return text
+
+
+def girdle_axis(data):
+    """Axis of a girdle, such as the fold axis from poles of planes, and its error margin.
+
+    The axis is that of principal_axes. The 95% margin is calculated by resampling, and
+    is not in Fabric8. It shows only the scatter of the data: it does not show if the
+    fold is not cylindrical, or if there is more than one fold.
+
+    It needs at least 5 measurements in a girdle (cylindricity of 50% or more).
+    """
+    vectors, result = _vectors(data, 5), principal_axes(data)
+    if not result.is_girdle:
+        raise ValueError("the margin of axis 1 is only for girdles, and these data are a "
+                         f"cluster (cylindricity {result.cylindricity:.0f}%)")
+    n = len(vectors)
+    products = np.einsum("ki,kj->kij", vectors, vectors).reshape(n, 9)
+    found = [np.linalg.eigh(products[i].sum(axis=1).reshape(-1, 3, 3))[1][:, :, 0]
+             for i in draws(n)]
+    margin, inside = around(result.axes[0].vector, np.concatenate(found))
+    return GirdleAxis(result.axes[0], n, margin, inside)
 
 
 def _directions(azimuths, lengths):

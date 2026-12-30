@@ -29,6 +29,7 @@ Onde o PyFabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Limites do teste de significância | Curvas de uma imagem | Limites calculados por simulação; no mínimo 5 medidas | A imagem estava na posição errada | 22 |
 | Ligação entre medidas no Clodat | Compara distâncias arredondadas para três casas e ignora parte das medidas | Compara os ângulos sem arredondar, com todas as medidas | Os grupos mudavam por causa do arredondamento e da direção | 23, 27 |
 | Grupos do Clodat: aceitação e reunião | Alguns grupos ficam sem resultados; a reunião pode ler as medidas de outro grupo ou contá-las de novo | Cada grupo guarda as suas medidas; cada reunião é calculada separadamente | Os resultados podiam ser de outros dados | 24, 25, 26 |
+| Margem de erro do eixo 1 de uma guirlanda, como o eixo de dobra | Não tem | Margem de 95%, opcional | Mostra a precisão do eixo | – |
 | Diagramas de autovalores | Usam autovalores com três casas decimais | Usam as medidas diretamente | O menor autovalor podia virar 0 | 28 |
 | Correção da estria | Mantém o sinal do caimento | Muda o sinal se a linha passar a cair para o outro lado | Para manter o mesmo movimento da capa | 34 |
 | Diedros: σ1 e σ3 | O usuário marca com o mouse | Calcula o centro das melhores áreas; outros eixos podem ser digitados ou clicados | O resultado pode ser repetido | – |

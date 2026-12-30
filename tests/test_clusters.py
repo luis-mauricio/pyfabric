@@ -11,7 +11,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 
-from pyfabric import Line, Plane, Stereonet, angle_between, find_clusters, read_planes, rotate
+from pyfabric import (
+    Line, Plane, Stereonet, angle_between, find_clusters, mean_orientation, read_planes, rotate,
+)
 
 DATA = Path(__file__).parents[1] / "data"
 RIGHT = {"drop": False, "rounded": False, "reindex": False, "reset": True}
@@ -168,3 +170,79 @@ def test_pools_are_wrong():
         index += right != moved
         count += [p["n"] for p in right] != [p["n"] for p in added]
     assert index > 0 and count > 0
+
+
+# Published example: Wallbrecher (1978, Geol. Rundsch. 67, 840-857), table 2: lineations of
+# the Apuan Alps, trend/plunge, one group per row (the second lines continue the row). The
+# table lists 167 of the 201 measurements: the others are in no group.
+PUBLISHED = """
+80/11 271/0 85/15 82/13 84/12 80/10 88/15 87/8 74/12 82/13 90/5 80/15 90/0 85/10 88/13
+74/0 245/20 68/7 70/5 257/7 82/0 254/13 258/10 260/10 260/5 248/15 260/10 260/5 72/5 258/0
+22/18 25/14 38/12 36/8 28/7 31/15 30/10 40/5 39/12 40/15 30/10 42/12 40/10 23/5 40/10
+225/5 218/10 216/5 220/7 211/5 225/5
+280/15 285/12 280/5 275/7 287/8 110/30 270/7 134/8 286/4 108/7 302/1 278/10 100/8 96/10 300/15
+  298/10 306/0 104/8 132/3 141/3 111/10 140/9 138/0 141/11 130/5 319/0 125/2 293/6 134/15 305/6
+  300/18 303/12 298/7 292/5 280/4 284/3 294/2 112/6 120/15 118/13 304/5 135/10 122/11 114/15
+  136/12 130/10 120/15 142/5 280/8 138/5 300/5 120/10 126/15 115/13 142/15 115/20 112/25
+150/30 160/15 180/12 150/15 150/10 150/8 338/0 170/28 186/17 168/30 160/25 184/12 156/13 181/22
+  174/21 176/20 168/32 176/25 160/20 165/25 174/30 178/10 180/20 190/10 157/25 150/24 154/5
+  155/15 151/9
+2/17 10/10 11/22 15/7 8/20 10/10 10/15 12/20
+35/25 29/22 34/24 45/30 40/35 40/28 50/30
+128/35 125/25 135/30 132/30 120/35 125/30 130/28
+92/34 90/30 85/35 88/30
+325/6 323/16 325/15 323/12
+"""
+#: Number, R%, k, cone of confidence (99%) and mean of each group, in the same table.
+PUBLISHED_RESULTS = [
+    (15, 98.69, 142.19, 4.11, (84, 10)), (15, 97.41, 71.98, 5.80, (255, 5)),
+    (15, 98.30, 109.62, 4.69, (34, 11)), (6, 99.16, 197.69, 6.49, (219, 6)),
+    (57, 91.02, 21.87, 5.15, (119, 3)), (29, 93.62, 30.29, 6.22, (166, 19)),
+    (8, 98.83, 149.54, 6.00, (10, 15)), (7, 98.46, 111.45, 7.67, (39, 28)),
+    (7, 99.18, 209.55, 5.58, (128, 31)), (4, 99.70, 499.38, 6.00, (89, 32)),
+    (4, 99.51, 305.30, 7.68, (324, 12))]
+
+
+def published_groups():
+    rows = PUBLISHED.strip().replace("\n  ", " ").split("\n")
+    return [np.array([[float(x) for x in m.split("/")] for m in row.split()]) for row in rows]
+
+
+def test_published_values_of_the_groups():
+    groups = published_groups()
+    assert len(groups) == 11
+    for values, (n, preferred, k, cone, mean) in zip(groups, PUBLISHED_RESULTS):
+        result = mean_orientation(Line(*values.T), 99)
+        assert result.n == n
+        assert result.preferred_orientation == pytest.approx(preferred, abs=0.0051)
+        assert result.concentration == pytest.approx(k, abs=0.0051)
+        assert result.confidence_cone == pytest.approx(cone, abs=0.0051)
+        assert angle_between(result.mean, Line(*mean)) < 0.75  # whole degrees in the table
+
+
+def test_published_groups_are_found():
+    """With the angle of the article: 201 measurements, 3 times an even distribution."""
+    groups = published_groups()
+    values, number = np.vstack(groups), np.repeat(np.arange(11), [len(g) for g in groups])
+    density = 3 * 201 / len(values)
+    # With 99%, the cone of small groups is wider than their aperture, and Fabric8 rejects
+    # them. The article does not have this rule.
+    result = find_clusters(Line(*values.T), density, confidence=90)
+    assert result.link_angle == pytest.approx(6.60, abs=0.005)
+    # PyFabric, as Fabric8, needs 5 measurements in a group, and the article 4.
+    assert [set(number[g.members]) for g in result.groups] == [{i} for i in range(9)]
+    assert [g.n for g in result.groups] == [n for n, *_ in PUBLISHED_RESULTS[:9]]
+    assert set(number[result.isolated]) == {9, 10} and len(result.isolated) == 8
+    result = find_clusters(Line(*values.T), density, confidence=99)
+    assert [set(number[members]) for members in result.rejected] == [{3}, {7}, {8}]
+
+
+@pytest.mark.parametrize("confidence, smallest", [(90, 5), (95, 6), (99, 8)])
+def test_smallest_cluster_that_is_accepted(confidence, smallest):
+    """The rule of the cone and the aperture depends only on the number of data, if they
+    are close to each other."""
+    for n in range(5, 12):
+        data = Line.from_vector(scatter(np.random.default_rng(n), 40, 30, 1, n))
+        result = find_clusters(data, density=1, confidence=confidence)
+        if not (result.groups and result.groups[0].axes.is_girdle):
+            assert len(result.groups) == (n >= smallest)

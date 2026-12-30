@@ -4,7 +4,9 @@ Each measurement gets a small circle whose area holds, on average, one
 measurement when the density is `density` times an even distribution.
 Measurements whose circles touch are linked, and a chain of links is a cluster.
 
-Reference:
+References:
+Wallbrecher, E. (1978). Ein Cluster-Verfahren zur richtungsstatistischen Analyse
+tektonischer Daten. Geol. Rundsch. 67, 840-857.
 Wallbrecher, E. (1986). Tektonische und gefuegeanalytische Arbeitsweisen. Enke.
 """
 

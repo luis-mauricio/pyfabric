@@ -6,8 +6,8 @@ import pytest
 from test_faults import DATA, REGIMES, simulated
 
 from pyfabric import (
-    Fault, Line, Plane, Stereonet, angle_between, kinematic_axes, read_faults, resolved_stress,
-    right_dihedra, stress_inversion, stress_ratio,
+    Fault, Line, Plane, Stereonet, angle_between, kinematic_axes, project, read_faults,
+    resolved_stress, right_dihedra, stress_inversion, stress_ratio,
 )
 from pyfabric import margins as margins_file
 from pyfabric.fault_tensors import _iterated_ratios
@@ -207,6 +207,24 @@ def test_plots():
     net.stress_margins(stress_inversion(faults, margins=True))
     assert len(net.ax.get_legend_handles_labels()[1]) == 2
     net.ax.figure.canvas.draw()
+    plt.close("all")
+
+
+@pytest.mark.parametrize("hemisphere", ["lower", "upper"])
+def test_draws_are_inside_the_net(hemisphere):
+    """Also those of horizontal axes, where some of the vectors point up."""
+    result = stress_inversion(read_faults(DATA / "faults.csv"), margins=True)
+    assert (result.sigma3_draws[:, 2] < 0).any()
+    net = Stereonet(hemisphere=hemisphere)
+    net.stress_margins(result)
+    points = [np.column_stack(line.get_data()) for line in net.ax.lines
+              if len(line.get_xdata()) == 1900]
+    assert len(points) == 2
+    for one, axis in zip(points, (result.sigma1, result.sigma3)):
+        assert np.hypot(*one.T).max() < 1 + 1e-9
+        place = np.array(project(axis, hemisphere=hemisphere))
+        distance = np.minimum(np.hypot(*(one - place).T), np.hypot(*(one + place).T))
+        assert distance.max() < 0.12  # near the axis, or at the opposite edge
     plt.close("all")
 
 

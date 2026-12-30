@@ -15,7 +15,8 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do PyF
 | Cilindricidade | Parâmetro K de Woodcock (1977), calculado com o APSG | Coincide: cilindricidade de 50% equivale a K = 1, o limite entre agrupamento e guirlanda |
 | Índices de Woodcock e de Vollmer | APSG 2.1.1 | Coincide |
 | Limites do teste de significância | Valores de Woodcock e Naylor (1983), citados em outro trabalho | **Próximo**: limite de 95% de 2,08 para 50 medidas (2,09 citado) e 2,63 para 30 (2,72 citado). Os autovalores citados têm só duas casas decimais |
-| Agrupamentos (Clodat) | Nenhuma encontrada para o método completo | Só comparado com o Fabric8 e com dados de grupos conhecidos |
+| Agrupamentos (Clodat) | Lineações dos Alpes Apuanos na tabela 2 de Wallbrecher (1978): 167 das 201 medidas, em 11 grupos | Mesmo ângulo de ligação (6,60°). Os 9 grupos com 5 medidas ou mais são ligados da mesma forma; com 99% de confiança, a regra do Fabric8 rejeita 3 deles, com 6 e 7 medidas (veja os limites). Nos 11 grupos, R%, *k* e o cone coincidem até a segunda casa decimal, e as médias, no grau inteiro |
+| Margem de erro do eixo de dobra | 400 amostras simuladas para cada caso, com 10 a 60 polos em 120° ou 180° e erros de 5° ou 10° | A margem de 95% contém o eixo verdadeiro em 90% a 96% das amostras com 15 a 60 polos, e em 89% a 92% com 10 |
 | Diedros retos | APSG 2.1.1 | Coincide (40 falhas, 2.000 direções) |
 | Estrias teóricas (Bott, 1959) | Fórmula usada pelo Fabric8, comparada com a tensão de cisalhamento calculada com vetores | Coincide, exceto por arredondamento |
 | Fator de forma R | Estrias simuladas com R conhecido | Recuperado pelos três métodos; com erro de 8° nas estrias e 60 falhas, o erro típico de R é de 0,02 a 0,04 na iteração e nos autovalores, e até 0,07 no método direto |
@@ -92,6 +93,8 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 
 **Agrupamentos.**
 - Os grupos dependem da densidade escolhida. Compare vários valores.
+- O artigo de 1978 aceita grupos com 4 medidas e compara só os cones de confiança. O PyFabric segue o código do Fabric8: no mínimo 5 medidas, e cone + abertura.
+- O Fabric8 também rejeita os agrupamentos com cone maior que a abertura, regra que não foi encontrada no artigo. Na prática, um agrupamento precisa de pelo menos 8 medidas com 99% de confiança, 6 com 95% e 5 com 90%, mesmo que elas sejam quase paralelas. Para ver grupos pequenos, use 90%.
 - "Sem separação" é uma regra prática: os círculos (cone + abertura) de dois grupos se sobrepõem. Não é um teste estatístico formal.
 - Uma cadeia de medidas próximas forma um só grupo, mesmo que as pontas estejam distantes.
 
@@ -179,6 +182,7 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 - Mulchrone, K. F., O'Sullivan, F. e Meere, P. A. (2003). [Finite strain estimation using the mean radial length of elliptical objects with bootstrap confidence intervals](https://doi.org/10.1016/S0191-8141(02)00049-4). *J. Struct. Geol.* 25, 529-539. Só os trechos sobre as margens de erro foram lidos.
 - Shimamoto, T. e Ikeda, Y. (1976). [A simple algebraic method for strain estimation from deformed ellipsoidal objects. 1. Basic theory](https://doi.org/10.1016/0040-1951(76)90107-4). *Tectonophysics* 36, 315-337. A parte em duas dimensões foi lida.
 - Talbot, C. J. (1970). [The minimum strain ellipsoid using deformed quartz veins](https://doi.org/10.1016/0040-1951(70)90027-2). *Tectonophysics* 9, 47-76.
+- Wallbrecher, E. (1978). [Ein Cluster-Verfahren zur richtungsstatistischen Analyse tektonischer Daten](https://doi.org/10.1007/BF01983240). *Geol. Rundsch.* 67, 840-857. Foram lidos o método, o exemplo e os seus resultados.
 - Wallbrecher, E., Fritz, H. and Unzog, W. (1996). Estimation of the shape factor of a palaeostress ellipsoid by comparison with theoretical slickenline patterns and application of an eigenvalue method. *Tectonophysics* 255, 177.
 - Wang, Y. et al. (2002). [A vertical girdle fabric in the NorthGRIP deep ice core](https://doi.org/10.3189/172756402781817301). *Ann. Glaciol.* 35, 515-520. Traz as fórmulas de R% (de Wallbrecher, 1978) e da abertura esférica.
 - Woodcock, N. H. (1977). Specification of fabric shapes using an eigenvalue method. *Geol. Soc. Am. Bull.* 88, 1231-1236.
@@ -188,4 +192,4 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 - Curtose circular: [arXiv 2601.19117](https://arxiv.org/pdf/2601.19117) e [arXiv 1712.01824](https://arxiv.org/pdf/1712.01824).
 - Programas: [APSG](https://github.com/ondrolexa/apsg) e [mplstereonet](https://mplstereonet.readthedocs.io/en/latest/mplstereonet.html).
 
-Bott (1959), Fisher (1953), Woodcock (1977), Woodcock e Naylor (1983), Wallbrecher (1986) e Wallbrecher et al. (1996) não foram lidos no original. As fórmulas de Fisher e Woodcock foram conferidas por programas e trabalhos que os citam; as de R% e da abertura esférica, em Wang et al. (2002); a abertura circular, só pela ajuda do Fabric8. O método de agrupamentos (Clodat) ainda não tem uma fonte independente: a provável é Wallbrecher (1978), *Geol. Rundsch.* 67, 840-857.
+Bott (1959), Fisher (1953), Woodcock (1977), Woodcock e Naylor (1983) e Wallbrecher (1986) não foram lidos no original. As fórmulas de Fisher e Woodcock foram conferidas por programas e trabalhos que os citam; as de R% e da abertura esférica, em Wang et al. (2002); a abertura circular, só pela ajuda do Fabric8.

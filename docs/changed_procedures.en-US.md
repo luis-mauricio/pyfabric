@@ -29,6 +29,7 @@ Where PyFabric calculates or draws in a different way from Fabric8, what changed
 | Limits of the significance test | Curves of an image | Limits calculated by simulation; at least 5 data | The image was in the wrong position | 22 |
 | Links between data in Clodat | Compares distances rounded to three decimal places, and leaves out some data | Compares the angles without rounding, with all the data | Groups changed because of the rounding and of the direction | 23, 27 |
 | Groups of Clodat: acceptance and pooling | Some groups have no results; pooling can read the data of another group or count them again | Each group keeps its own data; each pool is calculated separately | The results could belong to other data | 24, 25, 26 |
+| Error margin of axis 1 of a girdle, such as the fold axis | Does not have it | Optional 95% margin | It shows how precise the axis is | – |
 | Eigenvalue diagrams | Use eigenvalues with three decimal places | Use the measurements directly | The smallest eigenvalue could become 0 | 28 |
 | Correction of the striation | Keeps the sign of the plunge | Changes the sign if the line starts to plunge to the other side | To keep the same movement of the hanging wall | 34 |
 | Dihedra: σ1 and σ3 | The user clicks on them | Calculates the centres of the best areas; other axes can be typed or clicked | The result can be repeated | – |

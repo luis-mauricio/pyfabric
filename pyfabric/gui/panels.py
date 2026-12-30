@@ -127,6 +127,7 @@ class StereonetPanel(Options):
         self.title("Selected data")
         self.check("statistics", "Mean, axes and cones")
         self.choice("confidence", "Confidence", [("90%", 90), ("95%", 95), ("99%", 99)])
+        self.check("margin", "Error margin of axis 1 (95%)")
         self.check("contours", "Density contours")
         self.choice("method", "Method", [("Counting", "count"),
                                          ("Scalar product", "scalar_product")])
@@ -178,6 +179,10 @@ class StereonetPanel(Options):
 
     def _enable(self):
         options, controls = self.options, self.controls
+        controls["margin"].setEnabled(options.statistics)
+        controls["margin"].setToolTip(tr(
+            "For the axis of a fold or of another girdle") if options.statistics else tr(
+            "First check Mean, axes and cones"))
         possible = options.can_contour
         controls["contours"].setEnabled(possible)
         controls["contours"].setToolTip("" if possible else tr(

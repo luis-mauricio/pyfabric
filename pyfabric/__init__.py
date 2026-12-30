@@ -49,7 +49,7 @@ from .pictures import (
 from .projection import project, unproject
 from .rose import RoseDiagram, rose_sectors
 from .shear import flatten, flatten_image, simple_shear, simple_shear_image
-from .statistics import circular_statistics, mean_orientation, principal_axes
+from .statistics import circular_statistics, girdle_axis, mean_orientation, principal_axes
 from .stereonet import Stereonet
 from .strain import (
     FryDiagram, WellmanDiagram, matrix_strain, outline_centres, projection_strain, rf_phi,
@@ -110,6 +110,7 @@ __all__ = [
     "flatten",
     "flatten_image",
     "fold_shape",
+    "girdle_axis",
     "intersection",
     "kinematic_axes",
     "line_angles",

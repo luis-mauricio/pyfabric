@@ -17,7 +17,7 @@ from matplotlib.figure import Figure
 from pyfabric import (
     FryDiagram, Line, Plane, StrainMohrDiagram, VollmerDiagram, WellmanDiagram,
     WoodcockDiagram, angle_between, circular_statistics, dip_isogons, fabric_indices,
-    find_clusters, fold_shape, intersection, line_from_pitch, matrix_strain,
+    find_clusters, fold_shape, girdle_axis, intersection, line_from_pitch, matrix_strain,
     mean_orientation, outline_centres, pitch, plane_from_lines, project, projection_strain,
     read_ellipses, read_ellipsoids, read_faults, read_folds, read_lines, read_markers,
     read_outlines, read_planes, read_stations, read_thicknesses, read_veins, rf_phi, right_dihedra, rotate,
@@ -3483,3 +3483,21 @@ def test_reading_starts_again(window, name):
         tool.clear_button.click()
         assert not tool.add.isEnabled() and not tool._done
     assert [len(item) for item in window.sets] == [2, 2]
+
+
+def test_margin_of_axis_1_in_the_window(window):
+    window.add_set(read_data(file("foliation.csv"), "planes"))
+    window.add_set(read_data(file("fold.csv"), "planes"))
+    controls, results = window.stereonet_panel.controls, window.results
+    assert not controls["margin"].isEnabled() and "First" in controls["margin"].toolTip()
+    controls["statistics"].setChecked(True)
+    assert "95% margin" not in results.toPlainText()
+    controls["margin"].setChecked(True)
+    assert str(girdle_axis(read_planes(file("fold.csv")))) in results.toPlainText()
+    labels = window.net.ax.get_legend_handles_labels()[1]
+    assert "Axis 1, 95% of the draws" in labels
+    window._select_set(window.sets[0])
+    assert "only for girdles" in results.toPlainText()
+    assert window.stereonet_panel.state()["margin"] is True
+    controls["statistics"].setChecked(False)
+    assert "Error margin" not in results.toPlainText() and not controls["margin"].isEnabled()

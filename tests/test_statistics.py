@@ -1,13 +1,16 @@
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 
 from pyfabric import (
     Line,
     Plane,
+    Stereonet,
     angle_between,
     circular_statistics,
+    girdle_axis,
     mean_orientation,
     principal_axes,
     read_directions,
@@ -149,3 +152,52 @@ def test_universal_stage_published_example():
     trends = [float(Line.from_universal_stage(60, tilt).trend) for tilt in (30, -30)]
     assert sorted(trends) == [30, 210]
     assert Line.from_universal_stage(60, 30).plunge == 30
+
+
+# Error margin of the axis of a girdle
+
+
+def folded_poles(rng, n, spread, noise):
+    """Poles around a vertical axis."""
+    along = np.radians(rng.uniform(-spread / 2, spread / 2, n))
+    off = np.radians(rng.normal(0, noise, n))
+    return Plane.from_vector(np.column_stack([
+        np.cos(off) * np.cos(along), np.cos(off) * np.sin(along), np.sin(off)]))
+
+
+def test_margin_of_the_fold_axis():
+    fold = read_planes(DATA / "fold.csv")
+    result = girdle_axis(fold)
+    assert angle_between(result.axis, principal_axes(fold).axes[0]) < 1e-6
+    assert angle_between(result.axis, Line(40, 20)) <= result.margin < 5  # made with 040/20
+    assert len(result.draws) == 1900 and "too narrow" not in str(result)
+    assert str(girdle_axis(fold)) == str(result)
+    turned = girdle_axis(rotate(fold, Line(77, 33), 50))
+    assert turned.margin == pytest.approx(result.margin, abs=1e-6)
+
+
+def test_margin_holds_the_real_axis():
+    """In about 95% of the samples: here, at least 88% of 100."""
+    rng, inside = np.random.default_rng(0), 0
+    for _ in range(100):
+        result = girdle_axis(folded_poles(rng, 30, 120, 8))
+        inside += angle_between(result.axis, Line(0, 90)) <= result.margin
+    assert inside >= 88
+
+
+def test_cases_of_the_margin():
+    rng = np.random.default_rng(1)
+    assert "too narrow" in str(girdle_axis(folded_poles(rng, 14, 150, 5)))
+    exact = girdle_axis(folded_poles(rng, 20, 150, 0))
+    assert exact.margin == pytest.approx(0, abs=1e-4)
+    with pytest.raises(ValueError, match="at least 5"):
+        girdle_axis(folded_poles(rng, 4, 150, 5))
+    foliation = read_planes(DATA / "foliation.csv")
+    with pytest.raises(ValueError, match="only for girdles"):
+        girdle_axis(foliation)
+    net = Stereonet()
+    net.statistics(read_planes(DATA / "fold.csv"), margin=True)
+    assert "Axis 1, 95% of the draws" in net.ax.get_legend_handles_labels()[1]
+    with pytest.raises(ValueError, match="only for girdles"):
+        net.statistics(foliation, margin=True)
+    plt.close("all")
