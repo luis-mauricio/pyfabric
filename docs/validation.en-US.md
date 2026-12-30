@@ -23,6 +23,8 @@ Fabric8 can be wrong in theory or in programming. The methods of PyFabric are th
 | Thickness and dip isogons | Geometry of ideal folds: concentric circles and shifted parabolas | Same: t'α = 1 in the parallel fold and cos α in the similar one. With errors of 1% of the thickness in the points, the largest error of t'α is typically 0.03 |
 | Rf/φ: strain ratio | Simulated ellipses with a known strain | Recovered on average. With a strain of 2.5 and an even spread before it, the typical error is 0.3 for 30 to 60 objects and 0.13 for 200 |
 | Rf/φ: limits of the symmetry test | Simulation of symmetrical data (400 samples for each case) | The table is the same as in Lisle (1985). The simulation is **close** to it: differences of up to 0.07, and of up to 0.2 for a strain of 1.5 with fewer than 50 objects |
+| Strain by the shape matrices | Three mean matrices in table I of Shimamoto and Ikeda (1976); exact and simulated strains | The three ratios are the same (1.045, 1.066 and 1.089). The angles of the table are 90° away from equation 5 of the article: they are those of the short axis. With known strains, the long axis is found in the right direction |
+| Error margins of the strain by the matrices | 400 simulated samples for each case, with strains of 1.5, 2.5 and 4 | The 95% margins have the true ratio in 91% to 96% of the samples with 15 to 150 objects, and in 88% to 89% with 10. The direction: 89% to 96%, and 88% to 90% |
 | Fry diagram | Simulated points with a known strain | The empty area has the shape of the strain ellipse |
 | Projection method | Ellipses with a known shape, and simulated objects | Same for equal ellipses; for 500 objects in any direction and a strain of 2, R from 1.9 to 2.1 |
 | Wellman diagram | Lines with a known strain | All the points are on the strain ellipse |
@@ -104,6 +106,8 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 **Strain from objects.**
 - The three methods assume that the objects had no preferred orientation, or were evenly spaced, before the strain. They measure the strain of the objects, which can be smaller than that of the rock if the matrix is softer.
 - "Symmetrical" in the Rf/φ method does not prove this. In simulations with a strain of 2, objects already aligned with the strain, or perpendicular to it, passed the test in 78% to 100% of the samples, and the strain ratio ranged from 1.2 to 4.9.
+- The mean of the shape matrices has the same limit: the objects cannot have had a preferred orientation before the strain. The error margins do not show this problem.
+- With a weak strain, the mean of the matrices is too high on average: without any strain, 60 objects give 1.05. The error margins then start at 1.00, and the program says that there may be no strain. With a strain of 1.1 and 10 objects, the margins have the true ratio in only 82% of the samples.
 - The harmonic mean of Rf is always above the strain ratio, mainly for small strains.
 - In the Fry method, the ellipse is fitted by eye. Two people can find different values.
 - Lisle (1985) was read in the original: the symmetry index, the means and the 50 limits of table 4.1 are the same. He uses 5, 10 or 20 classes for χ², depending on the number of objects. PyFabric keeps the 4 or 10 of Fabric8: in simulations with a strain of 2, the mean result was between 1.99 and 2.01 with any of them.
@@ -160,6 +164,9 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 - Fisher, R. A. (1953). Dispersion on a sphere. *Proc. R. Soc. London A* 217, 295-305.
 - Langway, C. C. (1958). [Ice fabrics and the universal stage](https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-7e92-4ef8-e053-411ac80adeb3/content). SIPRE Technical Report 62.
 - Lisle, R. J. (1985). *Geological Strain Analysis: A Manual for the Rf/φ Method*. Pergamon.
+- Michael, A. J. (1987). [Use of focal mechanisms to determine stress: a control study](https://doi.org/10.1029/JB092iB01p00357). *J. Geophys. Res.* 92(B1), 357-368. Only the parts on the error margins were read.
+- Mulchrone, K. F., O'Sullivan, F. and Meere, P. A. (2003). [Finite strain estimation using the mean radial length of elliptical objects with bootstrap confidence intervals](https://doi.org/10.1016/S0191-8141(02)00049-4). *J. Struct. Geol.* 25, 529-539. Only the parts on the error margins were read.
+- Shimamoto, T. and Ikeda, Y. (1976). [A simple algebraic method for strain estimation from deformed ellipsoidal objects. 1. Basic theory](https://doi.org/10.1016/0040-1951(76)90107-4). *Tectonophysics* 36, 315-337. The part on two dimensions was read.
 - Talbot, C. J. (1970). [The minimum strain ellipsoid using deformed quartz veins](https://doi.org/10.1016/0040-1951(70)90027-2). *Tectonophysics* 9, 47-76.
 - Wallbrecher, E., Fritz, H. and Unzog, W. (1996). Estimation of the shape factor of a palaeostress ellipsoid by comparison with theoretical slickenline patterns and application of an eigenvalue method. *Tectonophysics* 255, 177.
 - Wang, Y. et al. (2002). [A vertical girdle fabric in the NorthGRIP deep ice core](https://doi.org/10.3189/172756402781817301). *Ann. Glaciol.* 35, 515-520. It gives the formulas of R% (from Wallbrecher, 1978) and of the spherical aperture.

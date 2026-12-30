@@ -9,7 +9,8 @@ import numpy as np
 
 from ..pictures import ellipse_axes, line_angles, picture_points
 from ..strain import (
-    FryDiagram, WellmanDiagram, _ellipse, _wrap, outline_centres, projection_strain, rf_phi,
+    FryDiagram, WellmanDiagram, _ellipse, _wrap, matrix_strain, outline_centres, projection_strain,
+    rf_phi,
 )
 from .ellipsoid_plots import draw_ellipsoids, draw_veins
 from .fold_plots import _right
@@ -40,6 +41,8 @@ _RED = "#D55E00"
 class StrainOptions:
     diagram: str = "rf_phi"
     level: int = 5  #: of the symmetry test, in percent
+    strain_from: str = "chi2"  #: or "matrices"
+    margins: bool = False  #: error margins, only with the matrices
     normalised: bool = False
     limit: float = 0  #: half of the width of the Fry diagram, or 0 for the default
     point_size: float = 2
@@ -292,11 +295,30 @@ _DIAGRAMS = {"fry": _draw_fry, "wellman": _draw_wellman}
 
 def _draw_rf_phi(figure, item, options):
     result = rf_phi(*item.values.T, level=options.level)
+    matrices = options.strain_from == "matrices"
+    strain = matrix_strain(*item.values.T, margins=options.margins) if matrices else None
     top, base = figure.subplots(2, 1, height_ratios=[3, 2])
     result.plot(top, color=item.color, marker=item.marker)
     top.set_title(item.name, fontsize=10)
-    result.plot_chi2(base, color=item.color)
-    return result
+    if not matrices:
+        result.plot_chi2(base, color=item.color)
+        return result
+    strain.plot(top)
+    strain.plot_ellipse(base)
+    base.set_title("Strain ellipse" + (", and those of 100 draws" if options.margins else ""),
+                   fontsize=10)
+    return _MatrixResult(result, strain)
+
+
+@dataclass(frozen=True)
+class _MatrixResult:
+    """The strain of the matrices, and the symmetry test of the same objects."""
+
+    symmetry: object
+    strain: object
+
+    def __str__(self):  # the last line of the symmetry has the strain of the smallest χ²
+        return "\n".join([*str(self.symmetry).splitlines()[:2], str(self.strain)])
 
 
 def _draw_projection(figure, item, options):

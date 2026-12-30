@@ -10,6 +10,7 @@
 - Janela: um arquivo de projeto, `.pyfabric`, guarda todo o trabalho: dados, correções, filtros, opções de todas as abas, ajustes feitos à mão e o mapa. *File > Open recent* tem os últimos 10 arquivos.
 - Janela: *File > Settings* tem um modo claro e um modo escuro. Por padrão, a janela acompanha o sistema.
 - Correção na janela: uma parte da legenda podia ficar fora da figura, por exemplo com a janela maximizada.
+- Strain a partir de elipses pela média das suas matrizes de forma (Shimamoto e Ikeda, 1976), ao lado do método Rf/φ do Fabric8, com margens de erro (95%) opcionais. Na janela, *Strain ratio from*, na aba *Strain*. No código, `matrix_strain`.
 - Janela: *File > Exit* fecha o programa, também no Mac.
 - Janela: as mensagens do rodapé estão em negrito e ficam por 20 segundos.
 

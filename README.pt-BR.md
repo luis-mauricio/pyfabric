@@ -16,7 +16,7 @@ Código Python aberto para análise de dados de geologia estrutural, a partir do
 | Forma da trama | Woodcock, Vollmer, R%-G% e significância | Sim | Sim |
 | Falhas | Estrias, Hoeppener, diedros retos, razão de tensões, diagrama de Mohr | Sim | Sim |
 | Dobras | Diagrama de Fourier, isógonas de mergulho, espessura da camada | Sim | Sim |
-| Strain (deformação) | Rf/φ, Fry, projeção, Wellman, Flinn, Hsü, Talbot, diagrama de Mohr, caixa de cisalhamento | Sim | Sim |
+| Strain (deformação) | Rf/φ (também por matrizes de forma, com margens de erro), Fry, projeção, Wellman, Flinn, Hsü, Talbot, diagrama de Mohr, caixa de cisalhamento | Sim | Sim |
 | Imagens | Dobras, objetos de strain e estações de um mapa clicados em uma imagem | Sim | Sim |
 | Imagens | Lineamentos e pontos de um estereograma clicados em uma imagem | Sim | Sim |
 | Mapa estrutural | Símbolos de planos e linhas nas suas estações, com imagem, estereogramas e rosetas | Sim | Sim |

@@ -61,6 +61,7 @@ Where PyFabric calculates or draws in a different way from Fabric8, what changed
 | Rf/φ: symmetry equal to the limit | Asymmetrical | Symmetrical, as in Lisle (1985) | Symmetrical data were rejected more often | 90 |
 | Rf/φ: χ² | Classes out of place; angles rounded | Classes with the same width, without rounding. The numbers of classes and the tested ratios are the same | The strain ratio was too low | 52 |
 | Rf/φ: degrees of freedom of χ² | 8 or 2 | 7 or 1: the number of classes minus 3, as in Lisle (1985) | The fit seemed better than it is | 91 |
+| Strain from ellipses: a second method | Only the smallest χ² | The same by default. Also the mean of the shape matrices, with optional error margins | It gives the ratio and the direction directly, without steps of 0.1, and shows how precise they are | – |
 | Fry: calculated ellipse | Mean distance between all pairs | Not included; the ellipse is given by the user | It showed the shape of the picture | 53, 54 |
 | Fry: ellipse drawn on the plot | Four clicks, and axes that can be moved | Ratio, angle and size, typed or from clicks on the ends of the two axes. In the window, the ends of the axes can be dragged | It can be repeated | 58 |
 | Normalised Fry | Divides by the mean of the two radii | Divides by the sum, as in the manual of Fabric8 | Objects that touch each other are at a distance of 1. The ratio and the angle do not change | – |

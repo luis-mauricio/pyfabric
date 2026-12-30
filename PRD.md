@@ -561,9 +561,9 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 |---|---|---|
 | **11A** | 1. Corrigir textos desatualizados; 2. Testes automáticos em Windows e macOS; 3. Versão, citação e orientações para colaborar | Concluída |
 | **11B** | 5. Salvar e reabrir o trabalho; 6. Manter as outras colunas e filtrar por elas; 7. Declinação magnética | Concluída |
-| **11C** | 8. Inversão de tensões e eixos P e T; 9. Margens de erro; 10. Rf/φ pelo método das matrizes | A fazer |
+| **11C** | 8. Inversão de tensões e eixos P e T; 9. Margens de erro; 10. Rf/φ pelo método das matrizes | Em andamento |
 | **11D** | 4. Exemplos com dados reais publicados | A fazer |
-| **Depois, prioridade B** | 11. Símbolos de camadas horizontais, verticais e invertidas; 12. Troca de dados com SIG; 13. Elipses de Fry e Wellman ajustadas pelo programa; 14. Contornos de Kamb; 15. Levar para a janela o que só existe no código; 16. Relatório com todos os resultados; 17. Janela em português; 18. Dobras cônicas | A fazer |
+| **Depois, prioridade B** | 11. Símbolos de camadas horizontais, verticais e invertidas; 12. Troca de dados com SIG; 13. Elipses de Fry e Wellman ajustadas pelo programa; 14. Contornos de Kamb; 15. Levar para a janela o que só existe no código (círculos mínimos, platina universal, imagem no fundo do estereograma, grade inclinada e notação dos resultados, como N30E/30SE), e incluir a declinação magnética no notebook 1; 16. Relatório com todos os resultados; 17. Janela em português; 18. Dobras cônicas | A fazer |
 | **Depois, prioridade C** | 19. Estatística própria para eixos; 20. Tendência ao deslizamento de falhas; 21. Programa que abre sem instalar o Python; 22. Testemunhos de sondagem orientados; 23. Elipsoide 3D a partir de várias seções; 24. Menos memória com muitos dados | A fazer |
 
 #### Etapa 11B: Salvar, colunas e declinação
@@ -581,5 +581,21 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 - [x] **11B.2** Outras colunas e filtro
 - [x] **11B.3** Projeto e arquivos recentes
 - [x] **11B.4** Configurações (*File > Settings*): modo claro, modo escuro ou o do sistema, que é o padrão. Pedido do usuário em 29/12/2026
+
+#### Etapa 11C: Inversão de tensões, margens de erro e matrizes
+
+**Decisões**
+
+- **Rf/φ pelas matrizes:** média das matrizes de forma das elipses (Shimamoto e Ikeda, 1976), ao lado do menor χ², que continua a ser o padrão.
+- **Inversão de tensões:** σ1 e σ3 pela inversão linear de Michael (1984), e R pela iteração que já existe, com esses eixos. Nas simulações, essa combinação errou menos que a inversão sozinha ou os diedros. Exige pelo menos 5 falhas. O padrão continua a ser o dos diedros.
+- **Eixos P e T:** chamados *shortening* e *extension*, com P e T entre parênteses, como recomendam Marrett e Allmendinger (1990). Cada um a 45° do plano da falha; o resultado médio é a soma dos tensores, com o mesmo peso para todas as falhas. Mostram deformação, não tensão.
+- **Margens de erro:** 95%, por sorteio das medidas com repetição, 2.000 vezes (Michael, 1987). Desligadas por padrão. Os mesmos dados dão sempre a mesma margem. Com menos de 15 medidas, um aviso.
+- **Sem margem de erro:** diedros retos e Rf/φ pelo menor χ², que não foram testados. O R só pela inversão não será usado: nas simulações, a margem continha o valor verdadeiro em 59% a 84% dos casos.
+
+**Tarefas**
+
+- [x] **11C.1** Rf/φ pelas matrizes, com margens de erro
+- [ ] **11C.2** Inversão de tensões, eixos P e T e margens de σ1, σ3 e R
+- [ ] **11C.3** Margem de erro do eixo de dobra
 
 A sugestão 21 muda a forma de uso descrita no objetivo. O texto do objetivo será revisto quando ela for programada.

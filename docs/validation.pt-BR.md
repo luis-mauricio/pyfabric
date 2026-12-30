@@ -23,6 +23,8 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do PyF
 | Espessura e isógonas de mergulho | Geometria de dobras ideais: círculos concêntricos e parábolas deslocadas | Iguais: t'α = 1 na dobra paralela e cos α na similar. Com erros de 1% da espessura nos pontos, o maior erro de t'α é tipicamente 0,03 |
 | Rf/φ: razão de deformação | Elipses simuladas com deformação conhecida | Recuperada em média. Com deformação 2,5 e orientação inicial uniforme, o erro típico é 0,3 para 30 a 60 objetos e 0,13 para 200 |
 | Rf/φ: limites do teste de simetria | Simulação de dados simétricos (400 amostras para cada caso) | A tabela é igual à de Lisle (1985). A simulação dá valores **próximos**: diferenças de até 0,07, e de até 0,2 para deformação 1,5 com menos de 50 objetos |
+| Strain pelas matrizes de forma | Três matrizes médias da tabela I de Shimamoto e Ikeda (1976); deformações exatas e simuladas | As três razões coincidem (1,045, 1,066 e 1,089). Os ângulos da tabela estão a 90° dos da equação 5 do artigo: são os do eixo curto. Com deformações conhecidas, o eixo longo sai na direção certa |
+| Margens de erro do strain pelas matrizes | 400 amostras simuladas para cada caso, com deformações 1,5, 2,5 e 4 | As margens de 95% contêm a razão verdadeira em 91% a 96% das amostras com 15 a 150 objetos, e em 88% a 89% com 10. A direção: 89% a 96%, e 88% a 90% |
 | Diagrama de Fry | Pontos simulados com deformação conhecida | A área vazia tem a forma da elipse de deformação |
 | Método de projeção | Elipses de forma conhecida e objetos simulados | Igual para elipses idênticas; para 500 objetos em qualquer direção e deformação 2, R de 1,9 a 2,1 |
 | Diagrama de Wellman | Linhas com deformação conhecida | Todos os pontos ficam na elipse de deformação |
@@ -104,6 +106,8 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 **Deformação a partir de objetos.**
 - Os três métodos supõem que, antes da deformação, os objetos não tinham orientação preferencial ou tinham espaçamento uniforme. Eles medem a deformação dos objetos, que pode ser menor que a da rocha se a matriz for menos resistente.
 - "Symmetrical" (simétrico) no método Rf/φ não prova isso. Em simulações com deformação 2, objetos já alinhados com a deformação, ou perpendiculares a ela, passaram no teste em 78% a 100% das amostras, e a razão de deformação variou de 1,2 a 4,9.
+- A média das matrizes de forma tem o mesmo limite: os objetos não podem ter tido orientação preferencial antes da deformação. As margens de erro não mostram esse problema.
+- Com deformação fraca, a média das matrizes sai alta em média: sem nenhuma deformação, 60 objetos dão 1,05. As margens de erro começam então em 1,00, e o programa avisa que pode não haver deformação. Com deformação 1,1 e 10 objetos, as margens contêm a razão verdadeira em só 82% das amostras.
 - A média harmônica de Rf fica sempre acima da razão de deformação, principalmente em deformações pequenas.
 - No método de Fry, a elipse é ajustada a olho. Duas pessoas podem encontrar valores diferentes.
 - Lisle (1985) foi lido no original: o índice de simetria, as médias e os 50 limites da tabela 4.1 são iguais. Ele usa 5, 10 ou 20 classes no χ², conforme o número de objetos. O PyFabric mantém as 4 ou 10 do Fabric8: em simulações com deformação 2, o resultado médio ficou entre 1,99 e 2,01 com qualquer uma delas.
@@ -160,6 +164,9 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 - Fisher, R. A. (1953). Dispersion on a sphere. *Proc. R. Soc. London A* 217, 295-305.
 - Langway, C. C. (1958). [Ice fabrics and the universal stage](https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-7e92-4ef8-e053-411ac80adeb3/content). SIPRE Technical Report 62.
 - Lisle, R. J. (1985). *Geological Strain Analysis: A Manual for the Rf/φ Method*. Pergamon.
+- Michael, A. J. (1987). [Use of focal mechanisms to determine stress: a control study](https://doi.org/10.1029/JB092iB01p00357). *J. Geophys. Res.* 92(B1), 357-368. Só os trechos sobre as margens de erro foram lidos.
+- Mulchrone, K. F., O'Sullivan, F. e Meere, P. A. (2003). [Finite strain estimation using the mean radial length of elliptical objects with bootstrap confidence intervals](https://doi.org/10.1016/S0191-8141(02)00049-4). *J. Struct. Geol.* 25, 529-539. Só os trechos sobre as margens de erro foram lidos.
+- Shimamoto, T. e Ikeda, Y. (1976). [A simple algebraic method for strain estimation from deformed ellipsoidal objects. 1. Basic theory](https://doi.org/10.1016/0040-1951(76)90107-4). *Tectonophysics* 36, 315-337. A parte em duas dimensões foi lida.
 - Talbot, C. J. (1970). [The minimum strain ellipsoid using deformed quartz veins](https://doi.org/10.1016/0040-1951(70)90027-2). *Tectonophysics* 9, 47-76.
 - Wallbrecher, E., Fritz, H. and Unzog, W. (1996). Estimation of the shape factor of a palaeostress ellipsoid by comparison with theoretical slickenline patterns and application of an eigenvalue method. *Tectonophysics* 255, 177.
 - Wang, Y. et al. (2002). [A vertical girdle fabric in the NorthGRIP deep ice core](https://doi.org/10.3189/172756402781817301). *Ann. Glaciol.* 35, 515-520. Traz as fórmulas de R% (de Wallbrecher, 1978) e da abertura esférica.

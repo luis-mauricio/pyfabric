@@ -11,8 +11,14 @@ Fry, N. (1979). Random point distributions and strain measurement in rocks.
 Tectonophysics 60, 89-105.
 Lisle, R. J. (1985). Geological Strain Analysis: A Manual for the Rf/φ Method.
 Pergamon.
+Michael, A. J. (1987): see margins.py, for the error margins.
+Mulchrone, K. F., O'Sullivan, F., Meere, P. A. (2003). Finite strain estimation using
+the mean radial length of elliptical objects with bootstrap confidence intervals.
+J. Struct. Geol. 25, 529-539.
 Panozzo, R. H. (1984). Two-dimensional strain from the orientation of lines in a
 plane. J. Struct. Geol. 6, 215-221.
+Shimamoto, T., Ikeda, Y. (1976). A simple algebraic method for strain estimation
+from deformed ellipsoidal objects. 1. Basic theory. Tectonophysics 36, 315-337.
 Wellman, H. W. (1962). A graphical method for analysing fossil distortion caused by
 tectonic deformation. Geol. Mag. 99, 348-352.
 """
@@ -24,6 +30,7 @@ import numpy as np
 from matplotlib.ticker import FixedLocator, NullLocator
 
 from .fabric_shape import _COLOURS
+from .margins import FEW, SAMPLES, draws, limits
 
 # Critical values of the symmetry index (Lisle, 1985, table 4.1): lower values show an
 # initial preferred orientation. The classes are from Fabric8. Rows: harmonic mean of Rf
@@ -155,6 +162,20 @@ def _chi2(ratios, angles, strain):
     return float(((counts - n / classes) ** 2).sum() / (n / classes))
 
 
+def _objects(ratios, angles):
+    """Ratios and angles as arrays, after checking them."""
+    ratios, angles = np.atleast_1d(_finite(ratios, "ratios")), np.atleast_1d(
+        _finite(angles, "angles"))
+    if ratios.shape != angles.shape or ratios.ndim != 1:
+        raise ValueError(f"{ratios.size} ratios and {angles.size} angles: give one for each object")
+    n = len(ratios)
+    if n < 5:
+        raise ValueError(f"at least 5 objects are needed, got {n}")
+    if (ratios < 1).any():
+        raise ValueError("ratios must be at least 1: long axis divided by short axis")
+    return ratios, _wrap(angles)
+
+
 def rf_phi(ratios, angles, level=5):
     """Strain from the shape and the orientation of elliptical objects (Rf/φ method).
 
@@ -170,18 +191,10 @@ def rf_phi(ratios, angles, level=5):
     It is only valid for objects without a preferred orientation before the strain.
     The symmetry test does not notice every case: see RfPhi.is_symmetric.
     """
-    ratios, angles = np.atleast_1d(_finite(ratios, "ratios")), np.atleast_1d(
-        _finite(angles, "angles"))
-    if ratios.shape != angles.shape or ratios.ndim != 1:
-        raise ValueError(f"{ratios.size} ratios and {angles.size} angles: give one for each object")
+    ratios, angles = _objects(ratios, angles)
     n = len(ratios)
-    if n < 5:
-        raise ValueError(f"at least 5 objects are needed, got {n}")
-    if (ratios < 1).any():
-        raise ValueError("ratios must be at least 1: long axis divided by short axis")
     if level not in _SYMMETRY_LIMITS:
         raise ValueError(f"level must be 5 or 10, got {level!r}")
-    angles = _wrap(angles)
     harmonic = float(n / (1 / ratios).sum())
     double = np.radians(2 * angles)
     sine, cosine = np.sin(double).sum(), np.cos(double).sum()
@@ -203,6 +216,135 @@ def rf_phi(ratios, angles, level=5):
         _symmetry_limit(n, harmonic, level), level, float(tested[best]),
         float(values[best]), 7 if n >= 50 else 1, tested, values,
     )
+
+
+# Mean of the shape matrices
+
+
+@dataclass(frozen=True)
+class MatrixStrain:
+    """Results of matrix_strain. Angles in degrees, from the horizontal, counterclockwise."""
+
+    ratios: np.ndarray = field(repr=False)
+    angles: np.ndarray = field(repr=False)
+    strain_ratio: float  #: axial ratio of the strain ellipse
+    angle: float  #: long axis of the strain ellipse
+    #: Limits of the strain ratio (95%), or None if the margins were not asked for.
+    ratio_margin: tuple[float, float] | None = None
+    #: Limits of the long axis, from the first one counterclockwise to the second one.
+    #: None also if the direction is not defined, because there may be no strain.
+    angle_margin: tuple[float, float] | None = None
+    #: Strain ratio and long axis of each draw.
+    draws: np.ndarray | None = field(default=None, repr=False)
+
+    @property
+    def may_have_no_strain(self):
+        """True if the margins include a circle, and None without margins."""
+        return None if self.ratio_margin is None else self.ratio_margin[0] == 1
+
+    def plot(self, ax, color="black", **options):
+        """Mark the strain on an Rf/φ diagram, with the margins. Returns the axes."""
+        ax.plot(self.strain_ratio, self.angle, **{
+            "marker": "D", "markersize": 7, "color": color, "markeredgecolor": "white",
+            "linestyle": "none", "zorder": 5, **options})
+        if self.ratio_margin is not None:
+            ax.plot(self.ratio_margin, [self.angle] * 2, color=color, linewidth=2, zorder=4)
+        if self.angle_margin is not None:
+            low, high = self.angle_margin
+            pieces = [(low, high)] if low <= high else [(low, 90), (-90, high)]
+            for piece in pieces:
+                ax.plot([self.strain_ratio] * 2, piece, color=color, linewidth=2, zorder=4)
+        return ax
+
+    def plot_ellipse(self, ax=None, color="black", **options):
+        """Draw the strain ellipse over those of 100 draws. Returns the Matplotlib axes."""
+        ax = plt.subplots(figsize=(4, 4))[1] if ax is None else ax
+        largest = self.strain_ratio
+        if self.draws is not None:
+            some = self.draws[:100]
+            largest = max(largest, some[:, 0].max())
+            for ratio, angle in some:
+                ax.plot(*_ellipse(np.sqrt(ratio), 1 / np.sqrt(ratio), angle), color="0.6",
+                        linewidth=0.5, alpha=0.5)
+        size = np.sqrt(self.strain_ratio)
+        ax.plot(*_ellipse(size, 1 / size, self.angle),
+                **{"color": color, "linewidth": 1.8, **options})
+        limit = 0.55 * np.sqrt(largest)
+        ax.set(xlim=(-limit, limit), ylim=(-limit, limit), aspect="equal")
+        ax.set_axis_off()
+        return ax
+
+    def __str__(self):
+        lines = [f"Mean of the shape matrices of {len(self.ratios)} objects: strain ratio "
+                 f"Rs = {self.strain_ratio:.2f}, long axis at φ = {self.angle:.0f}°"]
+        if self.ratio_margin is not None:
+            low, high = self.ratio_margin
+            text = f"95% margins, from {SAMPLES} draws: Rs from {low:.2f} to {high:.2f}"
+            if self.angle_margin is not None:
+                text += " and φ from {:.0f}° to {:.0f}°".format(*self.angle_margin)
+            lines.append(text)
+            if self.may_have_no_strain:
+                lines.append("There may be no strain, so φ has no meaning")
+            if len(self.ratios) < FEW:
+                lines.append(f"With fewer than {FEW} objects, the margins may be too narrow")
+        return "\n".join(lines)
+
+
+def _matrix_mean(ratios, angles):
+    """Ratio and long axis of the ellipse with the mean of the shape matrices, by rows."""
+    a = np.radians(2 * angles)
+    # Components of the shape matrix [[f, h], [h, g]]: (f + g) / 2, (g - f) / 2 and -h.
+    half = (ratios - 1 / ratios) / 2
+    mean = ((ratios + 1 / ratios) / 2).mean(axis=-1)
+    x, y = (half * np.cos(a)).mean(axis=-1), (half * np.sin(a)).mean(axis=-1)
+    size = np.hypot(x, y)
+    return np.sqrt((mean + size) / (mean - size)), np.degrees(np.arctan2(y, x)) / 2
+
+
+def matrix_strain(ratios, angles, margins=False):
+    """Strain from elliptical objects, by the mean of their shape matrices.
+
+    ratios: long axis divided by short axis of each object (Rf), at least 1.
+    angles: long axes, in degrees from the horizontal, counterclockwise (φ).
+    margins: True to calculate also the 95% error margins, by resampling.
+
+    Method of Shimamoto and Ikeda (1976), which is not in Fabric8. It gives the ratio
+    and the direction directly, without testing values and without classes of angles.
+    As in rf_phi, it is only valid for objects without a preferred orientation before
+    the strain. The symmetry test of rf_phi can show some of the cases that are not.
+
+    The lower limit of the ratio is 1 if a circle is among the 95% of the draws that
+    are closest to the result: then the direction of the strain is not defined.
+    """
+    ratios, angles = _objects(ratios, angles)
+    ratio, angle = map(float, _matrix_mean(ratios, angles))
+    if not margins:
+        return MatrixStrain(ratios, angles, ratio, angle)
+    found = np.concatenate([np.column_stack(_matrix_mean(ratios[i], angles[i]))
+                            for i in draws(len(ratios))])
+    low, high = limits(found[:, 0])
+    turn = _wrap(found[:, 1] - angle)
+    angle_margin = tuple(float(_wrap(angle + one)) for one in limits(turn))
+    if _reaches_circle(found, ratio, angle):
+        low, angle_margin = 1.0, None
+    return MatrixStrain(ratios, angles, ratio, angle, (low, high), angle_margin, found)
+
+
+def _reaches_circle(found, ratio, angle):
+    """True if a circle is as close to the result as 95% of the draws.
+
+    Each ellipse is a point at the distance ln(ratio) from the circle, in the direction
+    of twice its angle. The distances are measured in relation to the scatter.
+    """
+    def points(ratio, angle):
+        a = np.radians(2 * np.asarray(angle))
+        return np.log(ratio) * np.array([np.cos(a), np.sin(a)])
+
+    away = points(*found.T) - points(ratio, angle)[:, None]
+    weights = np.linalg.inv(np.cov(away) + 1e-12 * np.eye(2))  # also for equal objects
+    distances = np.einsum("in,ij,jn->n", away, weights, away)
+    circle = points(ratio, angle)
+    return bool(circle @ weights @ circle <= np.quantile(distances, 0.95))
 
 
 # Fry

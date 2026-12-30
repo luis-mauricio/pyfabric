@@ -16,7 +16,7 @@ Open Python code for structural geology data analysis, based on the methods of F
 | Shape of the fabric | Woodcock, Vollmer, R%-G% and significance | Yes | Yes |
 | Faults | Striations, Hoeppener, right dihedra, stress ratio, Mohr diagram | Yes | Yes |
 | Folds | Fourier diagram, dip isogons, layer thickness | Yes | Yes |
-| Strain | Rf/φ, Fry, projection, Wellman, Flinn, Hsü, Talbot, Mohr diagram, shear box | Yes | Yes |
+| Strain | Rf/φ (also by shape matrices, with error margins), Fry, projection, Wellman, Flinn, Hsü, Talbot, Mohr diagram, shear box | Yes | Yes |
 | Pictures | Folds, strain objects and stations of a map clicked on a picture | Yes | Yes |
 | Pictures | Lineaments and points of a stereonet clicked on a picture | Yes | Yes |
 | Structural map | Symbols of planes and lines at their stations, with a picture, stereonets and rose diagrams | Yes | Yes |

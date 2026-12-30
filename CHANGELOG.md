@@ -10,6 +10,7 @@
 - Window: a project file, `.pyfabric`, keeps all the work: data, corrections, filters, options of all the tabs, adjustments made by hand and the map. *File > Open recent* has the last 10 files.
 - Window: *File > Settings* has a light mode and a dark mode. By default, the window follows the system.
 - Correction in the window: a part of the legend could be outside the figure, for example in a maximized window.
+- Strain from ellipses by the mean of their shape matrices (Shimamoto and Ikeda, 1976), beside the Rf/φ method of Fabric8, with optional error margins (95%). In the window, *Strain ratio from*, in the tab *Strain*. In the code, `matrix_strain`.
 - Window: *File > Exit* closes the program, also on the Mac.
 - Window: the messages at the bottom are in bold and stay for 20 seconds.
 

@@ -17,8 +17,8 @@ from matplotlib.figure import Figure
 from pyfabric import (
     FryDiagram, Line, Plane, StrainMohrDiagram, VollmerDiagram, WellmanDiagram,
     WoodcockDiagram, angle_between, circular_statistics, dip_isogons, fabric_indices,
-    find_clusters, fold_shape, intersection, line_from_pitch, mean_orientation,
-    outline_centres, pitch, plane_from_lines, project, projection_strain, read_ellipses,
+    find_clusters, fold_shape, intersection, line_from_pitch, matrix_strain,
+    mean_orientation, outline_centres, pitch, plane_from_lines, project, projection_strain, read_ellipses,
     read_ellipsoids, read_faults, read_folds, read_lines, read_markers, read_outlines,
     read_planes, read_stations, read_thicknesses, read_veins, rf_phi, right_dihedra, rotate,
     significance, strain_along_line, stress_on_plane, stress_ratio, symmetry_plane, talbot,
@@ -263,6 +263,7 @@ from PySide6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
 from pyfabric.gui import project as project_file, settings  # noqa: E402
 from pyfabric.gui.open_dialog import OpenDialog, guess  # noqa: E402
+from pyfabric.gui.panels import StrainPanel  # noqa: E402
 from pyfabric.gui.window import Window  # noqa: E402
 
 
@@ -2025,6 +2026,29 @@ def test_strain_diagrams_are_those_of_the_library():
     np.testing.assert_allclose(
         plot.points, WellmanDiagram(*pairs, ax=Figure().add_subplot()).points)
     assert "not a result" in text
+
+
+def test_strain_of_the_matrices_in_the_window(app):
+    figure, options = Figure(), StrainOptions(strain_from="matrices")
+    item, objects = strain_set("ellipses"), read_ellipses(file("ellipses.csv"))
+    text = draw_strain(figure, [item], item, options)[2]
+    assert str(matrix_strain(*objects)) in text
+    assert "Symmetry 0.95" in text and "χ²" not in text and "95% margins" not in text
+    options.margins = True
+    text = draw_strain(figure, [item], item, options)[2]
+    assert str(matrix_strain(*objects, margins=True)) in text
+    panel = StrainPanel()
+    assert panel.options.strain_from == "chi2" and not panel.controls["margins"].isEnabled()
+    box = panel.controls["strain_from"]
+    box.setCurrentIndex(box.findData("matrices"))
+    assert panel.controls["margins"].isEnabled()
+    panel.controls["margins"].setChecked(True)
+    other = StrainPanel()
+    other.restore(panel.state())
+    assert other.options.strain_from == "matrices" and other.options.margins
+    old = {k: v for k, v in panel.state().items() if k not in ("strain_from", "margins")}
+    other.restore(old)  # a project of an earlier version
+    assert other.options.strain_from == "chi2" and not other.options.margins
 
 
 def test_strain_without_a_result():

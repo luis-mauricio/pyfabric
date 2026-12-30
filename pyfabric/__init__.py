@@ -50,7 +50,9 @@ from .rose import RoseDiagram, rose_sectors
 from .shear import flatten, flatten_image, simple_shear, simple_shear_image
 from .statistics import circular_statistics, mean_orientation, principal_axes
 from .stereonet import Stereonet
-from .strain import FryDiagram, WellmanDiagram, outline_centres, projection_strain, rf_phi
+from .strain import (
+    FryDiagram, WellmanDiagram, matrix_strain, outline_centres, projection_strain, rf_phi,
+)
 from .tables import (
     DataError,
     read_centres,
@@ -111,6 +113,7 @@ __all__ = [
     "line_angles",
     "line_directions",
     "line_from_pitch",
+    "matrix_strain",
     "mean_orientation",
     "outline_centres",
     "parse_line",

@@ -5,7 +5,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 
-from pyfabric import FryDiagram, outline_centres, projection_strain, rf_phi
+from pyfabric import FryDiagram, matrix_strain, outline_centres, projection_strain, rf_phi
+from pyfabric import margins as margins_file
 from pyfabric.strain import _SYMMETRY_LIMITS, _initial_angles, _wrap
 
 
@@ -172,6 +173,107 @@ def test_rf_phi_errors(ratios, angles, message):
         rf_phi(ratios, angles)
     with pytest.raises(ValueError, match="level"):
         rf_phi([2] * 5, [1] * 5, level=1)
+
+
+# Mean of the shape matrices
+
+
+@pytest.mark.parametrize("f, g, h, ratio, angle", [
+    (1.097, 1.144, -0.043, 1.045, 120.3), (1.206, 1.302, -0.063, 1.066, 116.2),
+    (1.490, 1.670, -0.100, 1.089, 114.0)])
+def test_ellipse_of_a_mean_matrix(f, g, h, ratio, angle):
+    """Table I of Shimamoto and Ikeda (1976): means of 50 objects, F, G and H.
+
+    With equation 5 of the article, a negative H is a long axis between 0 and 90, so the
+    angle of the table is that of the short axis. The objects here have the same mean.
+    """
+    mean, x, y = (f + g) / 2, (g - f) / 2, -h
+    size = np.hypot(x, y)
+    axis = np.degrees(np.arctan2(y, x)) / 2
+    # Equal ratios at the same distance on each side of the long axis.
+    rf = mean + np.sqrt(mean**2 - 1)
+    apart = np.degrees(np.arccos(size / np.sqrt(mean**2 - 1))) / 2
+    result = matrix_strain([rf] * 6, [axis - apart, axis + apart] * 3)
+    assert result.strain_ratio == pytest.approx(ratio, abs=0.0015)
+    assert result.angle + 90 == pytest.approx(angle, abs=0.5)
+
+
+@pytest.mark.parametrize("angle", (0, 30, -60, 90))
+def test_matrices_find_a_known_strain(angle):
+    # Pairs of perpendicular objects have a circle as their mean before the strain.
+    ratios, angles = [], []
+    for ratio, before in ((1.5, 10), (1.5, 100), (3, 35), (3, 125), (2, 60), (2, 150)):
+        long, size, _ = np.linalg.svd(stretch(2.5, angle) @ stretch(ratio, before))
+        ratios.append(size[0] / size[1])
+        angles.append(np.degrees(np.arctan2(long[1, 0], long[0, 0])))
+    result = matrix_strain(ratios, angles)
+    assert result.strain_ratio == pytest.approx(2.5)
+    assert abs(_wrap(result.angle - angle)) < 1e-6
+    assert result.ratio_margin is None and result.may_have_no_strain is None
+
+
+def test_margins_hold_the_strain():
+    rng, ratio, angle = np.random.default_rng(21), 0, 0
+    for _ in range(200):
+        result = matrix_strain(*ellipses(rng, 60, 2, 88), margins=True)
+        low, high = result.ratio_margin
+        assert 1 < low < result.strain_ratio < high
+        ratio += low <= 2 <= high
+        first, last = result.angle_margin
+        angle += (88 - first) % 180 <= (last - first) % 180
+    assert 0.9 <= ratio / 200 <= 0.99 and 0.9 <= angle / 200 <= 0.99
+
+
+def test_margins_without_strain():
+    rng, circles = np.random.default_rng(22), 0
+    for _ in range(100):
+        result = matrix_strain(*ellipses(rng, 60, 1, 0), margins=True)
+        circles += result.may_have_no_strain
+        assert result.may_have_no_strain == (result.angle_margin is None)
+    assert circles >= 88
+    assert "may be no strain" in str(matrix_strain(*ellipses(rng, 60, 1, 0), margins=True))
+
+
+def test_margins_of_equal_objects():
+    result = matrix_strain([2] * 5, [90] * 5, margins=True)
+    assert result.ratio_margin == pytest.approx((2, 2)) and not result.may_have_no_strain
+    assert "too narrow" in str(result)
+    assert matrix_strain([1] * 5, [40] * 5, margins=True).may_have_no_strain
+
+
+def test_margins_can_be_repeated_and_turned():
+    rf, phi = ellipses(np.random.default_rng(23), 40, 2, 10)
+    first = matrix_strain(rf, phi, margins=True)
+    assert first.ratio_margin == matrix_strain(rf, phi, margins=True).ratio_margin
+    turned = matrix_strain(rf, phi + 77, margins=True)
+    assert turned.ratio_margin == pytest.approx(first.ratio_margin)
+    assert _wrap(np.subtract(turned.angle_margin, 77)) == pytest.approx(first.angle_margin)
+
+
+def test_draws_in_blocks(monkeypatch):
+    whole = np.concatenate(list(margins_file.draws(40)))
+    monkeypatch.setattr(margins_file, "_AT_ONCE", 1000)
+    blocks = list(margins_file.draws(40))
+    assert len(blocks) > 1 and (np.concatenate(blocks) == whole).all()
+    assert whole.shape == (margins_file.SAMPLES, 40) and whole.min() == 0 and whole.max() == 39
+
+
+def test_matrix_plots_and_text():
+    result = matrix_strain(*ellipses(np.random.default_rng(1), 40, 2, 89), margins=True)
+    first, last = result.angle_margin
+    assert first > 0 > last  # from one side of the vertical to the other
+    ax = result.plot(rf_phi(result.ratios, result.angles).plot())
+    assert ax.get_ylim() == (-90, 90)
+    result.plot_ellipse()
+    assert "95% margins, from 2000 draws" in str(result) and "too narrow" not in str(result)
+    matrix_strain(result.ratios, result.angles).plot_ellipse()
+
+
+def test_matrix_errors():
+    with pytest.raises(ValueError, match="at least 5"):
+        matrix_strain([2] * 4, [1] * 4)
+    with pytest.raises(ValueError, match="at least 1"):
+        matrix_strain([0.5] * 5, [1] * 5)
 
 
 # Fry

@@ -554,6 +554,9 @@ class StrainPanel(Options):
 
         self.title("Rf/φ")
         self.choice("level", "Symmetry test", [("5% level", 5), ("10% level", 10)])
+        self.choice("strain_from", "Strain ratio from", [
+            ("Smallest χ² (Fabric8)", "chi2"), ("Mean of the matrices", "matrices")])
+        self.check("margins", "Error margins (95%)")
         group("rf_phi")
         self.title("Fry")
         self.check("normalised", "Normalised by the radii")
@@ -661,6 +664,10 @@ class StrainPanel(Options):
             for row in rows:
                 self.form.setRowVisible(row, diagram in diagrams)
         controls["level"].setEnabled(diagram == "rf_phi")
+        matrices = self.options.strain_from == "matrices"
+        controls["margins"].setEnabled(matrices)
+        controls["margins"].setToolTip("" if matrices else tr(
+            "Only for the mean of the matrices"))
         radii = diagram == "fry" and has_radii(self.set)
         controls["normalised"].setEnabled(radii or (diagram == "fry" and self.options.normalised))
         controls["normalised"].setToolTip("" if radii else tr(

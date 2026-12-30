@@ -61,6 +61,7 @@ Onde o PyFabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Rf/φ: simetria igual ao limite | Assimétrico | Simétrico, como em Lisle (1985) | Dados simétricos eram reprovados com mais frequência | 90 |
 | Rf/φ: χ² | Classes fora do lugar; ângulos arredondados | Classes de mesma largura, sem arredondamento. O número de classes e as razões testadas são os mesmos | A razão de deformação saía baixa | 52 |
 | Rf/φ: graus de liberdade do χ² | 8 ou 2 | 7 ou 1: o número de classes menos 3, como em Lisle (1985) | O ajuste parecia melhor do que é | 91 |
+| Strain a partir de elipses: um segundo método | Só o menor χ² | O mesmo, por padrão. Também a média das matrizes de forma, com margens de erro opcionais | Dá a razão e a direção diretamente, sem passos de 0,1, e mostra a precisão delas | – |
 | Fry: elipse calculada | Distância média entre todos os pares | Não incluída; a elipse é informada pelo usuário | Mostrava o formato da imagem | 53, 54 |
 | Fry: elipse desenhada no gráfico | Quatro cliques, e eixos que podem ser movidos | Razão, ângulo e tamanho, digitados ou obtidos com cliques nas pontas dos dois eixos. Na janela, as pontas dos eixos podem ser arrastadas | Pode ser repetido | 58 |
 | Fry normalizado | Divide pela média dos dois raios | Divide pela soma, como no manual do Fabric8 | Objetos que se tocam ficam à distância 1. A razão e o ângulo não mudam | – |
