@@ -1039,7 +1039,7 @@ class Window(QtWidgets.QMainWindow):
         self.rose_panel.show_sets([item for item in self.sets if item.visible])
         self.folds_panel.show_sets(self.sets, self.selected)
         self.strain_panel.show_sets(self.sets)
-        self.map_panel.show_sets(self.sets)
+        self.map_panel.show_sets(self.sets, self.selected)
         plot = self.tabs.currentWidget()
         plot.toolbar.update()  # forgets the zoom of the previous drawing
         stress = None

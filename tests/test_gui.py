@@ -3534,3 +3534,33 @@ def test_real_data_in_the_window(window):
     window.set_filter("polarity", ["overturned"])
     window.tabs.setCurrentWidget(window.stereonet)
     assert "n = 133" in window.results.toPlainText()
+
+
+def test_foliation_on_the_map(window, tmp_path):
+    dialog = OpenDialog(file("real/weissenstein_beds.csv"))
+    dialog.accept()
+    beds = dialog.result_sets[0]
+    window.add_set(beds)
+    foliation = DataSet("S1", "planes", [[10, 50, 47.25, 7.5], [10, 0, 47.26, 7.51]],
+                        system="geographic")
+    window.add_set(foliation)
+    window.tabs.setCurrentWidget(window.map)
+    panel = window.map_panel
+    assert window.selected is foliation and panel.surface.isEnabled()
+    panel.surface.setCurrentIndex(panel.surface.findData("foliation"))
+    assert (foliation.surface, beds.surface) == ("foliation", "bedding")
+    assert "133 overturned" in window.results.toPlainText()
+    assert foliation.derive("a").surface == "foliation"
+    window.list.setCurrentRow(0)
+    assert panel.surface.currentData() == "bedding"
+    path = tmp_path / "a.pyfabric"
+    window.save_project(path)
+    window.open(path)
+    assert [item.surface for item in window.sets] == ["bedding", "foliation"]
+    # The foliation has no overturned beds, and the only symbol of Fabric8 has no kinds.
+    window.list.setCurrentRow(0)
+    panel.surface.setCurrentIndex(panel.surface.findData("foliation"))
+    assert "overturned" not in window.results.toPlainText() and not panel.column.isEnabled()
+    symbols = panel.controls["symbols"]
+    symbols.setCurrentIndex(symbols.findData("fabric8"))
+    assert not panel.surface.isEnabled() and "n = 719" in window.results.toPlainText()

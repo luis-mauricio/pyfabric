@@ -563,7 +563,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 | **11B** | 5. Salvar e reabrir o trabalho; 6. Manter as outras colunas e filtrar por elas; 7. Declinação magnética | Concluída |
 | **11C** | 8. Inversão de tensões e eixos P e T; 9. Margens de erro; 10. Rf/φ pelo método das matrizes | Concluída |
 | **11D** | 4. Exemplos com dados reais publicados | Concluída |
-| **11E** | 11. Símbolos de camadas horizontais, verticais e invertidas | Em andamento |
+| **11E** | 11. Símbolos de camadas horizontais, verticais e invertidas | Concluída |
 | **Depois, prioridade B** | 12. Troca de dados com SIG; 13. Elipses de Fry e Wellman ajustadas pelo programa; 14. Contornos de Kamb; 15. Levar para a janela o que só existe no código (círculos mínimos, platina universal, imagem no fundo do estereograma, grade inclinada e notação dos resultados, como N30E/30SE), e incluir a declinação magnética no notebook 1; 16. Relatório com todos os resultados; 17. Janela em português; 18. Dobras cônicas | A fazer |
 | **Depois, prioridade C** | 19. Estatística própria para eixos; 20. Tendência ao deslizamento de falhas; 21. Programa que abre sem instalar o Python; 22. Testemunhos de sondagem orientados; 23. Elipsoide 3D a partir de várias seções; 24. Menos memória com muitos dados | A fazer |
 
@@ -626,11 +626,12 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 - **Símbolo inicial:** o do padrão americano. O símbolo único do Fabric8 continua em uma opção. Nenhum valor calculado muda.
 - **Horizontal e vertical:** quando o ângulo se arredonda para 0 ou 90. Sem o número.
 - **Camadas invertidas:** na janela, por uma coluna dos dados e um valor dela. O programa os escolhe se o valor for `overturned`, `inverted`, `invertida`, `invertido` ou `überkippt`. No código, `overturned` em `planes`. Uma camada horizontal ou vertical mantém o seu próprio símbolo.
+- **Acamamento ou foliação:** escolhido em cada conjunto de dados e guardado no projeto. O inicial é acamamento. A foliação não tem camadas invertidas.
 - **De fora:** camadas invertidas em mais de 180°, a bolinha de topo conhecido, clivagem, bandamento ígneo e os outros tipos do padrão.
 
 **Tarefas**
 
 - [x] **11E.1** Símbolos horizontais, verticais e invertidos, no código e na janela
-- [ ] **11E.2** Escolher acamamento (traço) ou foliação (triângulo) para cada conjunto de dados
+- [x] **11E.2** Escolher acamamento (traço) ou foliação (triângulo) para cada conjunto de dados
 
 A sugestão 21 muda a forma de uso descrita no objetivo. O texto do objetivo será revisto quando ela for programada.

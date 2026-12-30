@@ -16,7 +16,8 @@
 - Estereograma: margem de erro (95%) do eixo 1 de uma guirlanda, como o eixo de dobra. Na janela, *Error margin of axis 1*, abaixo de *Mean, axes and cones*. No código, `girdle_axis`.
 - Exemplo com dados reais: 719 camadas de uma dobra no Jura suíço, em `data/real`, e o notebook 12.
 - Exemplo com falhas reais: 23 falhas do Rifte Albertino, em Uganda, e o notebook 13, comparado com uma inversão de tensões publicada.
-- Mapa: símbolos do padrão americano (FGDC) para camadas horizontais, verticais e invertidas, e para linhas horizontais e verticais. Na janela, *Symbols* e *Overturned beds*, na aba *Map*. O símbolo único do Fabric8 continua disponível.
+- Mapa: símbolos do padrão americano (FGDC) para camadas horizontais, verticais e invertidas, e para linhas horizontais e verticais. Na janela, *Symbols* e *Overturned beds*, na aba *Map*. O símbolo único do Fabric8 continua disponível. Cada conjunto de dados pode ser acamamento ou foliação, em *Selected planes* ou com `kind="foliation"`.
+- Correção: as latitudes de um mapa largo ficavam umas sobre as outras.
 - O método dos agrupamentos (Clodat) foi conferido com o exemplo publicado por Wallbrecher (1978).
 - Janela: *File > Exit* fecha o programa, também no Mac.
 - Janela: as mensagens do rodapé estão em negrito e ficam por 20 segundos.

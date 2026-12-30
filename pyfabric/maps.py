@@ -21,7 +21,7 @@ _STRIKE = Shape(
 )
 
 
-# Symbols of the American standard (FGDC-STD-013-2006), sections 6 and 9. The unit is half
+# Symbols of the American standard (FGDC-STD-013-2006), sections 6, 8 and 9. The unit is half
 # of the strike line for planes, and the arrow for lines.
 _CROSS = Shape([(-1, 0), (1, 0), (0, -1), (0, 1)],
                [Shape.MOVETO, Shape.LINETO, Shape.MOVETO, Shape.LINETO])
@@ -34,9 +34,16 @@ def _scaled(shape, factor):
 _HORIZONTAL_PLANE = _scaled(Shape.make_compound_path(Shape.unit_circle(), _CROSS), 0.5)
 _VERTICAL_PLANE = Shape([(-1, 0), (1, 0), (0, -0.4), (0, 0.4)], _CROSS.codes)
 _OVERTURNED = Shape.make_compound_path(_STRIKE, _scaled(Shape.arc(180, 360), 0.25))
+_DIAMOND = Shape([(0, 1), (1, 0), (0, -1), (-1, 0), (0, 1)], closed=True)
+_FOLIATION = Shape.make_compound_path(
+    _STRIKE, Shape([(-0.4, 0), (0, 0.4), (0.4, 0)]))
+_HORIZONTAL_FOLIATION = Shape.make_compound_path(
+    _scaled(Shape.unit_circle(), 0.5),
+    _scaled(Shape.make_compound_path(_DIAMOND, _CROSS), 0.3 * np.sqrt(2)))
+_VERTICAL_FOLIATION = Shape.make_compound_path(_VERTICAL_PLANE, _scaled(_DIAMOND, 0.4))
 _VERTICAL_LINE = Shape.make_compound_path(
     _scaled(_CROSS, 0.375),
-    Shape([(0, 0.115), (0.115, 0), (0, -0.115), (-0.115, 0), (0, 0.115)], closed=True),
+    _scaled(_DIAMOND, 0.115),
 )
 
 
@@ -52,7 +59,11 @@ def _arrow(tip):
 _ARROWS = {"tail": _arrow(1), "tip": _arrow(0)}
 _HORIZONTAL_LINE = Shape.make_compound_path(
     _arrow(0.5), _arrow(0.5).transformed(Affine2D().rotate_deg(180)))
+_LABEL = 8  # size of the coordinates, in points
 SYMBOLS = ("standard", "fabric8")
+#: Symbols of the inclined, horizontal and vertical planes of each kind.
+_PLANES = {"bedding": (_STRIKE, _HORIZONTAL_PLANE, _VERTICAL_PLANE),
+           "foliation": (_FOLIATION, _HORIZONTAL_FOLIATION, _VERTICAL_FOLIATION)}
 
 
 def is_flat(inclination):
@@ -97,8 +108,9 @@ def _limits(margins, system):
     return limits
 
 
-_WITHOUT_DIRECTION = (_HORIZONTAL_PLANE, _VERTICAL_LINE)
-_WITHOUT_NUMBER = (*_WITHOUT_DIRECTION, _VERTICAL_PLANE, _HORIZONTAL_LINE)
+_WITHOUT_DIRECTION = (_HORIZONTAL_PLANE, _HORIZONTAL_FOLIATION, _VERTICAL_LINE)
+_WITHOUT_NUMBER = (
+    *_WITHOUT_DIRECTION, _VERTICAL_PLANE, _VERTICAL_FOLIATION, _HORIZONTAL_LINE)
 
 
 def _check_symbols(symbols):
@@ -196,19 +208,18 @@ class StructuralMap:
 
     def _draw_frame(self):
         ax = self.ax
-        ax.xaxis.set_major_locator(MaxNLocator(4, prune="both"))
-        ax.yaxis.set_major_locator(MaxNLocator(5, prune="both"))
-        ax.tick_params(labelsize=8)
+        ax.tick_params(labelsize=_LABEL)
         ax.tick_params(axis="y", labelrotation=90)
         if self.system == GEOGRAPHIC:
             for axis, name in ((ax.xaxis, "longitude"), (ax.yaxis, "latitude")):
                 # Steps of whole minutes or parts of a minute, not of decimal degrees.
-                axis.set_major_locator(_MinuteLocator(4 if name == "longitude" else 5))
+                axis.set_major_locator(_MapLocator(4 if name == "longitude" else 5, 60))
                 axis.set_major_formatter(FuncFormatter(
                     lambda value, _, name=name: _short(value, name)
                 ))
         else:
-            for axis in (ax.xaxis, ax.yaxis):
+            for axis, bins in ((ax.xaxis, 4), (ax.yaxis, 5)):
+                axis.set_major_locator(_MapLocator(bins))
                 axis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:.0f}"))
             ax.set_xlabel(f"Easting (m), {self.system}", fontsize=8)
             ax.set_ylabel("Northing (m)", fontsize=8)
@@ -265,7 +276,7 @@ class StructuralMap:
                 )
 
     def planes(self, stations, label=None, size=16, numbers=True, overturned=None,
-               symbols="standard", **options):
+               symbols="standard", kind="bedding", **options):
         """Strike line with a short line on the side of the dip, and the dip.
 
         size: length of the strike line, in points.
@@ -276,14 +287,22 @@ class StructuralMap:
             horizontal planes (a circle with a cross) and vertical ones (a short line on both
             sides), without the dip. They are used for dips that round to 0 and 90. In
             "fabric8", all the planes have the same symbol.
+        kind: "bedding" or "foliation", which has a triangle on the side of the dip.
         """
         _require(stations, Stations)
         _require(stations.data, Plane)
         _check_symbols(symbols)
-        shapes = np.full(len(stations), _STRIKE, dtype=object)
+        if kind not in _PLANES:
+            raise ValueError(f"kind must be one of {tuple(_PLANES)}, got {kind!r}")
+        if kind == "foliation" and symbols == "fabric8":
+            raise ValueError('symbols="fabric8" has no symbol for the foliation')
+        usual, flat, upright = _PLANES[kind]
+        shapes = np.full(len(stations), usual, dtype=object)
         if overturned is not None:
             if symbols == "fabric8":
                 raise ValueError('symbols="fabric8" has no symbol for overturned beds')
+            if kind == "foliation":
+                raise ValueError("only the bedding can be overturned")
             overturned = np.asarray(overturned)
             if overturned.dtype != bool or overturned.shape != (len(stations),):
                 raise ValueError(
@@ -291,10 +310,10 @@ class StructuralMap:
             shapes[overturned] = _OVERTURNED
         if symbols == "standard":
             dip = np.ravel(stations.data._inclination)
-            shapes[is_flat(dip)] = _HORIZONTAL_PLANE
-            shapes[is_upright(dip)] = _VERTICAL_PLANE
+            shapes[is_flat(dip)] = flat
+            shapes[is_upright(dip)] = upright
         options = {"markerfacecolor": "none", **options}
-        self._symbols(stations, (_STRIKE, shapes), size, 0.2 * size + 6, label, numbers, options)
+        self._symbols(stations, (usual, shapes), size, 0.2 * size + 6, label, numbers, options)
 
     def lines(self, stations, label=None, size=18, numbers=True, station="tail",
               symbols="standard", **options):
@@ -391,16 +410,35 @@ class StructuralMap:
         self.figure.savefig(path, dpi=dpi, bbox_inches="tight")
 
 
-class _MinuteLocator(MaxNLocator):
-    """Ticks at round numbers of minutes, in degrees."""
+class _MapLocator(MaxNLocator):
+    """Ticks at round numbers, with room for their labels, which are along the axis.
 
-    def __init__(self, bins):
-        super().__init__(bins, steps=[1, 2, 3, 5, 10], prune="both")
+    parts: 60 for ticks at round numbers of minutes, in degrees.
+    """
+
+    def __init__(self, bins, parts=1):
+        steps = {"steps": [1, 2, 3, 5, 10]} if parts > 1 else {}
+        super().__init__(bins, prune="both", **steps)
+        self._bins, self._parts = bins, parts
 
     def tick_values(self, vmin, vmax):
-        if vmax - vmin > 5:
-            return super().tick_values(vmin, vmax)
-        return super().tick_values(60 * vmin, 60 * vmax) / 60
+        parts = 1 if vmax - vmin > 5 else self._parts
+        for bins in range(self._bins, 0, -1):
+            self.set_params(nbins=bins)
+            ticks = super().tick_values(parts * vmin, parts * vmax) / parts
+            shown = ticks[(ticks >= vmin) & (ticks <= vmax)]
+            if self._fit(shown, vmin, vmax):
+                return ticks
+        return shown[len(shown) // 2:][:1]  # only one has room
+
+    def _fit(self, shown, vmin, vmax):
+        if self.axis is None or len(shown) < 2:
+            return True
+        box, axis = self.axis.axes.get_window_extent(), self.axis
+        length = box.width if axis.axis_name == "x" else box.height
+        between = (shown[1] - shown[0]) / (vmax - vmin) * length / axis.axes.figure.dpi * 72
+        letters = max(len(axis.get_major_formatter()(tick)) for tick in shown)
+        return between > 0.6 * _LABEL * letters + 4  # in points
 
 
 def _short(value, axis):

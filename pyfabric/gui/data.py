@@ -180,6 +180,8 @@ class DataSet:
                                + 2 * (system is not None)))
         self.name, self.kind, self.path = name, kind, path
         self.color, self.marker, self.visible = color, marker, True
+        #: Kind of plane, for its symbol on the map.
+        self.surface = "bedding"
         self.changed = False
         self._values = np.array(values, dtype=float)
         names, texts = extra or ((), ())
@@ -288,6 +290,7 @@ class DataSet:
                          system=self.system, extra=(self.extra_names, self.extra[rows]))
         result._used = self.used[rows].copy()
         result.changed, result.declination = True, self.declination
+        result.surface = self.surface
         return result
 
     @property

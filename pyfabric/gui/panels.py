@@ -746,6 +746,13 @@ class MapPanel(Options):
             ("American standard (FGDC)", "standard"), ("Only one (Fabric8)", "fabric8")])
         self.controls["symbols"].setToolTip(tr(
             "The standard has its own symbols for horizontal, vertical and overturned beds"))
+        self.surface = QtWidgets.QComboBox()
+        for name, kind in (("Bedding", "bedding"), ("Foliation", "foliation")):
+            self.surface.addItem(tr(name), kind)
+        self.surface.setToolTip(tr("Kind of plane of the data selected in the list"))
+        self.form.addRow(tr("Selected planes"), self.surface)
+        self.surface.currentIndexChanged.connect(lambda _: self._choose_surface())
+        self._selected = None
         self.column, self.value = QtWidgets.QComboBox(), QtWidgets.QComboBox()
         self.form.addRow(tr("Overturned beds"), self.column)
         self.form.addRow(tr("Value"), self.value)
@@ -810,9 +817,13 @@ class MapPanel(Options):
         self.picture_margins.write(None if picture is None else picture.margins)
         super().restore(state)
 
-    def show_sets(self, sets):
+    def show_sets(self, sets, selected=None):
         """List the data for the diagrams, and forget those of closed data."""
-        self._sets = sets
+        self._sets, self._selected = sets, selected
+        self.surface.blockSignals(True)
+        self.surface.setCurrentIndex(self.surface.findData(
+            selected.surface if map_plots.is_plane(selected) else "bedding"))
+        self.surface.blockSignals(False)
         self.options.diagrams = [one for one in self.options.diagrams
                                  if any(one.item is item for item in sets)]
         self._fill()
@@ -833,6 +844,10 @@ class MapPanel(Options):
                 box.addItem(text, data)
             box.setCurrentIndex([data for _, data in choices].index(chosen))
             box.blockSignals(False)
+
+    def _choose_surface(self):
+        self._selected.surface = self.surface.currentData()
+        self.changed.emit()
 
     def _choose_column(self):
         name = self.column.currentData()
@@ -886,6 +901,7 @@ class MapPanel(Options):
         for field in ("values", "size", "symbols", "station"):
             self.controls[field].setEnabled(symbols)
         standard = symbols and options.symbols == "standard"
+        self.surface.setEnabled(standard and map_plots.is_plane(self._selected))
         self.column.setEnabled(standard and self.column.count() > 1)
         self.value.setEnabled(standard and bool(self.column.currentData()))
         self.automatic.setEnabled(options.margins is not None)

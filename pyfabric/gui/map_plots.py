@@ -62,11 +62,16 @@ class MapOptions:
     diagrams: list = field(default_factory=list)
 
 
+def is_plane(item):
+    """Whether a data set has planes with coordinates."""
+    return item is not None and item.kind == "planes" and item.system is not None
+
+
 def polarity_columns(sets):
-    """The other columns of the planes on the map, and the values of each one."""
+    """The other columns of the beds on the map, and the values of each one."""
     found = {}
     for item in sets:
-        if item.kind == "planes" and item.system is not None:
+        if is_plane(item) and item.surface == "bedding":
             for name in item.extra_names:
                 values = found.setdefault(name, [])
                 values.extend(text for text in item.choices(name) if text and text not in values)
@@ -98,7 +103,7 @@ def _plane_symbols(item, options, column, value):
     dip = np.ravel(item.data.dip)
     flat, upright, overturned = is_flat(dip), is_upright(dip), None
     counts = [("horizontal", flat.sum()), ("vertical", upright.sum())]
-    if value is not None and column in item.extra_names:
+    if value is not None and column in item.extra_names and item.surface == "bedding":
         overturned = item.extra[:, item.extra_names.index(column)] == value
         counts.append(("overturned", (overturned & ~flat & ~upright).sum()))
     return overturned, ", ".join(f"{count} {name}" for name, count in counts if count)
@@ -214,7 +219,8 @@ def draw_map(figure, sets, selected, options, net_options, rose_options):
         elif item.kind == "planes":
             overturned, special = _plane_symbols(item, options, column, value)
             area.planes(stations, item.name, options.size, options.values, overturned,
-                        options.symbols, **style)
+                        options.symbols,
+                        item.surface if options.symbols == "standard" else "bedding", **style)
         else:
             area.lines(stations, item.name, 1.125 * options.size, options.values,
                        options.station, options.symbols, **style)

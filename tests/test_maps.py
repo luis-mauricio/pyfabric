@@ -295,3 +295,44 @@ def test_wrong_symbols():
     ):
         with pytest.raises(ValueError, match=message):
             StructuralMap().planes(stations, **options)
+
+
+def test_standard_symbols_of_the_foliation():
+    """FGDC-STD-013-2006, 8.1.1 to 8.1.3. The strike line has 5 mm, and here 20 points."""
+    mm = 20 / 5
+    inclined, texts = turned(Plane([90], [55]), kind="foliation")
+    np.testing.assert_allclose(
+        inclined, [(0, 10), (0, -10), (0, 0), (mm, 0), (0, mm), (mm, 0), (0, -mm)], atol=0.01)
+    assert texts == ["55"]
+    upright, texts = turned(Plane([90], [90]), kind="foliation")
+    diamond = np.array(upright[4:])
+    assert np.hypot(*diamond.T).max() == pytest.approx(mm, abs=0.01) and texts == []
+    flat, texts = turned(Plane([70], [0]), kind="foliation")
+    flat = np.array(flat)
+    assert np.abs(flat).max() == pytest.approx(1.25 * mm, abs=0.02) and texts == []
+    side = np.hypot(*(flat[-9] - flat[-8]))
+    assert side == pytest.approx(1.5 * mm, abs=0.02)
+    stations = Stations(Plane([30], [20]), latitude=[1], longitude=[1])
+    for options, message in (({"kind": "x"}, "kind must be"), ({"symbols": "fabric8"}, "no symbol"),
+                             ({"overturned": [True]}, "only the bedding")):
+        with pytest.raises(ValueError, match=message):
+            StructuralMap().planes(stations, **{"kind": "foliation", **options})
+
+
+@pytest.mark.parametrize("width, height", [(0.2, 0.05), (0.05, 0.2), (0.01, 0.01), (0.3, 0.01)])
+@pytest.mark.parametrize("metres", [False, True])
+def test_coordinates_do_not_overlap(width, height, metres):
+    scale = 111000 if metres else 1
+    x, y = [7.4 * scale, (7.4 + width) * scale], [47.2 * scale, (47.2 + height) * scale]
+    places = {"easting": x, "northing": y, "system": "UTM 32N"} if metres else {
+        "longitude": x, "latitude": y}
+    chart = StructuralMap()
+    chart.planes(Stations(Plane([10, 20], [30, 30]), **places))
+    chart.figure.canvas.draw()
+    for axis, side in ((chart.ax.xaxis, "x"), (chart.ax.yaxis, "y")):
+        low, high = axis.get_view_interval()
+        boxes = [getattr(label.get_window_extent(), f"interval{side}")
+                 for tick, label in zip(axis.get_ticklocs(), axis.get_ticklabels())
+                 if low <= tick <= high]
+        assert len(boxes) >= 1
+        assert all(b[0] > a[1] for a, b in zip(boxes, boxes[1:]))
