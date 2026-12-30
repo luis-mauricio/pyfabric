@@ -18,11 +18,11 @@ from pyfabric import (
     FryDiagram, Line, Plane, StrainMohrDiagram, VollmerDiagram, WellmanDiagram,
     WoodcockDiagram, angle_between, circular_statistics, dip_isogons, fabric_indices,
     find_clusters, fold_shape, intersection, line_from_pitch, matrix_strain,
-    mean_orientation, outline_centres, pitch, plane_from_lines, project, projection_strain, read_ellipses,
-    read_ellipsoids, read_faults, read_folds, read_lines, read_markers, read_outlines,
-    read_planes, read_stations, read_thicknesses, read_veins, rf_phi, right_dihedra, rotate,
-    significance, strain_along_line, stress_on_plane, stress_ratio, symmetry_plane, talbot,
-    theoretical_striations,
+    mean_orientation, outline_centres, pitch, plane_from_lines, project, projection_strain,
+    read_ellipses, read_ellipsoids, read_faults, read_folds, read_lines, read_markers,
+    read_outlines, read_planes, read_stations, read_thicknesses, read_veins, rf_phi, right_dihedra, rotate,
+    significance, strain_along_line, stress_inversion, stress_on_plane, stress_ratio,
+    symmetry_plane, talbot, theoretical_striations,
 )
 from pyfabric.gui.calculate import OPERATIONS, calculate, group_sets, rotated_set
 from pyfabric.gui.data import DataSet, filter_report, read_data, read_located
@@ -263,7 +263,7 @@ from PySide6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
 from pyfabric.gui import project as project_file, settings  # noqa: E402
 from pyfabric.gui.open_dialog import OpenDialog, guess  # noqa: E402
-from pyfabric.gui.panels import StrainPanel  # noqa: E402
+from pyfabric.gui.panels import FaultPanel, StrainPanel  # noqa: E402
 from pyfabric.gui.window import Window  # noqa: E402
 
 
@@ -1360,7 +1360,7 @@ def test_stress_of_the_window_is_that_of_the_library(method):
 
 def test_given_axes():
     item = faults_set()
-    options = FaultOptions(given=True, sigma1=Line(30, 0), sigma3=Line(120, 0))
+    options = FaultOptions(axes_from="given", sigma1=Line(30, 0), sigma3=Line(120, 0))
     stress = solve_stress(item, options)
     assert stress.ratio == pytest.approx(0.4, abs=0.05)  # the data were made with 0.4
     assert "moved" not in stress.report
@@ -1377,15 +1377,68 @@ def test_faults_against_the_expected_sense():
     item = faults_set()
     item.values[5, 4] *= -1
     stress = solve_stress(item, FaultOptions(
-        given=True, sigma1=Line(30, 0), sigma3=Line(120, 0), method="typed", ratio=0.4))
+        axes_from="given", sigma1=Line(30, 0), sigma3=Line(120, 0), method="typed", ratio=0.4))
     assert np.flatnonzero(~stress.sense_agrees).tolist() == [5]
     assert "1 of 40 faults moved against" in stress.report
 
 
+def test_inversion_in_the_tab_faults():
+    item, faults = faults_set(), read_faults(file("faults.csv"))
+    expected = stress_inversion(faults, margins=True)
+    options = FaultOptions(axes_from="inversion", margins=True)
+    stress = solve_stress(item, options)
+    assert stress.report == str(expected).replace("\n", "\n\n") and stress.ratio == expected.ratio
+    options.method = "direct"  # the margin of R is only for the iteration
+    report = solve_stress(item, options).report
+    assert "95% margins" in report and "R from" not in report
+    options.diagram = "dihedra"
+    assert "compression in at most" in solve_stress(item, options).report
+    for row in range(36):
+        item.set_used(row, False)
+    for diagram in DIAGRAMS:
+        options.diagram = diagram
+        report = draw_faults(Figure(), item, options)[1]
+        assert ("at least 5 faults are needed, got 4" in report) == (diagram != "kinematic")
+
+
+def test_inversion_in_the_window(window):
+    window.add_set(faults_set())
+    panel, results = window.faults_panel, window.results
+    controls = panel.controls
+    assert not controls["margins"].isEnabled() and controls["margins"].toolTip()
+    choose(controls["axes_from"], "inversion")
+    assert "Linear inversion of 40 faults" in results.toPlainText()
+    assert "95% margins" not in results.toPlainText()
+    controls["margins"].setChecked(True)
+    assert "95% margins" in results.toPlainText()
+    inversion = stress_inversion(read_faults(file("faults.csv")))
+    assert angle_between(panel.options.sigma1, inversion.sigma1) < 1e-4
+    state = panel.state()
+    assert state["axes_from"] == "inversion" and state["margins"] is True
+    choose(controls["diagram"], "kinematic")
+    assert "strain, not stress" in results.toPlainText()
+    assert not any(button.isEnabled() for button in panel.place_buttons.values())
+    choose(controls["diagram"], "striations")
+    panel.set_axis("sigma1", Line(30, 5))  # sigma 3 stays that of the inversion
+    assert panel.options.axes_from == "given" and not controls["margins"].isEnabled()
+    assert "95% margins" not in results.toPlainText()
+    panel.restore(state)
+    assert panel.options.axes_from == "inversion" and panel.options.margins
+
+
+@pytest.mark.parametrize("given", [True, False])
+def test_projects_from_before_the_inversion(app, given):
+    panel = FaultPanel()
+    panel.restore({"given": given, "sigma1": [30, 5], "sigma3": [120, 0]})
+    assert panel.options.axes_from == ("given" if given else "dihedra")
+    assert (panel.options.sigma1 is not None) == given
+
+
+@pytest.mark.parametrize("axes_from", ["dihedra", "inversion"])
 @pytest.mark.parametrize("diagram", DIAGRAMS)
-def test_fault_diagrams(diagram):
+def test_fault_diagrams(diagram, axes_from):
     item, figure = faults_set(), Figure()
-    options = FaultOptions(diagram, second=True)
+    options = FaultOptions(diagram, second=True, axes_from=axes_from, margins=True)
     net, report = draw_faults(figure, item, options)
     assert (net is not None) == (diagram in ON_NET) and len(figure.axes) >= 1
     assert "n = 40" in report
@@ -1452,12 +1505,12 @@ def test_uncheck_faults_in_the_window(window):
 def test_place_the_axes_with_the_mouse(window):
     window.add_set(faults_set())
     panel = window.faults_panel
-    assert panel.axes["sigma1"].text() and not panel.options.given
+    assert panel.axes["sigma1"].text() and panel.options.axes_from == "dihedra"
     for field, line in (("sigma1", Line(30, 5)), ("sigma3", Line(120, 0))):
         panel.place_buttons[field].click()
         assert panel.place == field
         fault_mouse(window, line)
-        assert panel.place is None and panel.options.given
+        assert panel.place is None and panel.options.axes_from == "given"
         assert angle_between(getattr(panel.options, field), line) < 0.01
     assert panel.axes["sigma1"].text() == "30.0/5.0" and "Axes given" in \
         window.results.toPlainText()
@@ -1477,8 +1530,8 @@ def test_place_the_axes_with_the_mouse(window):
             "button_press_event", canvas, *axes.transData.transform((x, y)), button=1))
         assert (panel.place is None) == placed
     assert angle_between(panel.options.sigma3, Line(130, 0)) < 0.01
-    choose_index = panel.controls["given"].findData(False)
-    panel.controls["given"].setCurrentIndex(choose_index)
+    choose_index = panel.controls["axes_from"].findData("dihedra")
+    panel.controls["axes_from"].setCurrentIndex(choose_index)
     assert panel.axes["sigma1"].text().startswith("209.7")
 
 

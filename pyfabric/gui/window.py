@@ -514,7 +514,8 @@ class Window(QtWidgets.QMainWindow):
         """Correct the azimuths of a data set, which can be undone."""
         self._select_set(item)
         if self._change(lambda item: item.set_declination(declination)):
-            given = item.kind == "faults" and self.faults_panel.options.given
+            given = item.kind == "faults" and \
+                self.faults_panel.options.axes_from == "given"
             self.show_message(tr("σ1 and σ3 were given by hand and did not change") if given
                               else tr("Azimuths corrected: {}").format(item.name))
 

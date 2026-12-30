@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ..fault_tensors import kinematic_axes, stress_inversion
 from ..faults import (
     _LARGE_CORRECTION, _axes_matrix, _deviations, _fluctuation, _up, resolved_stress,
     right_dihedra, stress_axes, stress_ratio,
@@ -15,14 +16,15 @@ from ..stereonet import Stereonet
 from .plots import NOTHING_CHECKED
 
 #: Diagrams drawn on a stereonet, and the others.
-ON_NET = ("striations", "hoeppener", "dihedra")
+ON_NET = ("striations", "hoeppener", "dihedra", "kinematic")
 DIAGRAMS = (*ON_NET, "ratio", "mohr")
 
 
 @dataclass
 class FaultOptions:
     diagram: str = "striations"
-    given: bool = False  #: True to use sigma1 and sigma3 below, and not those of the dihedra
+    axes_from: str = "dihedra"  #: or "inversion", or "given" to use sigma1 and sigma3 below
+    margins: bool = False  #: error margins, only with the inversion
     sigma1: Line | None = None
     sigma3: Line | None = None
     method: str = "iteration"  #: or "typed", to use ratio
@@ -47,6 +49,7 @@ class Stress:
     result: object = None  #: of stress_ratio, or None with a typed ratio
     deviations: np.ndarray | None = None  #: of all faults, also the unchecked ones
     sense_agrees: np.ndarray | None = None
+    inversion: object = None  #: result of stress_inversion, if it was used
 
 
 def solve_stress(item, options):
@@ -55,11 +58,21 @@ def solve_stress(item, options):
     n = len(faults)
     if not n:
         return Stress("No fault is checked.")
-    report, axes, result = [], None, None
+    report, axes, result, inversion = [], None, None, None
     dihedra = right_dihedra(faults)
-    report.append(str(dihedra))
+    if options.axes_from != "inversion" or options.diagram == "dihedra":
+        report.append(str(dihedra))
+    if options.axes_from == "inversion":
+        try:
+            inversion = stress_inversion(faults, margins=options.margins)
+        except ValueError as error:
+            report.append(f"Inversion: {error}")
+            return Stress("\n\n".join(report))
+        axes = Line.from_vector(np.array([
+            axis.vector for axis in (inversion.sigma1, inversion.sigma2, inversion.sigma3)]))
+        report.append(inversion.axes_text())
     try:
-        if options.given:
+        if options.axes_from == "given":
             if options.sigma1 is None or options.sigma3 is None:
                 raise ValueError("give σ1 and σ3")
             with warnings.catch_warnings():  # the report tells it
@@ -70,7 +83,7 @@ def solve_stress(item, options):
                      if off >= 0.5 else "")
             report.append(
                 f"Axes given: σ1 {axes[0]}, σ2 {axes[1]}, σ3 {axes[2]}{moved}")
-        else:
+        elif inversion is None:
             axes = Line.from_vector(np.array([
                 axis.vector for axis in (dihedra.sigma1, dihedra.sigma2, dihedra.sigma3)]))
         if options.method == "typed":
@@ -88,12 +101,14 @@ def solve_stress(item, options):
             report.append(str(result))
     except ValueError as error:
         report.append(f"Stress ratio: {error}")
-        return Stress("\n\n".join(report), axes)
+        return Stress("\n\n".join(report), axes, inversion=inversion)
+    if inversion is not None and options.margins:
+        report.append(inversion.margins_text(ratio=options.method == "iteration"))
     every = item.data
     angles = _deviations(_up(every.plane), np.atleast_2d(every.slip),
                          _axes_matrix(axes[0], axes[2]), ratio)
     return Stress("\n\n".join(report), axes, ratio, result,
-                  np.minimum(angles, 180 - angles), angles <= 90)
+                  np.minimum(angles, 180 - angles), angles <= 90, inversion)
 
 
 def draw_faults(figure, item, options, stress=None):
@@ -119,7 +134,11 @@ def draw_faults(figure, item, options, stress=None):
     if large:
         report.append(f"{large} striation(s) more than {_LARGE_CORRECTION}° away from the fault "
                       "plane: check the measurements.")
-    report.append(stress.report)
+    kinematic = options.diagram == "kinematic"
+    if kinematic and n:
+        report.append(str(kinematic_axes(faults)))
+    else:
+        report.append(stress.report)
     net, notes = None, []
     if options.diagram in ON_NET:
         net = _draw_net(figure, item, faults, others, options, stress, notes)
@@ -143,7 +162,10 @@ def _draw_net(figure, item, faults, others, options, stress, notes):
     if dihedra:  # only possible in this net
         projection, hemisphere = "equal_area", "lower"
     net = Stereonet(projection, hemisphere, ax=figure.add_subplot())
-    if dihedra:
+    if options.diagram == "kinematic":
+        if len(faults):
+            net.kinematic_axes(faults)
+    elif dihedra:
         if len(faults):
             net.dihedra(faults, style=options.style, smooth=options.smooth, axes=False)
     else:
@@ -157,9 +179,14 @@ def _draw_net(figure, item, faults, others, options, stress, notes):
             plot(faults, label=item.name, color=item.color)
         if len(others):  # on top, to be found and checked again
             plot(others, label="Unchecked", color="0.6")
-    if stress.axes is not None:
-        net.stress_axes(stress.axes[0], stress.axes[2])
-    elif options.given:  # not valid together: shown to be corrected
+    if options.diagram == "kinematic":
+        pass  # they show strain: the axes of the stress would be confused with them
+    elif stress.axes is not None:
+        if stress.inversion is not None and options.margins:
+            net.stress_margins(stress.inversion)
+        else:
+            net.stress_axes(stress.axes[0], stress.axes[2])
+    elif options.axes_from == "given":  # not valid together: shown to be corrected
         for axis, name in ((options.sigma1, "σ1"), (options.sigma3, "σ3")):
             if axis is not None:
                 net._mark(axis.vector, name, "black")

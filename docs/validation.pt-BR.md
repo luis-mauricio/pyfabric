@@ -19,6 +19,10 @@ O Fabric8 pode errar na teoria ou na programação. Por isso, os métodos do PyF
 | Diedros retos | APSG 2.1.1 | Coincide (40 falhas, 2.000 direções) |
 | Estrias teóricas (Bott, 1959) | Fórmula usada pelo Fabric8, comparada com a tensão de cisalhamento calculada com vetores | Coincide, exceto por arredondamento |
 | Fator de forma R | Estrias simuladas com R conhecido | Recuperado pelos três métodos; com erro de 8° nas estrias e 60 falhas, o erro típico de R é de 0,02 a 0,04 na iteração e nos autovalores, e até 0,07 no método direto |
+| Inversão de tensões: eixos | Dois locais com falhas reais em Angelier (1990), em Creta: AVB (33) e TYM (38) | AVB: 078/75 e 334/04, e os dele são 076/72 e 331/05. TYM: 228/84 e 335/02, e os dele são 232/80 e 325/00 |
+| Inversão de tensões: R | Os mesmos dois locais | Mais baixo: 0,15 e 0,13. Os dois métodos dele dão 0,47 e 0,30 em AVB, e 0,23 e 0,07 em TYM. Veja os limites abaixo |
+| Margens de erro da inversão | 300 amostras simuladas para cada caso, com erros de 8° ou 15° e 10 a 60 falhas | As margens de 95% contêm σ1 e σ3 verdadeiros em 92% a 95% das amostras, e o R verdadeiro em 96% a 98% |
+| Eixos de encurtamento e extensão | Falhas isoladas com resposta conhecida, e 45° até o plano e até o movimento | Coincide |
 | Coeficientes de Fourier de dobras | Solução exata para pontos a 1/3, 2/3 e 1 da distância | Iguais; chevron, senoide, parábola, semielipse e caixa caem nas linhas esperadas do diagrama |
 | Espessura e isógonas de mergulho | Geometria de dobras ideais: círculos concêntricos e parábolas deslocadas | Iguais: t'α = 1 na dobra paralela e cos α na similar. Com erros de 1% da espessura nos pontos, o maior erro de t'α é tipicamente 0,03 |
 | Rf/φ: razão de deformação | Elipses simuladas com deformação conhecida | Recuperada em média. Com deformação 2,5 e orientação inicial uniforme, o erro típico é 0,3 para 30 a 60 objetos e 0,13 para 200 |
@@ -97,6 +101,10 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 - As estrias teóricas supõem que a falha desliza na direção da maior tensão de cisalhamento, e que todas as falhas tiveram a mesma tensão. [Modelos numéricos](https://opac.geologie.ac.at/ais312/dokumente/EGU/EGU2014-4103.pdf) mostram que nem sempre é assim.
 - A flutuação não considera o sentido, como no Fabric8. O PyFabric informa quantas falhas se moveram contra o sentido esperado.
 - O método direto deixa de fora as falhas que nenhum R explica e tende a 0,5 se os dados forem dispersos. Prefira a iteração.
+- A inversão supõe que todas as falhas tiveram a mesma tensão, e tensões cisalhantes de tamanho parecido. As margens de erro mostram só a dispersão dos dados: não mostram uma mistura de eventos.
+- O R depende do que se considera o melhor ajuste. Nas falhas de AVB, R de 0,10 a 0,30 dá quase a mesma flutuação (8,1° a 8,6°), e a margem de 95% vai de 0,03 a 0,40. O 0,47 de Angelier está fora dela.
+- Se R estiver perto de 0, σ2 e σ3 podem trocar de lugar, e a margem de σ3 fica larga: 47° em TYM. Se R estiver perto de 1, o mesmo acontece com σ1 e σ2.
+- Os eixos de encurtamento e extensão mostram deformação, não tensão. Todas as falhas têm o mesmo peso, porque os seus deslocamentos não são conhecidos.
 
 **Dobras.**
 - Três pontos descrevem só a forma geral de um quarto de dobra. Escolha com cuidado o ponto de inflexão e a charneira: eles mudam b3 mais do que os outros pontos.
@@ -160,10 +168,13 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 
 ## Fontes
 
+- Angelier, J. (1990). Inversion of field data in fault tectonics to obtain the regional stress. III. *Geophys. J. Int.* 103, 363-376. Só as tabelas com os dados e os resultados foram lidas.
 - Bott, M. H. P. (1959). The mechanics of oblique slip faulting. *Geol. Mag.* 96, 109-117.
 - Fisher, R. A. (1953). Dispersion on a sphere. *Proc. R. Soc. London A* 217, 295-305.
 - Langway, C. C. (1958). [Ice fabrics and the universal stage](https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-7e92-4ef8-e053-411ac80adeb3/content). SIPRE Technical Report 62.
 - Lisle, R. J. (1985). *Geological Strain Analysis: A Manual for the Rf/φ Method*. Pergamon.
+- Marrett, R. e Allmendinger, R. W. (1990). Kinematic analysis of fault-slip data. *J. Struct. Geol.* 12, 973-986. As partes sobre o método foram lidas.
+- Michael, A. J. (1984). Determination of stress from slip data: faults and folds. *J. Geophys. Res.* 89(B13), 11517-11526. As partes sobre o método foram lidas.
 - Michael, A. J. (1987). [Use of focal mechanisms to determine stress: a control study](https://doi.org/10.1029/JB092iB01p00357). *J. Geophys. Res.* 92(B1), 357-368. Só os trechos sobre as margens de erro foram lidos.
 - Mulchrone, K. F., O'Sullivan, F. e Meere, P. A. (2003). [Finite strain estimation using the mean radial length of elliptical objects with bootstrap confidence intervals](https://doi.org/10.1016/S0191-8141(02)00049-4). *J. Struct. Geol.* 25, 529-539. Só os trechos sobre as margens de erro foram lidos.
 - Shimamoto, T. e Ikeda, Y. (1976). [A simple algebraic method for strain estimation from deformed ellipsoidal objects. 1. Basic theory](https://doi.org/10.1016/0040-1951(76)90107-4). *Tectonophysics* 36, 315-337. A parte em duas dimensões foi lida.

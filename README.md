@@ -14,7 +14,7 @@ Open Python code for structural geology data analysis, based on the methods of F
 | Stereonet | Planes, poles, lines, density contours, statistics, clusters. Small circles around any axis only in the code | Yes | Yes |
 | Rose diagram | Directions, with circular statistics | Yes | Yes |
 | Shape of the fabric | Woodcock, Vollmer, R%-G% and significance | Yes | Yes |
-| Faults | Striations, Hoeppener, right dihedra, stress ratio, Mohr diagram | Yes | Yes |
+| Faults | Striations, Hoeppener, right dihedra, stress inversion with error margins, stress ratio, shortening and extension axes (P, T), Mohr diagram | Yes | Yes |
 | Folds | Fourier diagram, dip isogons, layer thickness | Yes | Yes |
 | Strain | Rf/φ (also by shape matrices, with error margins), Fry, projection, Wellman, Flinn, Hsü, Talbot, Mohr diagram, shear box | Yes | Yes |
 | Pictures | Folds, strain objects and stations of a map clicked on a picture | Yes | Yes |

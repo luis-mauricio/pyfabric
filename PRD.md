@@ -588,6 +588,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 
 - **Rf/φ pelas matrizes:** média das matrizes de forma das elipses (Shimamoto e Ikeda, 1976), ao lado do menor χ², que continua a ser o padrão.
 - **Inversão de tensões:** σ1 e σ3 pela inversão linear de Michael (1984), e R pela iteração que já existe, com esses eixos. Nas simulações, essa combinação errou menos que a inversão sozinha ou os diedros. Exige pelo menos 5 falhas. O padrão continua a ser o dos diedros.
+- **R nas falhas de Angelier (1990):** pela iteração do Fabric8, que foi mantida, R dá 0,15 em AVB e 0,13 em TYM. O 0,30 de AVB citado na proposta usava outro critério de ajuste.
 - **Eixos P e T:** chamados *shortening* e *extension*, com P e T entre parênteses, como recomendam Marrett e Allmendinger (1990). Cada um a 45° do plano da falha; o resultado médio é a soma dos tensores, com o mesmo peso para todas as falhas. Mostram deformação, não tensão.
 - **Margens de erro:** 95%, por sorteio das medidas com repetição, 2.000 vezes (Michael, 1987). Desligadas por padrão. Os mesmos dados dão sempre a mesma margem. Com menos de 15 medidas, um aviso.
 - **Sem margem de erro:** diedros retos e Rf/φ pelo menor χ², que não foram testados. O R só pela inversão não será usado: nas simulações, a margem continha o valor verdadeiro em 59% a 84% dos casos.
@@ -595,7 +596,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 **Tarefas**
 
 - [x] **11C.1** Rf/φ pelas matrizes, com margens de erro
-- [ ] **11C.2** Inversão de tensões, eixos P e T e margens de σ1, σ3 e R
+- [x] **11C.2** Inversão de tensões, eixos P e T e margens de σ1, σ3 e R
 - [ ] **11C.3** Margem de erro do eixo de dobra
 
 A sugestão 21 muda a forma de uso descrita no objetivo. O texto do objetivo será revisto quando ela for programada.

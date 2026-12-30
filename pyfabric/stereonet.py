@@ -16,6 +16,7 @@ from .density import (
     density_grid,
     scalar_product_mean,
 )
+from .fault_tensors import kinematic_axes
 from .faults import (
     _axes_matrix,
     _check_ratio,
@@ -467,6 +468,44 @@ class Stereonet:
         """Mark sigma 1, 2 and 3. Sigma 3 is made perpendicular to sigma 1."""
         for vector, number in zip(Line.from_vector(_axes_matrix(sigma1, sigma3)).vector, "123"):
             self._mark(vector, f"σ{number}", color)
+
+    def stress_margins(self, inversion):
+        """Mark the stress axes, and the 95% of the draws of σ1 and σ3 closest to them.
+
+        inversion: result of stress_inversion with margins=True.
+        """
+        if inversion.sigma1_draws is None:
+            raise ValueError("calculate the inversion with margins=True")
+        self._mark(inversion.sigma2.vector, "σ2", "black")
+        for name, axis, vectors, color in (
+                ("σ1", inversion.sigma1, inversion.sigma1_draws, "#D55E00"),
+                ("σ3", inversion.sigma3, inversion.sigma3_draws, "#009E73")):
+            style = {"marker": "o", "linestyle": "none", "color": color, "markeredgewidth": 0}
+            self._curve(vectors, markersize=1.8, alpha=0.5, zorder=2.8, clip_on=False, **style)
+            self.ax.plot([], [], markersize=5, label=f"{name}, 95% of the draws", **style)
+            # The name goes beside the axis, towards the centre, to leave the draws visible.
+            x, y = project_vectors(axis.vector, self.projection, self.hemisphere)
+            away = np.hypot(x, y)
+            side = (0, 1) if away < 0.1 else (-x / away, -y / away)
+            self.ax.plot(x, y, "o", color="black", markersize=3, zorder=6)
+            self.ax.annotate(
+                name, (x, y), xytext=(26 * side[0], 26 * side[1]), textcoords="offset points",
+                color="white", fontsize=9, ha="center", va="center", zorder=7,
+                bbox={"boxstyle": "circle,pad=0.2", "facecolor": "black", "edgecolor": "white"},
+                arrowprops={"arrowstyle": "-", "color": "black", "linewidth": 0.8})
+
+    def kinematic_axes(self, faults):
+        """Plot the shortening (P) and extension (T) axes of faults, and the mean ones.
+
+        Returns the result of pyfabric.kinematic_axes.
+        """
+        result = kinematic_axes(faults)
+        self.lines(result.shortening, label="Shortening (P)", color="#0072B2", marker="D",
+                   markersize=4)
+        self.lines(result.extension, label="Extension (T)", color="#D55E00")
+        for i, name in ((0, "P"), (2, "T")):
+            self._mark(result.axes[i].vector, name, "black")
+        return result
 
     def dihedra(self, faults, levels=(20, 40, 60, 80, 95), style="steps", smooth=False,
                 cmap="Blues", axes=True):

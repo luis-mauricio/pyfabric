@@ -42,6 +42,8 @@ Onde o PyFabric calcula ou desenha de forma diferente do Fabric8, o que mudou e 
 | Estria teórica e seta do Hoeppener | O sentido e o lado vêm de comparações de ângulos ou de pixels | Vêm do vetor de tensão e do movimento da capa | O sentido se invertia em casos no limite | 37, 38 |
 | Pontos do Mohr em 3D | Cada falha usa o seu próprio R, mas os círculos usam o R médio | `resolved_stress` usa o R que você informar. Nos exemplos, é o mesmo para todas as falhas | Com o mesmo R, os pontos sempre ficam entre os círculos | – |
 | Escala do diagrama de Mohr | Divide pelo ângulo e pela maior tensão | A escala depende só das tensões informadas | Havia divisão por zero | 39 |
+| σ1 e σ3 a partir de falhas: um segundo método | Só os diedros retos | O mesmo, por padrão. Também a inversão linear, com margens de erro opcionais | Nas simulações, os eixos ficaram mais perto dos verdadeiros, e as margens mostram a precisão deles | – |
+| Eixos de encurtamento e extensão (P, T) | Não tem | Diagrama com os eixos de cada falha e os médios | Mostram a deformação das falhas, sem supor uma tensão | – |
 | Ângulos em gon | O pitch, o seu plano e a abertura dos círculos mínimos não são convertidos; alguns comprimentos são | Converte todos os ângulos, e só os ângulos | Graus e gon ficavam misturados | 43, 44 |
 | σ1 e σ3 por clique | Medidos a partir do meio da imagem, na projeção de Lambert | Medidos a partir do centro da rede, na projeção do gráfico | A posição ficava errada | 42 |
 | Pontos do quarto de dobra | Números inteiros, com y sempre positivo | Decimais e valores negativos; uma sinforme dá a mesma forma que uma antiforme | Com valores negativos, b3 ficaria com o sinal errado | – |

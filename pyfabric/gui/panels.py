@@ -242,9 +242,13 @@ class FaultPanel(Options):
         self.title("Selected faults")
         self.choice("diagram", "Diagram", [
             ("Planes and striations", "striations"), ("Hoeppener", "hoeppener"),
-            ("Right dihedra", "dihedra"), ("Stress ratio R", "ratio"), ("Mohr", "mohr")])
+            ("Right dihedra", "dihedra"), ("Shortening and extension (P, T)", "kinematic"),
+            ("Stress ratio R", "ratio"), ("Mohr", "mohr")])
         self.title("Stress axes")
-        self.choice("given", "σ1 and σ3", [("From the dihedra", False), ("Given", True)])
+        self.choice("axes_from", "σ1 and σ3", [
+            ("From the dihedra", "dihedra"), ("From the inversion", "inversion"),
+            ("Given", "given")])
+        self.check("margins", "Error margins (95%)")
         self.axes, self.place_buttons = {}, {}
         for field, name in (("sigma1", "σ1"), ("sigma3", "σ3")):
             text = QtWidgets.QLineEdit(placeholderText="210/25")
@@ -280,7 +284,7 @@ class FaultPanel(Options):
         state, options = super().state(), self.options
         if options.method != "typed":
             del state["ratio"]
-        if options.given:
+        if options.axes_from == "given":
             state.update({field: None if line is None else [
                 float(line.trend), float(line.plunge)] for field, line in (
                     ("sigma1", options.sigma1), ("sigma3", options.sigma3))})
@@ -288,9 +292,11 @@ class FaultPanel(Options):
 
     def restore(self, state):
         self._start_placing(None, False)
+        if "given" in state:  # projects saved before the inversion existed
+            state = {"axes_from": "given" if state["given"] else "dihedra", **state}
         super().restore({"ratio": self.options.ratio, **state})
         for field in self.axes:
-            line = state.get(field) if self.options.given else None
+            line = state.get(field) if self.options.axes_from == "given" else None
             setattr(self.options, field, None if line is None else Line(*line))
             self.axes[field].setModified(False)
 
@@ -306,11 +312,11 @@ class FaultPanel(Options):
         """Use given axes. The one that is missing is the one in use."""
         for field, line in axes.items():
             setattr(self.options, field, line)
-        box = self.controls["given"]
-        if self.options.given:
+        box = self.controls["axes_from"]
+        if self.options.axes_from == "given":
             self.changed.emit()
         else:
-            box.setCurrentIndex(box.findData(True))
+            box.setCurrentIndex(box.findData("given"))
 
     def set_axis(self, field, line):
         """Place an axis clicked on the net."""
@@ -334,7 +340,8 @@ class FaultPanel(Options):
     def show_stress(self, stress):
         """Show the axes and the ratio in use, where they were not given."""
         options = self.options
-        if stress is not None and stress.axes is not None and not options.given:
+        if stress is not None and stress.axes is not None \
+                and options.axes_from != "given":
             options.sigma1, options.sigma3 = stress.axes[0], stress.axes[2]
         for field, text in self.axes.items():
             line = getattr(options, field)
@@ -352,6 +359,9 @@ class FaultPanel(Options):
         options, controls = self.options, self.controls
         net, lines = options.diagram in ON_NET, options.diagram == "hoeppener"
         dihedra = options.diagram == "dihedra"
+        inversion = options.axes_from == "inversion"
+        controls["margins"].setEnabled(inversion)
+        controls["margins"].setToolTip("" if inversion else tr("Only for the inversion"))
         controls["ratio"].setEnabled(options.method == "typed")
         controls["lines"].setEnabled(lines)
         controls["second"].setEnabled(lines and options.lines)
@@ -361,8 +371,8 @@ class FaultPanel(Options):
         for field in ("projection", "hemisphere"):
             controls[field].setEnabled(net and not dihedra)
         for button in self.place_buttons.values():
-            button.setEnabled(net)
-            if not net:
+            button.setEnabled(net and options.diagram != "kinematic")
+            if not button.isEnabled():
                 button.setChecked(False)
 
 

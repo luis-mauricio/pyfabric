@@ -14,7 +14,7 @@ Código Python aberto para análise de dados de geologia estrutural, a partir do
 | Estereograma | Planos, polos, linhas, contornos de densidade, estatística, agrupamentos. Círculos menores em torno de qualquer eixo, só no código | Sim | Sim |
 | Roseta | Direções, com estatística circular | Sim | Sim |
 | Forma da trama | Woodcock, Vollmer, R%-G% e significância | Sim | Sim |
-| Falhas | Estrias, Hoeppener, diedros retos, razão de tensões, diagrama de Mohr | Sim | Sim |
+| Falhas | Estrias, Hoeppener, diedros retos, inversão de tensões com margens de erro, razão de tensões, eixos de encurtamento e extensão (P, T), diagrama de Mohr | Sim | Sim |
 | Dobras | Diagrama de Fourier, isógonas de mergulho, espessura da camada | Sim | Sim |
 | Strain (deformação) | Rf/φ (também por matrizes de forma, com margens de erro), Fry, projeção, Wellman, Flinn, Hsü, Talbot, diagrama de Mohr, caixa de cisalhamento | Sim | Sim |
 | Imagens | Dobras, objetos de strain e estações de um mapa clicados em uma imagem | Sim | Sim |

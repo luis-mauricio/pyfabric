@@ -19,6 +19,10 @@ Fabric8 can be wrong in theory or in programming. The methods of PyFabric are th
 | Right dihedra | APSG 2.1.1 | Same (40 faults, 2,000 directions) |
 | Theoretical striations (Bott, 1959) | Formula used by Fabric8, compared with the shear stress calculated with vectors | Same, except for rounding |
 | Stress ratio | Simulated striations with a known R | Recovered by the three methods; with an error of 8° in the striations and 60 faults, the typical error of R is 0.02 to 0.04 for iteration and eigenvalues, and up to 0.07 for the direct method |
+| Stress inversion: axes | Two sites with real faults in Angelier (1990), in Crete: AVB (33) and TYM (38) | AVB: 078/75 and 334/04, and his are 076/72 and 331/05. TYM: 228/84 and 335/02, and his are 232/80 and 325/00 |
+| Stress inversion: R | The same two sites | Lower: 0.15 and 0.13. His two methods give 0.47 and 0.30 for AVB, and 0.23 and 0.07 for TYM. See the limits below |
+| Error margins of the inversion | 300 simulated samples for each case, with errors of 8° or 15° and 10 to 60 faults | The 95% margins have the real σ1 and σ3 in 92% to 95% of the samples, and the real R in 96% to 98% |
+| Shortening and extension axes | Single faults with a known answer, and 45° from the plane and from the slip | Same |
 | Fourier coefficients of folds | Exact solution for points at 1/3, 2/3 and 1 of the distance | Same; the chevron, sine, parabola, semi-ellipse and box fall on the expected lines of the diagram |
 | Thickness and dip isogons | Geometry of ideal folds: concentric circles and shifted parabolas | Same: t'α = 1 in the parallel fold and cos α in the similar one. With errors of 1% of the thickness in the points, the largest error of t'α is typically 0.03 |
 | Rf/φ: strain ratio | Simulated ellipses with a known strain | Recovered on average. With a strain of 2.5 and an even spread before it, the typical error is 0.3 for 30 to 60 objects and 0.13 for 200 |
@@ -97,6 +101,10 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 - The theoretical striations assume that a fault slips in the direction of the largest shear stress, and that all faults had the same stress. [Numerical models](https://opac.geologie.ac.at/ais312/dokumente/EGU/EGU2014-4103.pdf) show that this is not always so.
 - The fluctuation does not consider the sense, as in Fabric8. PyFabric reports how many faults moved against the expected sense.
 - The direct method leaves out faults that no R explains, and tends towards 0.5 if the data are scattered. Prefer the iteration.
+- The inversion assumes that all the faults had the same stress, and shear stresses of about the same size. The error margins show only the scatter of the data: they do not show a mixture of events.
+- R depends on what is taken as the best fit. For the faults of AVB, R from 0.10 to 0.30 gives almost the same fluctuation (8.1° to 8.6°), and the 95% margin goes from 0.03 to 0.40. The 0.47 of Angelier is outside it.
+- If R is close to 0, σ2 and σ3 can exchange places, and the margin of σ3 becomes wide: 47° in TYM. If R is close to 1, the same happens to σ1 and σ2.
+- The shortening and extension axes show strain, not stress. All the faults have the same weight, because their displacements are not known.
 
 **Folds.**
 - Three points describe only the general shape of a quarter fold. Choose the inflection point and the hinge with care: they change b3 more than the other points.
@@ -160,10 +168,13 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 
 ## Sources
 
+- Angelier, J. (1990). Inversion of field data in fault tectonics to obtain the regional stress. III. *Geophys. J. Int.* 103, 363-376. Only the tables with the data and the results were read.
 - Bott, M. H. P. (1959). The mechanics of oblique slip faulting. *Geol. Mag.* 96, 109-117.
 - Fisher, R. A. (1953). Dispersion on a sphere. *Proc. R. Soc. London A* 217, 295-305.
 - Langway, C. C. (1958). [Ice fabrics and the universal stage](https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-7e92-4ef8-e053-411ac80adeb3/content). SIPRE Technical Report 62.
 - Lisle, R. J. (1985). *Geological Strain Analysis: A Manual for the Rf/φ Method*. Pergamon.
+- Marrett, R. and Allmendinger, R. W. (1990). Kinematic analysis of fault-slip data. *J. Struct. Geol.* 12, 973-986. The parts on the method were read.
+- Michael, A. J. (1984). Determination of stress from slip data: faults and folds. *J. Geophys. Res.* 89(B13), 11517-11526. The parts on the method were read.
 - Michael, A. J. (1987). [Use of focal mechanisms to determine stress: a control study](https://doi.org/10.1029/JB092iB01p00357). *J. Geophys. Res.* 92(B1), 357-368. Only the parts on the error margins were read.
 - Mulchrone, K. F., O'Sullivan, F. and Meere, P. A. (2003). [Finite strain estimation using the mean radial length of elliptical objects with bootstrap confidence intervals](https://doi.org/10.1016/S0191-8141(02)00049-4). *J. Struct. Geol.* 25, 529-539. Only the parts on the error margins were read.
 - Shimamoto, T. and Ikeda, Y. (1976). [A simple algebraic method for strain estimation from deformed ellipsoidal objects. 1. Basic theory](https://doi.org/10.1016/0040-1951(76)90107-4). *Tectonophysics* 36, 315-337. The part on two dimensions was read.

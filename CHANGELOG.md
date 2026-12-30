@@ -11,6 +11,8 @@
 - Window: *File > Settings* has a light mode and a dark mode. By default, the window follows the system.
 - Correction in the window: a part of the legend could be outside the figure, for example in a maximized window.
 - Strain from ellipses by the mean of their shape matrices (Shimamoto and Ikeda, 1976), beside the Rf/φ method of Fabric8, with optional error margins (95%). In the window, *Strain ratio from*, in the tab *Strain*. In the code, `matrix_strain`.
+- Faults: σ1 and σ3 by linear inversion (Michael, 1984), beside the right dihedra of Fabric8, with optional error margins (95%) for σ1, σ3 and R. In the window, *From the inversion*, in the tab *Faults*. In the code, `stress_inversion`.
+- Faults: diagram of the shortening (P) and extension (T) axes, with the mean ones (Marrett and Allmendinger, 1990). In the code, `kinematic_axes`.
 - Window: *File > Exit* closes the program, also on the Mac.
 - Window: the messages at the bottom are in bold and stay for 20 seconds.
 

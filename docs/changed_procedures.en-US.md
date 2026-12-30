@@ -42,6 +42,8 @@ Where PyFabric calculates or draws in a different way from Fabric8, what changed
 | Theoretical striation and Hoeppener arrow | The sense and the side come from comparing angles or pixels | They come from the stress vector and the movement of the hanging wall | The sense was reversed in borderline cases | 37, 38 |
 | Points of the 3D Mohr diagram | Each fault uses its own R, but the circles use the mean R | `resolved_stress` uses the R that you give. In the examples, it is the same for all faults | With the same R, the points always fall between the circles | – |
 | Scale of the Mohr diagram | Divides by the angle and by the largest stress | The scale depends only on the stresses given | There was a division by zero | 39 |
+| σ1 and σ3 from faults: a second method | Only the right dihedra | The same by default. Also the linear inversion, with optional error margins | In simulations, the axes were closer to the real ones, and the margins show how precise they are | – |
+| Shortening and extension axes (P, T) | Does not have them | Diagram with the axes of each fault and the mean ones | They show the strain of the faults, without assuming a stress | – |
 | Angles in gon | The pitch, its plane and the opening of small circles are not converted; some lengths are | Converts all angles, and only angles | Degrees and gon were mixed | 43, 44 |
 | σ1 and σ3 from a click | Measured from the middle of the picture, in the Lambert projection | Measured from the centre of the net, in the projection of the plot | The position was wrong | 42 |
 | Points of the quarter fold | Whole numbers, with y always positive | Decimals and negative values; a synform gives the same shape as an antiform | With negative values, b3 would keep the wrong sign | – |

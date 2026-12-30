@@ -13,6 +13,7 @@ from .fabric_shape import (
     fabric_indices,
     significance,
 )
+from .fault_tensors import kinematic_axes, stress_inversion
 from .faults import (
     Fault,
     resolved_stress,
@@ -110,6 +111,7 @@ __all__ = [
     "flatten_image",
     "fold_shape",
     "intersection",
+    "kinematic_axes",
     "line_angles",
     "line_directions",
     "line_from_pitch",
@@ -152,6 +154,7 @@ __all__ = [
     "stereonet_points",
     "strain_along_line",
     "stress_axes",
+    "stress_inversion",
     "stress_on_plane",
     "stress_ratio",
     "symmetry_plane",
