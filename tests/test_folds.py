@@ -281,3 +281,25 @@ def test_isogons_of_points_with_errors(kind):
         exact.ratios, dip_isogons(upper, upper + down).ratios, atol=0.02)
     with pytest.raises(ValueError, match="tolerance"):
         dip_isogons(upper, upper + down, tolerance=-1)
+
+
+def test_automatic_tolerance():
+    """Points with small errors have false hinges: the least smoothing leaves one."""
+    x = np.linspace(-90, 90, 121)
+    upper = np.column_stack([x, 60 * np.cos(np.radians(x))])
+    lower = upper - [0, 20]
+    exact = dip_isogons(upper, lower)
+    assert dip_isogons(upper, lower, tolerance=None).tolerance == 0
+    noise = np.random.default_rng(3).normal(0, 0.1, (2, len(x), 2))
+    with pytest.raises(ValueError, match="one hinge"):
+        dip_isogons(upper + noise[0], lower + noise[1])
+    result = dip_isogons(upper + noise[0], lower + noise[1], tolerance=None)
+    assert 0 < result.tolerance < 0.5
+    common = np.isin(exact.dips, result.dips) & (np.abs(exact.dips) <= 40)
+    np.testing.assert_allclose(result.ratios[np.isin(result.dips, exact.dips[common])],
+                               exact.ratios[common], atol=0.05)
+    # Two real folds are not joined
+    train = np.column_stack([np.linspace(-90, 630, 300), np.zeros(300)])
+    train[:, 1] = 60 * np.cos(np.radians(train[:, 0]))
+    with pytest.raises(ValueError, match="one hinge"):
+        dip_isogons(train, train - [0, 20], tolerance=None)

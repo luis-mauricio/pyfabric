@@ -29,6 +29,10 @@
 - Janela: *File > Exit* fecha o programa, também no Mac.
 - Janela: ao salvar, é sugerida a pasta do último arquivo salvo, mesmo depois de fechar o programa.
 - Janela: as mensagens do rodapé estão em negrito e ficam por 20 segundos, alinhadas com os dados.
+- Dobras com várias camadas: todos os limites de uma seção podem ser abertos de uma vez, de um arquivo com o nome de cada limite ou de vários arquivos. Na lista *Layer*, cada limite forma uma camada com o seguinte. *File > Save checked boundaries in one file* junta todos. No código, `read_boundaries` e `write_boundaries`.
+- Isógonas: se pequenos erros dos pontos criarem mais de uma charneira, os limites são suavizados pelo mínimo que deixa uma só, até 1% do tamanho da dobra, e *Results* informa o valor. Na janela, *Error of the points* em *Automatic*. No código, `dip_isogons` com `tolerance=None`.
+- Arquivos de pontos terminados em `.dat` podem ser abertos, e uma seção pode ter `x` e `z` em vez de `x` e `y`.
+- Janela: pergunta antes de substituir um arquivo que também tem outros dados abertos.
 
 ## 0.9.0 (2026-12-29)
 

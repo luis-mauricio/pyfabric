@@ -22,7 +22,7 @@ from .calculate import converted_set, group_sets, rotated_set
 from .convert_tool import ConvertTool
 from .data import (
     FOLD_KINDS, NUMBERS, STRAIN_KINDS, WITH_EXTRA, DataSet, declination_report,
-    filter_report,
+    filter_report, natural_order, save_section,
 )
 from .fault_plots import draw_faults, fault_at, solve_stress
 from .figure import new_figure
@@ -51,7 +51,7 @@ from .tools import (
 from .zoom import Zooms
 
 Qt = QtCore.Qt
-DATA_FILES = ("CSV, Excel, GeoJSON, GeoPackage, Shapefile, PyFabric (*.csv *.txt *.tsv *.xlsx "
+DATA_FILES = ("CSV, Excel, GeoJSON, GeoPackage, Shapefile, PyFabric (*.csv *.txt *.tsv *.dat *.xlsx "
               f"*.xlsm *.geojson *.json *.gpkg *.shp *{SUFFIX})")
 #: Usual error of a click on a picture, in pixels.
 CLICK_ERROR = 2.0
@@ -384,6 +384,8 @@ class Window(QtWidgets.QMainWindow):
             action(file, text, lambda used=used: self.choose_data_file(used))
             for text, used in (("Save checked faults as...", True),
                                ("Save unchecked faults as...", False))]
+        self.section_action = action(
+            file, "Save checked boundaries in one file...", self.choose_section_file)
         action(file, "Save figure...", self.choose_figure_file, "Ctrl+E")
         self.close_action = action(file, "Close data", self.close_set, "Ctrl+W")
         self.close_all_action = action(file, "Close all", self.close_all)
@@ -598,22 +600,39 @@ class Window(QtWidgets.QMainWindow):
         self.add_set(DataSet(tr("New {}").format(tr(kind)), kind, system=system))
         self.entry.setFocus()
 
-    def open(self, path):
-        """Open a project, or ask how to read a file and add its data."""
+    def open(self, path, others=()):
+        """Open a project, or ask how to read a file and add its data.
+
+        others: files chosen with it, which can be read in the same way. Returns the files
+        that were opened, or left out by the user.
+        """
         if Path(path).suffix.lower() == SUFFIX:
             self.open_project(path)
-            return
+            return [path]
         try:
-            dialog = OpenDialog(path, self)
+            dialog = OpenDialog(path, self, others)
         except Exception as error:  # damaged files give many kinds of errors
             self.show_error(f"{Path(path).name}: {error}")
-            return
+            return [path]
         if dialog.exec():
-            for item in dialog.result_sets:
-                self.add_set(item)
+            self.add_opened(dialog.result_sets)
             self.recent.add(path)
             if dialog.notes:
                 self.show_error("\n".join(dialog.notes))
+        return dialog.paths
+
+    def add_opened(self, sets):
+        """Add the data sets of a file. In a section, the first layer is shown."""
+        used, name, number = {item.section for item in self.sets}, sets[0].section, 1
+        if name is not None:
+            while sets[0].section in used:
+                number += 1
+                for item in sets:
+                    item.section = f"{name} {number}"
+        for item in sets:
+            self.add_set(item)
+        if name is not None:
+            self._select_set(sets[0])
 
     def open_recent(self, path):
         if Path(path).exists():
@@ -902,6 +921,7 @@ class Window(QtWidgets.QMainWindow):
             action.setEnabled(item is not None)
         for action in (*self.project_actions, self.close_all_action):
             action.setEnabled(bool(self.sets) or self.project is not None)
+        self.section_action.setEnabled(any(one.kind == "boundary" for one in self.sets))
         for action in self.part_actions:
             action.setEnabled(item is not None and item.kind == "faults")
 
@@ -987,8 +1007,11 @@ class Window(QtWidgets.QMainWindow):
 
     def choose_files(self):
         paths, _ = QtWidgets.QFileDialog.getOpenFileNames(self, tr("Open"), "", DATA_FILES)
-        for path in paths:
-            self.open(path)
+        left = sorted(paths, key=natural_order)
+        while left:
+            others = [path for path in left[1:] if Path(path).suffix.lower() != SUFFIX]
+            done = set(map(Path, self.open(left[0], others)))
+            left = [path for path in left if Path(path) not in done]
 
     def choose_data_file(self, used=None):
         """Ask where to save all the data, or only the checked or unchecked faults."""
@@ -998,8 +1021,26 @@ class Window(QtWidgets.QMainWindow):
         filters = f"CSV (*.csv);;{comma};;Excel (*.xlsx)"
         if item.system is not None:
             filters += ";;GeoPackage (*.gpkg);;GeoJSON (*.geojson)"
+        self._ask_file(f"{item.name}{ending}", filters,
+                       lambda path, decimal: self.save_data(path, decimal, used))
+
+    def choose_section_file(self):
+        """Ask where to save all the checked boundaries, in one file."""
+        items = [item for item in self.sets
+                 if item.kind == "boundary" and item.visible and len(item)]
+        if not items:
+            self.show_message(tr("Check the boundaries to be saved"))
+            return
+        comma = tr("CSV with decimal comma") + " (*.csv)"
+        self._ask_file(items[0].section or tr("boundaries"),
+                       f"CSV (*.csv);;{comma};;Excel (*.xlsx)",
+                       lambda path, decimal: self.save_section(path, items, decimal))
+
+    def _ask_file(self, name, filters, save):
+        """Ask for a file and save the data in it, with a decimal point or comma."""
+        comma = tr("CSV with decimal comma") + " (*.csv)"
         # The name can have "SIRGAS 2000 / UTM 23S", and "/" would be a folder.
-        name = re.sub(r'\s*[\\/:*?"<>|]\s*', "-", f"{item.name}{ending}")
+        name = re.sub(r'\s*[\\/:*?"<>|]\s*', "-", name)
         path, chosen = QtWidgets.QFileDialog.getSaveFileName(
             self, tr("Save data as"), in_last_folder(f"{name}.csv"), filters)
         if path:
@@ -1011,7 +1052,7 @@ class Window(QtWidgets.QMainWindow):
                 if Path(path).exists() and not self._confirm(
                         tr("Replace {}?").format(Path(path).name)):
                     return
-            self.save_data(path, "," if chosen == comma else ".", used)
+            save(path, "," if chosen == comma else ".")
 
     def _ask_datum(self, item):
         """Datum of the coordinates, or an EPSG code, or "" to give up."""
@@ -1022,19 +1063,44 @@ class Window(QtWidgets.QMainWindow):
                     item.name), ["", *DATUMS], 0, True)
         return text.strip() if accepted else ""
 
+    def _can_replace(self, path, items):
+        """Ask first if the file has these data, or others that are open and would be lost."""
+        there = [item for item in self.sets if item.path is not None and Path(path).exists()
+                 and Path(item.path).exists() and Path(path).samefile(item.path)]
+        lost = [item.name for item in there if not any(item is one for one in items)]
+        if lost:
+            names = ", ".join(lost[:5]) + (", ..." if len(lost) > 5 else "")
+            return self._confirm(tr(
+                "This file also has other data that are open: {}. They will be lost from the "
+                "file. Replace it?").format(names))
+        return not there or self._confirm(tr(
+            "This is the file that the data came from. {} Replace it?").format(tr(
+                "The names of its columns can change, and its other sheets will be lost."
+                if items[0].kind in WITH_EXTRA else "It will have only the measurements: its "
+                "other columns and sheets will be lost.")))
+
+    def save_section(self, path, items, decimal="."):
+        """Save several boundaries in one file."""
+        if not self._can_replace(path, items):
+            return
+        try:
+            save_section(path, items, decimal)
+        except (ValueError, OSError) as error:
+            self.show_error(str(error))
+            return
+        for row, item in enumerate(self.sets):
+            if any(item is one for one in items):
+                self._describe(row)
+        keep_folder(path)
+        self.show_message(tr("Saved: {} ({} boundaries)").format(Path(path).name, len(items)))
+
     def save_data(self, path, decimal=".", used=None):
         """Save the selected data set, or only its checked or unchecked faults.
 
         Asks first if its original file would be replaced.
         """
         item = self.selected
-        original = item.path is not None and Path(path).exists() and item.path.exists() \
-            and Path(path).samefile(item.path)
-        if original and not self._confirm(tr(
-                "This is the file that the data came from. {} Replace it?").format(tr(
-                    "The names of its columns can change, and its other sheets will be lost."
-                    if item.kind in WITH_EXTRA else "It will have only the measurements: its "
-                    "other columns and sheets will be lost."))):
+        if not self._can_replace(path, [item]):
             return
         try:
             system = None

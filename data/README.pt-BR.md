@@ -16,6 +16,7 @@ Dados **sintéticos**, gerados por `generate_data.py`. Não são medidas de camp
 | `joints.csv` | 85 planos: três famílias (Fisher, κ = 80) de 30, 25 e 20 planos, e 10 em qualquer direção | 225/85, 140/80 e 330/25 |
 | `faults.csv` | 40 falhas com estrias (ruído de 5°). Caimento negativo indica falha normal | σ1 030/00, σ3 120/00, R = 0,4 |
 | `fold_upper.csv`, `fold_lower.csv` | 21 pontos ao longo de cada limite de uma camada dobrada (erro de 0,5) | Dobra similar, espessura 100 na charneira |
+| `horizons.csv` | Cinco limites de quatro camadas dobradas, de cima para baixo, com 25 pontos cada (erro de 0,03) | Classes 1B, 1C, 2 e 3 de Ramsay. Espessura na charneira de 40, 40, 50 e 40 |
 | `quarter_folds.csv` | 4 quartos de dobra, com três pontos cada | Chevron, senoide, parábola inclinada 20° para a direita e semielipse |
 | `ellipses.csv` | Forma e direção de 80 objetos elípticos | Razão de deformação 2, eixo longo a 30° |
 | `centres.csv` | 121 círculos de vários tamanhos após a deformação: centro e menor raio | A mesma deformação |

@@ -191,6 +191,8 @@ class DipIsogons:
     #: Boundaries, with the axial plane vertical.
     upper_profile: np.ndarray
     lower_profile: np.ndarray
+    #: Distance allowed between the points and the boundaries: 0 if they pass through the points.
+    tolerance: float = 0
 
     @property
     def ratios(self):
@@ -317,6 +319,27 @@ def _isogon_ends(curve, dips, wanted, name):
     return ends
 
 
+def _with_one_hinge(boundaries, most=400):
+    """The boundaries and the smallest tolerance that leaves one hinge in each one.
+
+    The tolerance goes up to 1% of their size. It is 0 if they already have one hinge, or if
+    no tolerance is enough. Long traces are smoothed with fewer points, to be fast.
+    """
+    def one_hinge(traces, tolerance):
+        return all(len(_at_dip(_curve(points, tolerance)[1], 0)) == 1 for points in traces)
+
+    if one_hinge(boundaries, 0):
+        return boundaries, 0
+    size = max(np.hypot(*np.ptp(points, axis=0)) for points in boundaries)
+    fewer = [points[np.linspace(0, len(points) - 1, min(len(points), most)).round().astype(int)]
+             for points in boundaries]
+    for part in np.logspace(-5, -2, 19):
+        tolerance = float(f"{part * size:.2g}")
+        if one_hinge(fewer, tolerance):
+            return fewer, tolerance
+    return boundaries, 0
+
+
 def dip_isogons(upper, lower, step=10, tilt=0, tolerance=0):
     """Dip isogons and thickness of a folded layer, from points of its two boundaries.
 
@@ -331,17 +354,21 @@ def dip_isogons(upper, lower, step=10, tilt=0, tolerance=0):
         smoothest curves at this distance from the points (root mean square), and not
         curves through them. Use about 2 for points clicked on a picture, in pixels: on
         long limbs, where the dip changes slowly, small errors move the isogons a lot.
+        None: the smallest one that leaves one hinge in each boundary, up to 1% of the
+        size of the fold. The result has the value, in ``tolerance``.
 
     Dips that only one of the boundaries reaches are left out.
     """
-    if not tolerance >= 0:
+    if tolerance is not None and not tolerance >= 0:
         raise ValueError(f"tolerance must be 0 or greater, got {tolerance:g}")
     if not 0 < step <= 90:
         raise ValueError(f"step must be greater than 0 and at most 90, got {step:g}")
     a = np.radians(tilt)
     turn = np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]])  # rows are points
-    curves = [_curve(_points(p, 3, name) @ turn, tolerance)
-              for p, name in ((upper, "upper"), (lower, "lower"))]
+    boundaries = [_points(p, 3, name) @ turn for p, name in ((upper, "upper"), (lower, "lower"))]
+    if tolerance is None:
+        boundaries, tolerance = _with_one_hinge(boundaries)
+    curves = [_curve(points, tolerance) for points in boundaries]
     last = int(180 // step)
     wanted = [float(step * i) for i in range(-last, last + 1)]
     ends = [_isogon_ends(curve, dips, wanted, name)
@@ -352,4 +379,4 @@ def dip_isogons(upper, lower, step=10, tilt=0, tolerance=0):
     thickness = np.abs(np.sum((top - base) * np.column_stack([np.sin(a), np.cos(a)]), axis=1))
     if not thickness[dips == 0].all():
         raise ValueError("the thickness at the hinge is zero")
-    return DipIsogons(dips, top, base, thickness, curves[0][0], curves[1][0])
+    return DipIsogons(dips, top, base, thickness, curves[0][0], curves[1][0], tolerance)

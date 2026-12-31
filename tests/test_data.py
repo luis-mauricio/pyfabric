@@ -13,6 +13,7 @@ sys.path.insert(0, str(DATA))
 
 from generate_data import (  # noqa: E402
     ANSWERS,
+    THICKNESS,
     STEREONET,
     MAP,
     fold_picture,
@@ -118,6 +119,22 @@ def test_folds():
     middle = abs(upper.x) < 150  # vertical thickness is constant in a similar fold
     height = np.interp(upper.x, lower.x, lower.y)
     assert np.mean((upper.y - height)[middle]) == pytest.approx(100, abs=1)
+
+
+def test_horizons():
+    from pyfabric import dip_isogons, read_boundaries
+
+    a = ANSWERS["horizons"]
+    points = list(read_boundaries(DATA / "horizons.csv").values())
+    assert len(points) == len(a["classes"]) + 1
+    for upper, lower, name, thickness in zip(points, points[1:], a["classes"], a["thickness"]):
+        isogons = dip_isogons(upper, lower)
+        for side in ("left", "right"):
+            dips, ratios = isogons.limb(side)
+            assert len(dips) >= 6
+            np.testing.assert_allclose(
+                ratios, THICKNESS[name](np.radians(dips)), atol=0.02)
+        assert isogons.thickness[isogons.dips == 0] == pytest.approx(thickness, abs=0.3)
 
 
 def test_strained_objects():

@@ -13,6 +13,7 @@ from ..notation import parse_number
 from ..tables import _find_columns, _letters, _locate, _read, _simplify
 from .data import (
     DECLINATION, FOLD_KINDS, STRAIN_KINDS, declination_text, read_data, read_located,
+    read_section,
 )
 from .texts import tr
 from .tools import DeclinationBox
@@ -45,7 +46,8 @@ FORMS = {
     ],
     "folds": [("Three points: the inflection point is 0, 0 and the hinge is point 3",
                ("x_1", "y_1", "x_2", "y_2", "x_3", "y_3", "vergence"))],
-    "boundary": [("Points along one side of a folded layer", ("x", "y"))],
+    "boundary": [("Points along one side of a folded layer", ("x", "y")),
+                 ("Several boundaries, with the name of each one", ("boundary", "x", "y"))],
     "thicknesses": [("Thickness at each dip, from the hinge (0)", ("dip", "thickness"))],
     "ellipses": [("Axial ratio, and angle of the long axis", ("ratio", "phi"))],
     "centres": [
@@ -69,7 +71,7 @@ _NAMES = {
     "orientation": "Orientation", "trend": "Trend", "plunge": "Plunge", "azimuth": "Azimuth",
     "length": "Length", "sense": "Movement (normal or reverse)",
     **{f"{axis}_{i}": f"{axis} {i}" for i in "123" for axis in "xy"}, "vergence": "Vergence",
-    "x": "x", "y": "y", "thickness": "Thickness",
+    "boundary": "Name of the boundary", "x": "x", "y": "y", "thickness": "Thickness",
     "object": "Object", "radius": "Radius", "ratio": "Axial ratio", "phi": "Angle of the long axis",
     "phi_1": "Angle of line 1", "phi_2": "Angle of line 2",
     "long": "Long axis", "middle": "Middle axis", "short": "Short axis",
@@ -90,13 +92,13 @@ _SECTORS = (("North and east", None), ("North and west", "NW"), ("South and east
 _PLAIN = tuple(kind for kind in (*FOLD_KINDS, *STRAIN_KINDS) if kind != "veins")
 _OPTIONAL = ("side", "sense", "vergence")
 _KEYS = {"planes": (Plane,), "lines": (Line,), "directions": ("azimuth", "length"),
-         "faults": (Plane, "striation"), "boundary": ("x", "y"), "thicknesses": ("layer",),
+         "faults": (Plane, "striation"), "boundary": ("boundary", "x", "y"), "thicknesses": ("layer",),
          "folds": (*((axis, i) for i in "123" for axis in "xy"), "vergence"),
          "ellipses": ("ratio", "phi"), "centres": ("x", "y", "radius"),
          "outlines": ("object", "x", "y"), "line pairs": (("phi", "1"), ("phi", "2")),
          "ellipsoids": ("ellipsoid",), "veins": (Line, "strain"), "stations": ("typed",)}
 #: These have columns of other kinds too, and are tried first.
-_FIRST = (("stations", 0), ("faults", 0), ("outlines", 0), ("centres", 1), ("ellipsoids", 0),
+_FIRST = (("stations", 0), ("faults", 0), ("outlines", 0), ("centres", 1), ("boundary", 1), ("ellipsoids", 0),
           ("veins", 0))
 
 
@@ -139,11 +141,16 @@ def guess(names):
 
 
 class OpenDialog(QtWidgets.QDialog):
-    """After it is accepted, `result_sets` has the data and `notes` the warnings."""
+    """After it is accepted, `result_sets` has the data and `notes` the warnings.
 
-    def __init__(self, path, parent=None):
+    others: files chosen together with this one. They can be read in the same way, if they
+        have boundaries of the same section.
+    """
+
+    def __init__(self, path, parent=None, others=()):
         super().__init__(parent)
         self.path, self.result_sets, self.notes = Path(path), [], []
+        self.others = [Path(other) for other in others]
         self.setWindowTitle(f"{tr('Open')} {self.path.name}")
         self.resize(640, 560)
         self._excel = self.path.suffix.lower() in (".xlsx", ".xlsm")
@@ -211,6 +218,11 @@ class OpenDialog(QtWidgets.QDialog):
         self.form.addRow(tr("Magnetic declination"), self.declination)
         self.skip = QtWidgets.QCheckBox(tr("Leave out rows with invalid values"))
         self.form.addRow("", self.skip)
+        self.together = QtWidgets.QCheckBox(tr(
+            "Open the other {} files in the same way").format(len(self.others)), checked=True)
+        self.together.setToolTip(tr(
+            "Boundaries of the same section, with the same origin and scale"))
+        self.form.addRow("", self.together)
 
         self.message = QtWidgets.QLabel(wordWrap=True)
         self.message.setTextInteractionFlags(
@@ -321,6 +333,8 @@ class OpenDialog(QtWidgets.QDialog):
         self.form.setRowVisible(self.decimal, places == "metres" and not self._gis)
         for key, box in self.columns.items():
             self.form.setRowVisible(box, key in keys)
+        self.form.setRowVisible(
+            self.together, bool(self.others) and self.kind.currentData() == "boundary")
         for widget in (self.unit, self.declination):  # only with azimuths
             self.form.setRowVisible(widget, self.kind.currentData() not in _PLAIN)
         self._show_right_hand()
@@ -340,6 +354,12 @@ class OpenDialog(QtWidgets.QDialog):
             except ValueError:
                 pass
         raise ValueError(f"column {_letters(index)} cannot be identified: give it another name")
+
+    @property
+    def paths(self):
+        """The files that this dialog opens."""
+        together = self.kind.currentData() == "boundary" and self.together.isChecked()
+        return [self.path, *(self.others if together else ())]
 
     def load(self):
         """The data sets, read with the choices of the dialog."""
@@ -373,7 +393,9 @@ class OpenDialog(QtWidgets.QDialog):
         declination = 0.0 if kind in _PLAIN else self.declination.value()
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            if places is None:
+            if kind == "boundary" and (len(self.paths) > 1 or "boundary" in columns):
+                sets = read_section(self.paths, **options)
+            elif places is None:
                 sets = [read_data(self.path, kind, **options)]
             else:
                 sets = read_located(self.path, kind, **options)

@@ -25,7 +25,7 @@ class FoldOptions:
     lower: DataSet | None = None
     step: float = 10
     tilt: float = 0
-    tolerance: float = 0  #: error of the points
+    tolerance: float = 0  #: error of the points; 0 is automatic
     limbs: bool = True  #: thickness of the limbs, calculated from the isogons
     numbers: bool = True  #: row of each fold in the Fourier diagram
 
@@ -39,9 +39,13 @@ def draw_folds(figure, sets, options):
     if options.upper is not None and options.lower is not None:
         isogons, text = _try("Isogons", lambda: dip_isogons(
             options.upper.values, options.lower.values, options.step, options.tilt,
-            options.tolerance))
-        smooth = (f"\nSmoothed: up to {options.tolerance:g} from the points"
-                  if options.tolerance else "")
+            options.tolerance or None))
+        smooth = ""
+        if options.tolerance:
+            smooth = f"\nSmoothed: up to {options.tolerance:g} from the points"
+        elif isogons is not None and isogons.tolerance:
+            smooth = (f"\nSmoothed automatically: up to {isogons.tolerance:g} from the points, "
+                      "the least that leaves one hinge")
         text = f"{options.upper.name} and {options.lower.name}{smooth}\n{text}"
     if options.diagram == "isogons":
         if isogons is not None:
@@ -50,7 +54,8 @@ def draw_folds(figure, sets, options):
                 turned=options.tilt))
             ax.set_title(f"{options.upper.name} and {options.lower.name}", fontsize=10)
         else:
-            _draw_boundaries(figure, sets)
+            layer = [item for item in (options.upper, options.lower) if item is not None]
+            _draw_boundaries(figure, layer if len(layer) == 2 else sets)
         return isogons, text
     return _draw_thickness(figure, sets, options, isogons, text)
 
@@ -240,7 +245,8 @@ def find_layers(sets):
     """Name, upper and lower boundary of each layer with both boundaries checked.
 
     The names tell which boundaries belong together. Two boundaries with other names are
-    a layer if there are only these two: the higher one is the upper.
+    a layer if there are only these two: the higher one is the upper. In a section with more
+    boundaries, each one makes a layer with the next one.
     """
     groups, others = {}, []
     for item in _boundaries(sets):
@@ -250,22 +256,34 @@ def find_layers(sets):
                 others.append(item)
             else:
                 groups.setdefault(name, {"upper": [], "lower": []})[side].append(item)
-    layers = []
+    layers, sections = [], {}
     for name, sides in groups.items():
         for i, (upper, lower) in enumerate(zip(sides["upper"], sides["lower"])):
             title = name or "layer"
             layers.append((title if i == 0 else f"{title} ({i + 1})", upper, lower))
-    if not layers and not groups and len(others) == 2:
-        lower, upper = sorted(others, key=lambda item: item.values[:, 1].mean())
+    paired = [item for _, *layer in layers for item in layer]
+    for item in _boundaries(sets):  # also those not checked, to keep the order
+        if item.section is not None:
+            sections.setdefault(item.section, []).append(item)
+    in_order = [pair for section in sections.values()
+                if not any(item is one for item in section for one in paired)
+                for pair in zip(section, section[1:]) if all(item.visible for item in pair)]
+    if not layers and not sections and not groups and len(others) == 2:
+        in_order.append(others)
+    for pair in in_order:
+        lower, upper = sorted(pair, key=lambda item: item.values[:, 1].mean())
         layers.append((f"{upper.name} and {lower.name}", upper, lower))
     return layers
 
 
 def choose_layer(layers, upper, lower, recent=None):
     """The layer of a data set just checked or selected, the same one or the last one."""
+    current = any(upper is top and lower is base for _, top, base in layers)
+    if current and (recent is upper or recent is lower):
+        return upper, lower
     for _, *pair in reversed(layers):
         if any(recent is item for item in pair):
             return tuple(pair)
-    if any(upper is top and lower is base for _, top, base in layers):
+    if current:
         return upper, lower
     return layers[-1][1:] if layers else (None, None)

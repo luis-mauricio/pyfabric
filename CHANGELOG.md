@@ -29,6 +29,10 @@
 - Window: *File > Exit* closes the program, also on the Mac.
 - Window: when saving, the folder of the last saved file is suggested, also after closing the program.
 - Window: the messages at the bottom are in bold and stay for 20 seconds, aligned with the data.
+- Folds with several layers: all the boundaries of a section can be opened at once, from one file with the name of each boundary, or from several files. In the list *Layer*, each boundary makes a layer with the next one. *File > Save checked boundaries in one file* puts them together. In the code, `read_boundaries` and `write_boundaries`.
+- Isogons: if small errors of the points make more than one hinge, the boundaries are smoothed by the least that leaves one, up to 1% of the size of the fold, and *Results* gives the value. In the window, *Error of the points* in *Automatic*. In the code, `dip_isogons` with `tolerance=None`.
+- Files of points ending in `.dat` can be opened, and a section can have `x` and `z` instead of `x` and `y`.
+- Window: asks before replacing a file that also has other open data.
 
 ## 0.9.0 (2026-12-29)
 

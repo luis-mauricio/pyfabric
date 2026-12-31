@@ -412,9 +412,11 @@ class FoldPanel(Options):
         self.controls["tilt"].setToolTip(tr(
             "Angle between the axial plane and the vertical: positive if it leans to the right"))
         self.number("tolerance", "Error of the points", 0, 100, 1, 0.5)
+        self.controls["tolerance"].setSpecialValueText(tr("Automatic"))  # shown for 0
         self.controls["tolerance"].setToolTip(tr(
             "The boundaries are smoothed up to this distance from the points,\n"
-            "in the unit of x and y. About 2 for clicks on a picture; 0 for no smoothing"))
+            "in the unit of x and y. About 2 for clicks on a picture. Automatic (0):\n"
+            "no smoothing or, if there is more than one hinge, the least that leaves one"))
         for field in ("tilt", "tolerance"):  # each layer has its own
             self.controls[field].valueChanged.connect(
                 lambda value, field=field: self._keep(field, value))

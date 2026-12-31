@@ -19,9 +19,10 @@ from ..notation import (
 from ..orientation import Line, Plane
 from ..tables import (
     _ALIASES, _FOLD_PARTS, _PARSERS, _SENSES, _TEXT, _TYPES, DataError, _find_columns, _letters,
-    _load, _read, _simplify, read_centres, read_directions, read_ellipses,
-    read_ellipsoids, read_faults, read_lines, read_markers, read_outlines, read_planes,
-    read_profile, read_stations, read_thicknesses, read_veins, write_data,
+    _load, _read, _simplify, read_boundaries, read_centres, read_directions,
+    read_ellipses, read_ellipsoids, read_faults, read_lines, read_markers, read_outlines,
+    read_planes, read_profile, read_stations, read_thicknesses, read_veins, write_boundaries,
+    write_data,
 )
 
 #: Kinds of data and the names of their columns.
@@ -209,6 +210,8 @@ class DataSet:
         self.ellipses = {}
         #: Ends of the cone of the Talbot method, for each type of vein inside it.
         self.cones = {}
+        #: Boundaries with the same section are in order: each one is beside the next one.
+        self.section = None
         #: Picture and settings of the clicks, to add more of the same.
         self.source = None
         self._check(self._values)
@@ -725,6 +728,46 @@ def read_data(path, kind, **options):
         extra = _read_extra(path, parts, skipped=_skipped_rows(
             read_data, path, kind, **options), **options)
     return DataSet(path.stem, kind, values, path, extra=extra)
+
+
+def natural_order(path):
+    """To sort files by name, with 2 before 10."""
+    return [(0, int(part), "") if part.isdecimal() else (1, 0, part.lower())
+            for part in re.split(r"(\d+)", Path(path).name) if part]
+
+
+def read_section(paths, **options):
+    """One data set for each boundary of a file, or of several files, in order."""
+    paths = [Path(path) for path in paths]
+    section = paths[0].stem if len(paths) == 1 else paths[0].resolve().parent.name
+    sets = []
+    for path in paths:
+        try:
+            found = read_boundaries(path, **options)
+        except ValueError as error:
+            raise error if path.name in str(error) else ValueError(f"{path.name}: {error}")
+        sets += [DataSet(name, "boundary", points, path) for name, points in found.items()]
+    names = [item.name for item in sets]
+    for name in names:
+        if names.count(name) > 1:
+            raise ValueError(f"more than one file has the boundary {name!r}")
+    for item in sets:
+        item.section = section
+    return sets
+
+
+def save_section(path, sets, decimal="."):
+    """Save several boundaries in one file. An existing file is replaced."""
+    boundaries = {}
+    for item in sets:
+        name, number = item.name, 1
+        while name in boundaries:
+            number += 1
+            name = f"{item.name} ({number})"
+        boundaries[name] = item.values
+    write_boundaries(path, boundaries, decimal=decimal, overwrite=True)
+    for item in sets:
+        item._saved(path)
 
 
 def _types(path, *, columns=None, sheet=0, header=1, rows=None, skipped=(), **_):

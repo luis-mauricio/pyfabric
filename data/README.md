@@ -16,6 +16,7 @@ Real data are in [`real/`](real/README.md).
 | `joints.csv` | 85 planes: three sets (Fisher, κ = 80) of 30, 25 and 20 planes, and 10 in any direction | 225/85, 140/80 and 330/25 |
 | `faults.csv` | 40 faults with striations (5° noise). A negative plunge is a normal fault | σ1 030/00, σ3 120/00, R = 0.4 |
 | `fold_upper.csv`, `fold_lower.csv` | 21 points along each boundary of a folded layer (error of 0.5) | Similar fold, thickness of 100 at the hinge |
+| `horizons.csv` | Five boundaries of four folded layers, from top to bottom, with 25 points each (error of 0.03) | Classes 1B, 1C, 2 and 3 of Ramsay. Thickness at the hinge of 40, 40, 50 and 40 |
 | `quarter_folds.csv` | 4 quarter folds, with three points each | Chevron, sine, parabola leaning 20° to the right, and semi-ellipse |
 | `ellipses.csv` | Shape and direction of 80 elliptical objects | Strain ratio 2, long axis at 30° |
 | `centres.csv` | 121 circles of several sizes after the strain: centre and shortest radius | The same strain |

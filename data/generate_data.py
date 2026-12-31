@@ -47,7 +47,14 @@ ANSWERS = {
     # Two rocks with different foliations, five measurements in each outcrop.
     "outcrops": {"schist": (120, 30), "gneiss": (200, 60), "kappa": 80, "outcrops": 10,
                  "each": 5},
+    # Five boundaries of four layers, from top to bottom. Class of Ramsay and thickness at
+    # the hinge of each layer.
+    "horizons": {"classes": ("1B", "1C", "2", "3"), "thickness": (40, 40, 50, 40),
+                 "noise": 0.03, "n": 25},
 }
+#: Thickness of a layer with dip a, divided by that of the hinge.
+THICKNESS = {"1B": lambda a: np.ones_like(a), "2": np.cos, "3": lambda a: np.cos(a) ** 2,
+             "1C": lambda a: np.sqrt(np.cos(a) ** 2 + 0.5 * np.sin(a) ** 2)}
 
 # Picture of an equal-area stereonet, lower hemisphere: size and ends of the east-west
 # diameter in pixels, and lines around a fold axis at 040/20.
@@ -483,6 +490,25 @@ def generate():
         rows += [(f"{number}", rock, f"{azimuth:.0f}", f"{inclination:.0f}")
                  for azimuth, inclination in zip(*poles_to_planes(poles))]
     data["outcrops"] = ("outcrop,lithology,dip_direction,dip", np.array(rows))
+
+    # The tangent with dip a is at the distance p(a) from the origin. Below a layer, p is
+    # smaller by the thickness, and the points come from p and its derivative.
+    a, rows = ANSWERS["horizons"], []
+    dips, step = np.radians(np.linspace(-60, 60, a["n"])), 1e-5
+
+    def distance(dip, layers):
+        return 50 / np.cos(dip) + 150 * np.cos(dip) - sum(
+            t * THICKNESS[name](dip)
+            for name, t in zip(a["classes"][:layers], a["thickness"][:layers]))
+
+    for number in range(len(a["classes"]) + 1):
+        p = distance(dips, number)
+        slope = (distance(dips + step, number) - distance(dips - step, number)) / (2 * step)
+        points = np.column_stack([-p * np.sin(dips) - slope * np.cos(dips),
+                                  p * np.cos(dips) - slope * np.sin(dips)])
+        points = points[::-1] + rng.normal(0, a["noise"], points.shape)
+        rows += [(f"Horizon {number + 1}", f"{x:.2f}", f"{y:.2f}") for x, y in points]
+    data["horizons"] = ("horizon,x,y", np.array(rows))
     return data
 
 

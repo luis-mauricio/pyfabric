@@ -58,6 +58,7 @@ from .strain import (
 )
 from .tables import (
     DataError,
+    read_boundaries,
     read_centres,
     read_directions,
     read_ellipses,
@@ -74,6 +75,7 @@ from .tables import (
     read_small_circles,
     read_stations,
     read_veins,
+    write_boundaries,
     write_data,
 )
 from .talbot import talbot, vein_axes
@@ -132,6 +134,7 @@ __all__ = [
     "principal_axes",
     "project",
     "projection_strain",
+    "read_boundaries",
     "read_centres",
     "read_directions",
     "read_ellipses",
@@ -168,6 +171,7 @@ __all__ = [
     "to_compass",
     "unproject",
     "vein_axes",
+    "write_boundaries",
     "write_data",
     "write_stations",
 ]

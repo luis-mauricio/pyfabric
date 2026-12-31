@@ -26,7 +26,7 @@ from pyfabric import (
     symmetry_plane, talbot, theoretical_striations,
 )
 from pyfabric.gui.calculate import OPERATIONS, calculate, group_sets, rotated_set
-from pyfabric.gui.data import DataSet, filter_report, read_data, read_located
+from pyfabric.gui.data import DataSet, filter_report, read_data, read_located, read_section
 from pyfabric.gui.fault_plots import (
     DIAGRAMS, ON_NET, FaultOptions, draw_faults, solve_stress,
 )
@@ -1657,6 +1657,21 @@ def test_isogons_and_thickness():
     options.upper = DataSet("flat", "boundary", [[0, 0], [1, 1], [2, 2]])
     options.diagram = "isogons"
     assert "must have one hinge" in draw_folds(figure, [], options)[1]
+    # Only the layer is drawn, and not the other boundaries
+    others = [DataSet(f"other {i}", "boundary", [[0, i], [1, i]]) for i in range(3)]
+    options.lower = lower
+    draw_folds(figure, [options.upper, lower, *others], options)
+    assert len(figure.axes[0].lines) == 2
+
+
+def test_automatic_smoothing_is_reported():
+    x = np.linspace(-90, 90, 121)
+    points = np.column_stack([x, 60 * np.cos(np.radians(x))])
+    noise = np.random.default_rng(3).normal(0, 0.1, (2, len(x), 2))
+    options = FoldOptions("isogons", DataSet("a", "boundary", points + noise[0]),
+                          DataSet("b", "boundary", points + noise[1] - [0, 20]))
+    isogons, report = draw_folds(Figure(), [], options)
+    assert f"Smoothed automatically: up to {isogons.tolerance:g} from the points" in report
 
 
 @pytest.mark.parametrize("name, expected", [
@@ -1691,6 +1706,132 @@ def test_only_boundaries_of_the_same_layer_are_paired():
     x, y = boundary("x"), boundary("y", 5)
     assert find_layers([x, y])[0][1:] == (y, x)
     assert find_layers([x, y, boundary("z")]) == [] == find_layers([a, x])
+
+
+def test_layers_of_a_section():
+    sets = [boundary(name, -5 * i) for i, name in enumerate("abcd")]
+    for item in sets:
+        item.section = "s"
+    a, b, c, d = sets
+    assert find_layers(sets) == [("a and b", a, b), ("b and c", b, c), ("c and d", c, d)]
+    assert find_layers(sets[::-1])[0] == ("c and d", c, d)  # from the bottom to the top
+    b.visible = False  # a and c are not the two sides of a layer
+    assert find_layers(sets) == [("c and d", c, d)]
+    b.visible, c.section = True, None
+    assert [name for name, _, _ in find_layers([a, b, c])] == ["a and b"]
+    c.section = "s"
+    layers = find_layers(sets)
+    assert choose_layer(layers, a, b, recent=b) == (a, b)  # it is also in the next layer
+    assert choose_layer(layers, a, b, recent=c) == (c, d)
+    # Tops of formations do not have a lower boundary, and names in pairs come first.
+    for item, name in zip(sets, ("top A", "top B", "top C", "top D")):
+        item.name = name
+    assert len(find_layers(sets)) == 3
+    for item, name in zip(sets, ("A, upper", "A, lower", "B, upper", "B, lower")):
+        item.name = name
+    assert [name for name, _, _ in find_layers(sets)] == ["A", "B"]
+
+
+def test_open_and_save_a_section(window, tmp_path):
+    dialog = OpenDialog(file("horizons.csv"))
+    assert (dialog.kind.currentData(), dialog.written.currentIndex()) == ("boundary", 1)
+    assert not dialog.together.isVisibleTo(dialog)
+    dialog.accept()
+    names = [f"Horizon {i}" for i in range(1, 6)]
+    assert [(item.name, len(item)) for item in dialog.result_sets] == [(n, 25) for n in names]
+    window.add_opened(dialog.result_sets)
+    panel, sets = window.folds_panel, window.sets
+    assert len({item.color for item in sets}) == 5 and window.selected is sets[0]
+    assert (panel.options.upper, panel.options.lower) == (sets[0], sets[1])
+    assert panel.layer.count() == 4 and "t'α" in window.results.toPlainText()
+    for i in range(4):
+        panel.layer.setCurrentIndex(i)
+        assert (panel.options.upper, panel.options.lower) == (sets[i], sets[i + 1])
+        assert "t'α" in window.results.toPlainText()
+    # The section is still one after the project is saved, and another one is different.
+    project = tmp_path / "a.pyfabric"
+    window.save_project(project)
+    assert len(find_layers(project_file.read_project(project)[1])) == 4
+    dialog = OpenDialog(file("horizons.csv"))
+    dialog.accept()
+    window.add_opened(dialog.result_sets)
+    assert {item.section for item in window.sets} == {"horizons", "horizons 2"}
+    assert panel.layer.count() == 8
+
+    sets[1].visible = False
+    path = tmp_path / "saved.csv"
+    items = [sets[2], sets[0], sets[5]]
+    sets[0].set_value(0, 0, "-200")
+    window.save_section(path, items)
+    again = read_section([path])
+    assert [item.name for item in again] == ["Horizon 3", "Horizon 1", "Horizon 1 (2)"]
+    np.testing.assert_allclose(again[1].values, sets[0].values)
+    assert not sets[0].changed and not window.questions and not window.errors
+    window.list.setCurrentRow(0)
+    window.answer = False
+    window.save_data(path)  # the other two would be lost
+    assert "Horizon 3, Horizon 1" in window.questions[0] and len(read_section([path])) == 3
+    window.save_section(path, items)
+    assert "the data came from" in window.questions[1]
+
+
+def test_open_several_boundaries_at_once(window, tmp_path, monkeypatch):
+    paths = []
+    for i in (10, 2, 1):
+        paths.append(tmp_path / f"h{i}.dat")
+        points = read_data(file("fold_upper.csv"), "boundary").values - [0, 40 * i]
+        np.savetxt(paths[-1], points, fmt="%.1f", delimiter="\t",
+                   header="x\tz", comments="")
+    opened = []
+
+    def run(dialog):
+        opened.append((dialog.path.name, dialog.together.isVisibleTo(dialog)))
+        dialog.together.setChecked(together)
+        if accepted:
+            dialog.accept()
+            assert not dialog.message.text()
+        return accepted
+
+    monkeypatch.setattr(OpenDialog, "exec", run)
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getOpenFileNames",
+                        lambda *_: (list(map(str, paths)), ""))
+    together = accepted = True
+    window.choose_files()
+    assert opened == [("h1.dat", True)] and not window.errors
+    assert [item.name for item in window.sets] == ["h1", "h2", "h10"]  # 2 before 10
+    assert window.folds_panel.layer.count() == 2
+    window.close_all()
+    together = False
+    window.choose_files()
+    assert [name for name, _ in opened[1:]] == ["h1.dat", "h2.dat", "h10.dat"]
+    assert [item.section for item in window.sets] == [None] * 3
+    window.close_all()
+    opened.clear()
+    together, accepted = True, False
+    window.choose_files()  # one Cancel is enough
+    assert len(opened) == 1 and not window.sets
+    paths[0].write_text("a,b\n1,2\n")
+    dialog = OpenDialog(paths[2], others=paths[:2])
+    dialog.accept()
+    assert "h10.dat" in dialog.message.text() and not dialog.result_sets
+
+
+def test_save_checked_boundaries(window, tmp_path, monkeypatch):
+    assert not window.section_action.isEnabled()
+    window.add_opened(read_section([file("horizons.csv")]))
+    assert window.section_action.isEnabled()
+    window.sets[4].visible = False
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", lambda *args: (
+        asked.append(args[2]), (str(tmp_path / "a"), args[3].split(";;")[1]))[1])
+    asked = []
+    window.choose_section_file()
+    assert Path(asked[0]).name == "horizons.csv" and not window.errors
+    assert ";" in (tmp_path / "a.csv").read_text(encoding="utf-8-sig")
+    assert len(read_section([tmp_path / "a.csv"])) == 4
+    for item in window.sets:
+        item.visible = False
+    window.choose_section_file()
+    assert len(asked) == 1
 
 
 @pytest.mark.parametrize("kind, good, bad", [

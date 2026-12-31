@@ -37,6 +37,7 @@ def set_to_dict(item):
         "color": item.color, "marker": item.marker, "visible": item.visible,
         "surface": item.surface, "datum": item.datum,
         "diagram": item.diagram, "tilt": float(item.tilt), "tolerance": float(item.tolerance),
+        "section": item.section,
         "ellipses": [[*key, float(one.first), float(one.second), float(one.angle)]
                      for key, one in item.ellipses.items() if one.adjusted],
         "cones": {inside: [None if angle is None else float(angle) for angle in angles]
@@ -68,6 +69,8 @@ def set_from_dict(data):
         item.datum = str(data["datum"])
     item.visible, item.diagram = bool(data["visible"]), data["diagram"]
     item.tilt, item.tolerance = float(data["tilt"]), float(data["tolerance"])
+    if data.get("section") is not None:
+        item.section = str(data["section"])
     for diagram, normalised, *numbers in data["ellipses"]:
         item.ellipses[diagram, normalised] = Ellipse(*map(float, numbers), adjusted=True)
     for inside, angles in data["cones"].items():

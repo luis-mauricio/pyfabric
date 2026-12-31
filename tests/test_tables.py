@@ -9,11 +9,13 @@ from pyfabric import (
     Line,
     Plane,
     angle_between,
+    read_boundaries,
     read_directions,
     read_lines,
     read_pairs,
     read_planes,
     read_small_circles,
+    write_boundaries,
     write_data,
 )
 
@@ -337,3 +339,53 @@ def test_one_column_with_decimal_comma(tmp_path):
     path = tmp_path / "azimuths.csv"
     write_data(path, decimal=",", azimuth=[12.5, 100])
     np.testing.assert_allclose(read_directions(path), [12.5, 100])
+
+
+def test_boundaries_in_one_file(csv):
+    found = read_boundaries(csv("Horizonte;X;Y\nb;0;1,5\n10;0;3\nb;1;2\n10;1;4\n"))
+    assert {name: points.tolist() for name, points in found.items()} == {
+        "b": [[0, 1.5], [1, 2]], "10": [[0, 3], [1, 4]]}
+    # Separated by tabs, with z instead of y, and decimals in the names, which are not numbers.
+    found = read_boundaries(csv("x\tz\tHorizon\n0\t1.5\tA 1,5\n1\t2.5\tA 1,5\n"))
+    assert found["A 1,5"].tolist() == [[0, 1.5], [1, 2.5]]
+    found = read_boundaries(csv("a,b,c\nm,0,1\nm,2,3\n"), columns={
+        "boundary": "a", "x": "b", "y": "C"})
+    assert found["m"].tolist() == [[0, 1], [2, 3]]
+
+
+def test_boundaries_in_several_files(tmp_path):
+    paths = []
+    for name, header in (("h2.csv", "x,y"), ("h10.dat", "x,z"), ("more.csv", "layer,x,y")):
+        paths.append(tmp_path / name)
+        first = "top," if "layer" in header else ""
+        paths[-1].write_text(f"{header}\n{first}0,1\n{first}1,2\n")
+    assert list(read_boundaries(paths)) == ["h2", "h10", "top"]
+    with pytest.raises(ValueError, match="more.csv: another file also has the boundary 'top'"):
+        read_boundaries([*paths, paths[-1]])
+    with pytest.raises(ValueError, match="no files"):
+        read_boundaries([])
+
+
+@pytest.mark.parametrize("content, message", [
+    ("name,x,y\na,0,1\n,1,2\na,2,3\n", "row 3: missing value"),
+    ("name,x,y\na,0,1\nb,1,2\n", "'a' has only one point"),
+    ("name,layer,x,y\na,b,0,1\n", "two columns for boundary"),
+    ("name,x\na,0\n", "columns not recognised")])
+def test_wrong_boundaries(csv, content, message):
+    with pytest.raises(ValueError, match=message):
+        read_boundaries(csv(content))
+
+
+@pytest.mark.parametrize("name, decimal", [("a.csv", "."), ("a.csv", ","), ("a.xlsx", ".")])
+def test_write_boundaries_and_read_again(tmp_path, name, decimal):
+    path = tmp_path / name
+    original = {"Top; São, 1": np.array([[0, 1.25], [2, 3]]), "2": np.array([[5, 6], [7, -8.5]])}
+    write_boundaries(path, original, decimal=decimal)
+    copy = read_boundaries(path)
+    assert list(copy) == list(original)
+    for key, points in original.items():
+        np.testing.assert_allclose(copy[key], points)
+    with pytest.raises(FileExistsError):
+        write_boundaries(path, original)
+    with pytest.raises(ValueError, match="nothing"):
+        write_boundaries(tmp_path / "b.csv", {})

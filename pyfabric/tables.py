@@ -34,6 +34,7 @@ _ALIASES = {
     "sense": {"sense", "movement", "sentido", "movimento", "sentidodomovimento"},
     "x": {"x"},
     "y": {"y"},
+    "boundary": {"boundary", "horizon", "horizonte", "limite", "layer", "camada", "name", "nome"},
     "vergence": {"vergence", "vergencia"},
     "thickness": {"thickness", "espessura"},
     "ratio": {"ratio", "axialratio", "rf", "razao", "razaoaxial"},
@@ -103,7 +104,7 @@ def _read(path, sheet, header, rows):
             raise ValueError("a GIS file has the names of its columns: leave out the header")
         layer = read_layer(path, sheet)
         cells = [layer.names, *layer.rows]
-    elif path.suffix.lower() in (".csv", ".txt", ".tsv"):
+    elif path.suffix.lower() in (".csv", ".txt", ".tsv", ".dat"):
         if header is None:
             raise ValueError("header=None works only with Excel files; add a header row to the CSV")
         cells, separator = _read_csv(path, header)
@@ -153,7 +154,7 @@ def _locate(names, wanted):
 
 def _keys(kind):
     """Columns that a kind of measurement can use."""
-    single = ("azimuth", "length", "x", "y", "vergence", "strain", *_COORDINATES)
+    single = ("azimuth", "length", "x", "y", "boundary", "vergence", "strain", *_COORDINATES)
     if kind in single:
         return [kind]
     if kind == "striation":
@@ -186,6 +187,11 @@ def _find_columns(names, kind, suffix, columns):
                 if key in found:
                     raise ValueError(f"two columns for {key}: {names[found[key]]!r} and {name!r}")
                 found[key] = i
+    if kind == "y" and not found:  # sections are often measured as x and z
+        same = [i for i, name in enumerate(names)
+                if name is not None and _simplify(name) == f"z{suffix}"]
+        if len(same) == 1:
+            found["y"] = same[0]
     return found
 
 
@@ -392,6 +398,12 @@ def _layer_parser(found, unit, right_hand_rule):
     return None, "dip and thickness"
 
 
+def _name_parser(found, unit, right_hand_rule):
+    if "boundary" in found:
+        return ("boundary",), str.strip
+    return None, "boundary"
+
+
 def _place_parser(key):
     def choose(found, unit, right_hand_rule):
         if key not in found:
@@ -416,6 +428,7 @@ _PARSERS = {
     "length": _number_parser("length", np.inf, zero=False, is_angle=False),
     "x": _coordinate_parser("x"),
     "y": _coordinate_parser("y"),
+    "boundary": _name_parser,
     "vergence": _coordinate_parser("vergence", optional=True),
     "layer": _layer_parser,
     "ratio": _ratio_parser,
@@ -498,7 +511,8 @@ def _load_file(
                 items.append(parse(*(row[i] or "" for _, i in cells)))
             values.append(items)
             text = " ".join(row[i] or "" for cells, _ in readers for key, i in cells
-                            if key not in ("easting", "northing"))  # may have thousands
+                            if key not in ("easting", "northing",  # may have thousands
+                                           "boundary"))
             for separator, numbers in decimals.items():
                 if re.search(rf"\d{re.escape(separator)}\d", text):
                     numbers.append(number)
@@ -531,7 +545,7 @@ def _load(path, parts, *, columns, header, rows, on_error, **options):
         if kind in (Plane, Line):
             results.append(kind(*zip(*((float(i._azimuth), float(i._inclination)) for i in items))))
         else:
-            results.append(np.array(items, dtype=float))
+            results.append(np.array(items, dtype=object if kind == "boundary" else float))
     return results
 
 
@@ -679,6 +693,57 @@ def read_profile(
         path, [("x", ""), ("y", "")], columns=columns, sheet=sheet, header=header,
         rows=rows, right_hand_rule=False, unit="deg", on_error=on_error,
     ))
+
+
+def read_boundaries(path, *, columns=None, sheet=0, header=1, rows=None, on_error="raise"):
+    """Read several boundaries of folded layers. Returns {name: points}, in the order of the file.
+
+    read_boundaries("horizons.csv")  # columns boundary, x and y
+    read_boundaries(sorted(Path("section").glob("*.csv")))  # one boundary in each file
+
+    The column of the names can also be called horizon, layer or name. A file without it is
+    one boundary, with the name of the file. All of them must have the same origin and scale,
+    and be in the order of the layers, so that each boundary is beside the next one.
+    See read_planes for the other options.
+    """
+    paths = [path] if isinstance(path, (str, Path)) else list(path)
+    if not paths:
+        raise ValueError("no files to read")
+    found = {}
+    for one in map(Path, paths):
+        if columns is None:
+            _check_options((), None, header, rows, on_error)
+            names, _, _ = _read(one, sheet, header, rows)
+            has_names = bool(_find_columns(names, "boundary", "", None))
+        else:
+            has_names = "boundary" in columns
+        parts = [("boundary", "")] * has_names + [("x", ""), ("y", "")]
+        *names, x, y = _load(
+            one, parts, columns=columns, sheet=sheet, header=header, rows=rows,
+            right_hand_rule=False, unit="deg", on_error=on_error,
+        )
+        points, names = np.column_stack([x, y]), names[0] if names else np.full(len(x), one.stem)
+        for name in dict.fromkeys(names):
+            if name in found:
+                raise ValueError(f"{one.name}: another file also has the boundary {name!r}")
+            found[name] = points[names == name]
+            if len(found[name]) < 2:
+                raise ValueError(f"{one.name}: the boundary {name!r} has only one point. The "
+                                 "column of the names must be the same in all its points")
+    return found
+
+
+def write_boundaries(path, boundaries, *, decimal=".", overwrite=False):
+    """Save several boundaries, {name: points}, in one file that read_boundaries can read.
+
+    See write_data for the other options.
+    """
+    if not boundaries:
+        raise ValueError("nothing to save")
+    x, y = np.vstack([np.asarray(points, dtype=float) for points in boundaries.values()]).T
+    names = np.repeat(np.array(list(boundaries), dtype=object),
+                      [len(points) for points in boundaries.values()])
+    write_data(path, decimal=decimal, overwrite=overwrite, boundary=names, x=x, y=y)
 
 
 def read_thicknesses(path, *, columns=None, sheet=0, header=1, rows=None, on_error="raise"):
