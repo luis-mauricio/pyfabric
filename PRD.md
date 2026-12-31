@@ -675,17 +675,20 @@ Sugestão de um usuário que testou as isógonas. O objetivo é repetir compara�
 
 - **Horizontes:** clicados em sequência, com a mesma origem. A base de uma camada é o topo da seguinte.
 - **Espessura relativa (t'α):** dividida pela espessura na charneira da própria camada. Por isso, vale 1 em α = 0.
-- **Classes de Ramsay:** os limites e a tolerância da classe 1B serão propostos depois da leitura das fontes.
+- **Classes de Ramsay:** tolerância de 0,03 na espessura relativa, ajustável. Ramsay (1967) não dá um valor. Abaixo de 20° de mergulho, os pontos ficam sem classe, porque as classes 1B e 2 diferem menos que o dobro da tolerância.
+- **Suavização:** se o traço tiver mais de uma charneira, o programa usará a menor suavização que deixa uma só, e *Results* informará o valor.
+- **Comparação:** a figura 14 de Nabavi e Fossen (2021) tem a espessura relativa de 8 camadas da mesma dobra dos arquivos de exemplo. Em um teste com o programa atual, uma camada de cada vez, a diferença mediana no flanco direito foi de 0,04.
+- **Aviso de poucas isógonas:** dobras em chevron, kink e caixa têm poucas isógonas, e o método é pouco adequado para elas (Nabavi e Fossen, 2021, p. 22). *Results* avisará. Os limites do aviso serão uma escolha prática, porque o artigo não dá valores.
+- **Depois da 11G.5:** roseta de isógonas (Srivastava e Shah, 2008) e índice de achatamento (Lisle, 1997), citados por Nabavi e Fossen (2021). Os artigos originais precisam ser lidos antes, e cada método terá a sua proposta.
 - **De fora, por enquanto:** elipses de strain a partir das camadas e extremos de d²I/dα². Os métodos precisam ser lidos antes.
 
 **Tarefas**
 
-- [ ] **11G.0** Ler Nabavi e Fossen (2021) e um arquivo de exemplo do usuário, e apresentar a proposta detalhada
-- [ ] **11G.1** Clicar vários horizontes na mesma foto, com escala
-- [ ] **11G.2** Abrir e salvar todos os horizontes em um só arquivo, com X, Y e nome
-- [ ] **11G.3** Isógonas de todas as camadas no mesmo desenho, com cores pela classe de Ramsay
-- [ ] **11G.4** Gráfico de espessura com todas as camadas, um para cada flanco
+- [x] **11G.0** Ler as fontes e apresentar a proposta detalhada: Ramsay (1967, p. 359-371) e, no artigo completo de Nabavi e Fossen (2021), a parte de geometria e classificação das camadas dobradas (p. 17-24)
+- [ ] **11G.1** Abrir todos os horizontes de uma vez, de um arquivo com nome, X e Y ou de vários arquivos, e salvar em um só
+- [ ] **11G.2** Isógonas de todas as camadas no mesmo desenho, gráficos de espessura dos dois flancos e comparação com o artigo e com outro programa
+- [ ] **11G.3** Classe de Ramsay de cada ponto, com cores, e resumo por camada e flanco
+- [ ] **11G.4** Clicar vários horizontes na mesma foto, com escala
 - [ ] **11G.5** Dobras em sequência, separadas pelos pontos de inflexão
-- [ ] **11G.6** Comparar com os resultados publicados e com os de outro programa, a partir dos mesmos pontos
 
 A sugestão 21 muda a forma de uso descrita no objetivo. O texto do objetivo será revisto quando ela for programada.

@@ -115,7 +115,7 @@ Os 100 planos são do arquivo `Grane-ss.PLA`, de E. Wallbrecher, listado no manu
 **Dobras.**
 - Três pontos descrevem só a forma geral de um quarto de dobra. Escolha com cuidado o ponto de inflexão e a charneira: eles mudam b3 mais do que os outros pontos.
 - A espessura precisa de uma seção perpendicular ao eixo da dobra. Em uma seção oblíqua, a forma e a espessura mudam.
-- A definição de espessura como a [distância entre as duas tangentes](https://psgt.earth.lsa.umich.edu/chapter/8/folds_sm.html) foi conferida em material de curso. Ramsay (1967) e Hudleston (1973) não foram lidos no original.
+- A definição de espessura como a [distância entre as duas tangentes](https://psgt.earth.lsa.umich.edu/chapter/8/folds_sm.html) e a espessura na charneira da própria camada como referência foram conferidas em Ramsay (1967, p. 360). Hudleston (1973) não foi lido no original.
 
 **Deformação a partir de objetos.**
 - Os três métodos supõem que, antes da deformação, os objetos não tinham orientação preferencial ou tinham espaçamento uniforme. Eles medem a deformação dos objetos, que pode ser menor que a da rocha se a matriz for menos resistente.

@@ -115,7 +115,7 @@ The 100 planes are from the file `Grane-ss.PLA`, by E. Wallbrecher, listed in th
 **Folds.**
 - Three points describe only the general shape of a quarter fold. Choose the inflection point and the hinge with care: they change b3 more than the other points.
 - The thickness needs a section perpendicular to the fold axis. In an oblique section, the shape and the thickness change.
-- The definition of thickness as the [distance between the two tangents](https://psgt.earth.lsa.umich.edu/chapter/8/folds_sm.html) was checked in course material. Ramsay (1967) and Hudleston (1973) were not read in the original.
+- The definition of thickness as the [distance between the two tangents](https://psgt.earth.lsa.umich.edu/chapter/8/folds_sm.html) and the thickness at the hinge of the same layer as the reference were checked in Ramsay (1967, p. 360). Hudleston (1973) was not read in the original.
 
 **Strain from objects.**
 - The three methods assume that the objects had no preferred orientation, or were evenly spaced, before the strain. They measure the strain of the objects, which can be smaller than that of the rock if the matrix is softer.
