@@ -7,6 +7,7 @@ from ..orientation import Line
 from ..projection import project, unproject
 from ..stereonet import Stereonet
 from ..talbot import VeinStrain, _cone_lengths, _possible, talbot, vein_axes
+from .zoom import name_axes
 
 _RED = "#D55E00"
 #: Ends of the cones that are compared with the one on the net, in degrees.
@@ -24,7 +25,7 @@ def _table(shape):
 
 def draw_ellipsoids(figure, sets, options):
     """Draw all the sets of ellipsoids together. Returns the diagram and the results."""
-    ax = figure.add_subplot()
+    ax = name_axes(figure.add_subplot(), options.diagram, options.logarithmic)
     plot = (HsuDiagram(ax=ax) if options.diagram == "hsu"
             else FlinnDiagram(options.logarithmic, ax=ax))
     report = []
@@ -199,7 +200,7 @@ def draw_veins(figure, item, options):
     lines, extended = item.data
     if len(item) < 3:
         raise ValueError(f"at least 3 veins with {options.inside} are needed")
-    net = Stereonet(ax=figure.add_subplot())
+    net = Stereonet(ax=name_axes(figure.add_subplot(), "net"))
     net.veins(lines, extended)
     handles = ConeHandles(net, item.data, options.inside,
                           item.cones.setdefault(options.inside, [None, None]))

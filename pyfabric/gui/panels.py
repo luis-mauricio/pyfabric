@@ -764,6 +764,10 @@ class MapPanel(Options):
         self.choice("station", "Arrow of a line", [
             ("Starts at the station", "tail"), ("Ends at the station (Fabric8)", "tip")])
         self.check("legend", "Legend")
+        self.check("scale", "Scale bar")
+        self.check("north", "North arrow")
+        self.controls["north"].setToolTip(tr(
+            "True north. In UTM it is not exactly at the top: see Results"))
         self.title("Margins of the map")
         self.margins = Margins()
         self.margins.setToolTip(tr("Stations outside are hidden, not deleted"))

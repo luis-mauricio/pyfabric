@@ -11,6 +11,7 @@ from ..rose import RoseDiagram
 from ..statistics import circular_statistics, girdle_axis, mean_orientation, principal_axes
 from ..stereonet import Stereonet
 from .data import FOLD_KINDS, STRAIN_KINDS
+from .zoom import name_axes
 
 NOTHING_CHECKED = "Check the data in the list to show them."
 
@@ -98,7 +99,7 @@ def draw_stereonet(figure, sets, selected, options):
     figure.clear()
     clusters = None
     net = Stereonet(options.projection, options.hemisphere, grid=options.grid,
-                    degrees=options.degrees, ax=figure.add_subplot())
+                    degrees=options.degrees, ax=name_axes(figure.add_subplot(), "net"))
     report = []
     usable = False
     if selected is not None and len(selected):
@@ -169,7 +170,7 @@ def draw_rose(figure, sets, options):
         # A strike has no sense: only lines and directions can be polar.
         polar = options.polar and item.kind not in ("planes", "faults")
         lengths = item.lengths if options.use_lengths else None
-        ax = figure.add_subplot(rows, columns, position)
+        ax = name_axes(figure.add_subplot(rows, columns, position), "rose", item)
         rose, text = _try("Rose diagram", lambda: RoseDiagram(
             item.azimuths, lengths, polar, options.style, options.interval, options.increment,
             fill=options.fill, degrees=options.degrees, ax=ax, color=item.color))
@@ -209,7 +210,8 @@ def draw_fabric(figure, sets, options):
         report.append(f"{item.name} ({item.kind}, n = {len(item)})\n{text}")
     plot = None
     if usable:
-        plot = diagram([item.data for item in usable], ax=figure.add_subplot())
+        ax = name_axes(figure.add_subplot(), options.diagram)
+        plot = diagram([item.data for item in usable], ax=ax)
         for point, item in zip(plot.ax.lines[-len(usable):], usable):
             point.set(color=item.color, marker=item.marker, label=item.name)
         plot.ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False)

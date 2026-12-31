@@ -4,6 +4,8 @@ from itertools import cycle
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.legend_handler import HandlerLine2D
+from matplotlib.lines import Line2D
 from matplotlib.markers import MarkerStyle
 from matplotlib.path import Path as Shape
 from matplotlib.ticker import FuncFormatter, MaxNLocator
@@ -113,6 +115,21 @@ _WITHOUT_NUMBER = (
     *_WITHOUT_DIRECTION, _VERTICAL_PLANE, _VERTICAL_FOLIATION, _HORIZONTAL_LINE)
 
 
+class _CentredSymbol(HandlerLine2D):
+    """Symbol of the legend with its middle beside the text, and not its station."""
+
+    def create_artists(self, legend, line, *args):
+        artists = super().create_artists(legend, line, *args)
+        if hasattr(line, "_symbol"):
+            shape, turn, unit = line._symbol
+            low, high = shape.vertices.min(axis=0), shape.vertices.max(axis=0)
+            shape = shape.transformed(Affine2D().translate(*-(low + high) / 2))
+            for artist in artists:
+                artist.set_marker(MarkerStyle(shape, transform=Affine2D().rotate_deg(turn)))
+                artist.set_markersize(unit * np.abs(shape.vertices).max())
+        return artists
+
+
 def _check_symbols(symbols):
     if symbols not in SYMBOLS:
         raise ValueError(f"symbols must be one of {SYMBOLS}, got {symbols!r}")
@@ -196,6 +213,7 @@ class StructuralMap:
         self.system = system
         self._margins = margins
         self._x, self._y = [], []
+        self._diagrams, self._scale = [], None
         self._colours = cycle(_COLOURS)
         if system is not None:
             self._draw_frame()
@@ -269,8 +287,9 @@ class StructuralMap:
             marker = MarkerStyle(shape, transform=Affine2D().rotate_deg(turn))
             # Matplotlib makes all the markers equally large.
             extent = np.abs(shape.vertices).max()
-            self.ax.plot(x, y, marker=marker, markersize=size * extent,
-                         label=label if i == named else None, **style)
+            line, = self.ax.plot(x, y, marker=marker, markersize=size * extent,
+                                 label=label if i == named else None, **style)
+            line._symbol = shape, turn, size
             if numbers and shape not in _WITHOUT_NUMBER:
                 angle = np.radians(azimuth)
                 self.ax.annotate(
@@ -380,10 +399,11 @@ class StructuralMap:
         if len(x) != 1 or len(y) != 1:
             raise ValueError("give the coordinates of one place")
         self._add(x, y, system)
-        return inset_axes(
+        self._diagrams.append(inset_axes(
             self.ax, diameter / 25.4, diameter / 25.4, loc="center", borderpad=0,
             bbox_to_anchor=(x[0], y[0], 0, 0), bbox_transform=self.ax.transData,
-        )
+        ))
+        return self._diagrams[-1]
 
     def background(self, image, margins=None, **options):
         """Draw an image, such as a geological map or a satellite image, under the symbols.
@@ -403,11 +423,56 @@ class StructuralMap:
         self.ax.imshow(pixels, extent=limits, aspect="auto", **{"zorder": 0, **options})
         self._set_limits()
 
+    def scale_and_north(self, scale=True, north=True, length=None, place="best"):
+        """Draw a scale bar and an arrow to the true north, in a corner of the map.
+
+        scale, north: False leaves one of them out.
+        length: of the bar, in metres. By default, a round number up to 30% of the width.
+        place: "lower right", "lower left", "upper right", "upper left" or "best", which is
+            the one with fewer stations and diagrams.
+
+        The true north is that of the middle of the map. In UTM and other systems in metres
+        it is not exactly at the top: see north_angle. If the system is not known, the arrow
+        points to the top and has the name "Grid N".
+        """
+        from .map_scale import PLACES, ScaleAndNorth
+
+        if self.system is None:
+            raise ValueError("draw the data first, or use StructuralMap(system=...)")
+        if place not in ("best", *PLACES):
+            raise ValueError(f'place must be "best" or one of {PLACES}, got {place!r}')
+        if length is not None and not 0 < length < np.inf:
+            raise ValueError(f"length must be greater than 0, got {length}")
+        if self._scale is not None:
+            self._scale.remove()
+        self._scale = None
+        if scale or north:
+            self._scale = ScaleAndNorth(self, scale, north, length, place)
+            self.ax.add_artist(self._scale)
+            bar = self._scale.bar() if length and scale else None
+            if bar is not None and bar[1] > 0.9:
+                self._scale.remove()
+                self._scale = None
+                raise ValueError(f"a bar of {length:g} m is too long for this map")
+
+    @property
+    def north_angle(self):
+        """Angle from the top of the map to the true north, clockwise, in degrees.
+
+        It is that of the middle of the map: 0 with latitude and longitude, and None if the
+        coordinate system is not known.
+        """
+        from .map_scale import true_north
+
+        return true_north(
+            self.system, np.mean(self.ax.get_xlim()), np.mean(self.ax.get_ylim()))
+
     def legend(self, **options):
         """Show the legend, to the right of the map by default."""
         self.ax.legend(
             **{"loc": "upper left", "bbox_to_anchor": (1.0, 1.0), "frameon": False,
-               "labelspacing": 1.2, "handletextpad": 1, **options}
+               "labelspacing": 1.2, "handletextpad": 1,
+               "handler_map": {Line2D: _CentredSymbol()}, **options}
         )
 
     def save(self, path, dpi=300):

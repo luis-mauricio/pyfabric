@@ -564,7 +564,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 | **11C** | 8. Inversão de tensões e eixos P e T; 9. Margens de erro; 10. Rf/φ pelo método das matrizes | Concluída |
 | **11D** | 4. Exemplos com dados reais publicados | Concluída |
 | **11E** | 11. Símbolos de camadas horizontais, verticais e invertidas | Concluída |
-| **11F** | 12. Troca de dados com SIG | Em andamento |
+| **11F** | 12. Troca de dados com SIG | Concluída |
 | **11G** | 25. Dobras com várias camadas (sugestão de um usuário) | A fazer |
 | **Depois, prioridade B** | 13. Elipses de Fry e Wellman ajustadas pelo programa; 14. Contornos de Kamb; 15. Levar para a janela o que só existe no código (círculos mínimos, platina universal, imagem no fundo do estereograma, grade inclinada e notação dos resultados, como N30E/30SE), e incluir a declinação magnética no notebook 1; 16. Relatório com todos os resultados; 17. Janela em português; 18. Dobras cônicas | A fazer |
 | **Depois, prioridade C** | 19. Estatística própria para eixos; 20. Tendência ao deslizamento de falhas; 21. Programa que abre sem instalar o Python; 22. Testemunhos de sondagem orientados; 23. Elipsoide 3D a partir de várias seções; 24. Menos memória com muitos dados | A fazer |
@@ -650,7 +650,8 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 - **Recusas:** não substituir um GeoPackage que tenha outras camadas ou que esteja aberto em outro programa; não ler nem salvar sistemas sem código EPSG. A altitude dos pontos não é lida.
 - **Nomes:** os códigos EPSG dos fusos UTM conhecidos aparecem com o nome, como `SIRGAS 2000 / UTM 23S` para `EPSG:31983`.
 - **Shapefile:** precisa do `.dbf`. Sem o `.prj`, é lido como latitude e longitude se as coordenadas couberem em 90° e 180°; senão, o sistema é informado pelo usuário. Os nomes cortados, como `dip_direct`, são reconhecidos. `declination_applied` cortado não é reconhecido.
-- **Norte no mapa:** a seta mostrará o norte verdadeiro. Em UTM, ele difere do norte do mapa, e *Results* informará a diferença.
+- **Norte no mapa:** a seta mostrará o norte verdadeiro. Em UTM, ele difere do norte do mapa, e *Results* informará a diferença. Os símbolos não são girados.
+- **Escala e seta:** no canto com menos estações, e acompanham o zoom. Ligadas por padrão na janela. Sem fuso UTM ou código EPSG, a seta aponta para o topo com o nome `Grid N`.
 - **De fora:** salvar shapefile, linhas e polígonos, e símbolos prontos para o QGIS.
 
 **Tarefas**
@@ -658,7 +659,7 @@ As rotinas de `Kalkulat.pas` e `Unit4.pas` foram transcritas em Python só para 
 - [x] **11F.1** Converter coordenadas, no código e na janela
 - [x] **11F.2** Abrir e salvar GeoJSON e GeoPackage
 - [x] **11F.3** Abrir shapefile
-- [ ] **11F.4** Escala e norte no mapa
+- [x] **11F.4** Escala e norte no mapa
 
 #### Etapa 11G: Dobras com várias camadas
 

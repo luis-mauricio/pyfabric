@@ -15,6 +15,7 @@ from ..strain import (
 from .ellipsoid_plots import draw_ellipsoids, draw_veins
 from .fold_plots import _right
 from .plots import NOTHING_CHECKED, _try
+from .zoom import name_axes
 
 #: Diagram for each kind of data.
 DIAGRAMS = {"ellipses": "rf_phi", "centres": "fry", "outlines": "projection",
@@ -279,12 +280,13 @@ def _draw_fry(item, options, figure):
     if options.normalised and radii is None:
         raise ValueError("the normalised diagram needs the radius of each object")
     return FryDiagram(points, radii if options.normalised else None, options.limit or None,
-                      ax=figure.add_subplot(), color=item.color, markersize=options.point_size)
+                      ax=name_axes(figure.add_subplot(), "fry", item, options.normalised),
+                      color=item.color, markersize=options.point_size)
 
 
 def _draw_wellman(item, options, figure):
-    plot = WellmanDiagram(*item.values.T, ax=figure.add_subplot(), color=item.color,
-                          marker=item.marker)
+    plot = WellmanDiagram(*item.values.T, ax=name_axes(figure.add_subplot(), "wellman", item),
+                          color=item.color, marker=item.marker)
     limit = 1.25 * max(1, np.hypot(*plot.points.T).max())  # space to move the ellipse
     plot.ax.set(xlim=(-limit, limit), ylim=(-limit, limit))
     return plot
@@ -298,6 +300,8 @@ def _draw_rf_phi(figure, item, options):
     matrices = options.strain_from == "matrices"
     strain = matrix_strain(*item.values.T, margins=options.margins) if matrices else None
     top, base = figure.subplots(2, 1, height_ratios=[3, 2])
+    name_axes(top, "rf_phi")
+    name_axes(base, "rf_phi", options.strain_from)
     result.plot(top, color=item.color, marker=item.marker)
     top.set_title(item.name, fontsize=10)
     if not matrices:
@@ -324,6 +328,8 @@ class _MatrixResult:
 def _draw_projection(figure, item, options):
     result = projection_strain(item.data)
     axes = figure.subplot_mosaic([["curve", "curve"], ["outlines", "ellipse"]])
+    for name, ax in axes.items():
+        name_axes(ax, "projection", name, item)
     result.plot(axes["curve"], color=item.color)
     axes["curve"].set_title(item.name, fontsize=10)
     for outline in item.data:

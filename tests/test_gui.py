@@ -266,6 +266,7 @@ from pyfabric.gui import project as project_file, settings  # noqa: E402
 from pyfabric.gui.open_dialog import OpenDialog, guess  # noqa: E402
 from pyfabric.gui.panels import FaultPanel, StrainPanel  # noqa: E402
 from pyfabric.gui.window import Window  # noqa: E402
+from pyfabric.gui.zoom import limits_of, set_limits  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -3828,3 +3829,166 @@ def test_shapefile_in_the_window(window, tmp_path):
     dialog.system.setText("UTM 23K")
     dialog.accept()
     assert dialog.result_sets[0].system == "UTM 23K"
+
+
+def test_scale_and_north_of_the_map(window, app):
+    window.add_set(DataSet("a", "planes", [[10, 20, 683000, 7461000], [10, 20, 687000, 7464000]],
+                           system="UTM 23K"))
+    window.tabs.setCurrentWidget(window.map)
+    app.processEvents()
+    assert window.map_view.map._scale.bar()[0] == 1000
+    text = window.results.toPlainText()
+    assert "True north: 0.70° to the east of the top of the map" in text
+    for name in ("scale", "north"):
+        window.map_panel.controls[name].setChecked(False)
+    assert window.map_view.map._scale is None
+    window.add_set(DataSet("b", "planes", [[10, 20, 1, 2]], system="Local"))
+    assert "True north: not known" in window.results.toPlainText()
+    window.add_set(DataSet("c", "planes", [[10, 20, -22, -43]], system="geographic"))
+    assert "True north" not in window.results.toPlainText()
+
+
+
+def _zoom(plot):
+    """Zoom all the axes of a tab, away from the middle. Returns the limits by name."""
+    zooms = {}
+    for ax in plot.figure.axes:
+        if hasattr(ax, "_zoom_name"):
+            west, east, south, north = limits_of(ax)
+            width, height = east - west, north - south
+            set_limits(ax, (west + 0.37 * width, west + 0.61 * width,
+                            south + 0.41 * height, south + 0.63 * height))
+            zooms[ax._zoom_name] = limits_of(ax)
+    return zooms
+
+
+def _shown(plot):
+    return {ax._zoom_name: limits_of(ax) for ax in plot.figure.axes
+            if hasattr(ax, "_zoom_name")}
+
+
+def _same(first, second):
+    return set(first) == set(second) and all(
+        first[name] == pytest.approx(second[name], rel=1e-9) for name in first)
+
+
+def _changes(box):
+    """Functions that change a control to each other value, and back."""
+    if isinstance(box, QtWidgets.QCheckBox):
+        now = box.isChecked()
+        return [lambda: box.setChecked(not now), lambda: box.setChecked(now)]
+    if isinstance(box, QtWidgets.QComboBox):
+        now = box.currentIndex()
+        order = [i for i in range(box.count()) if i != now] + [now]
+        return [lambda i=i: box.setCurrentIndex(i) for i in order]
+    now = box.value()
+    return [lambda: box.stepBy(1), lambda: box.setValue(now)]
+
+
+#: Options that change the diagram or the units of its axes. They have their own zoom.
+OTHER_DRAWING = {"diagram", "strain_from", "normalised", "logarithmic", "upper", "lower"}
+
+
+@pytest.mark.parametrize("names, tab", [
+    (["foliation", "lineation"], "stereonet"), (["fractures", "lineation"], "rose"),
+    (["foliation", "lineation"], "fabric"), (["faults"], "faults"), (["stations"], "map"),
+    (["quarter_folds"], "folds"), (["fold_upper", "fold_lower"], "folds"),
+    *([[name], "strain"] for name in (
+        "ellipses", "centres", "markers", "outlines", "veins", "ellipsoids"))])
+def test_no_option_takes_the_zoom_away(window, app, names, tab):
+    for name in names:
+        for item in OpenDialog(file(f"{name}.csv")).load():
+            window.add_set(item)
+    window.tabs.setCurrentIndex(window._tab_names().index(tab))
+    panel, plot = window._panels()[tab], window.tabs.currentWidget()
+    whole = _shown(plot)
+    zooms, tested = _zoom(plot), 0
+    assert zooms and all(zooms[name] != whole[name] for name in zooms)
+    for field, box in panel.controls.items():
+        if not box.isEnabled() or field == "tilt":
+            continue
+        for change in _changes(box):
+            change()
+            shown, tested = _shown(plot), tested + 1
+            assert field in OTHER_DRAWING or set(shown) == set(zooms), field
+            for name in set(shown) & set(zooms):
+                assert shown[name] == pytest.approx(zooms[name], rel=1e-9), field
+        assert set(_shown(plot)) == set(zooms), field  # the zoom is back with its diagram
+    assert tested > 2
+    window.tabs.setCurrentIndex((window.tabs.currentIndex() + 1) % 7)
+    window.tabs.setCurrentWidget(plot)
+    assert _same(_shown(plot), zooms)
+    plot.toolbar.home()
+    window.redraw()
+    assert _same(_shown(plot), whole)
+
+
+def test_the_zoom_follows_a_fold_that_is_turned(window, app):
+    for name in ("fold_upper", "fold_lower"):
+        window.add_set(OpenDialog(file(f"{name}.csv")).load()[0])
+    window.tabs.setCurrentWidget(window.folds)
+    ax = window.folds.figure.axes[0]
+    x, y = ax.lines[0].get_xydata()[40]
+    set_limits(ax, (x - 1, x + 1, y - 0.5, y + 0.5))
+    window.folds_panel.controls["tilt"].setValue(25)
+    ax = window.folds.figure.axes[0]
+    turned = ax.lines[0].get_xydata()[40]
+    assert np.hypot(*(turned - (x, y))) > 0.1
+    west, east, south, north = limits_of(ax)
+    assert ((west + east) / 2, (south + north) / 2) == pytest.approx(tuple(turned))
+    assert (east - west, north - south) == pytest.approx((2, 1))
+
+
+def test_when_the_map_leaves_the_zoom(window, app):
+    rows = [[10, 20, 683000, 7461000], [10, 20, 687000, 7464000]]
+    window.add_set(DataSet("a", "planes", rows, system="UTM 23K"))
+    window.tabs.setCurrentWidget(window.map)
+    zoom = (682500, 683500, 7460500, 7461500)
+
+    def limits():
+        return window.map_view.limits
+
+    set_limits(window.map_view.ax, zoom)
+    window.add_set(DataSet("b", "planes", [[10, 20, 683100, 7461100]], system="UTM 23K"))
+    assert limits() == zoom
+    window.add_set(DataSet("c", "planes", [[10, 20, 700000, 7464000]], system="UTM 23K"))
+    assert limits()[1] > 700000  # its only station is outside the zoom
+    set_limits(window.map_view.ax, zoom)
+    window.list.item(2).setCheckState(QtCore.Qt.CheckState.Unchecked)
+    assert limits() == zoom
+    window._use_zoom()
+    assert limits() == zoom
+    window.map_panel.set_margins(None)
+    assert limits()[1] > 687000  # other margins were chosen
+
+
+def test_a_project_is_opened_without_the_zoom_of_the_other(window, app, tmp_path):
+    window.add_set(DataSet("a", "planes", [[10, 20], [30, 40]]))
+    whole = _shown(window.stereonet)
+    window.save_project(tmp_path / "a.pyfabric")
+    _zoom(window.stereonet)
+    window.open_project(tmp_path / "a.pyfabric")
+    assert _shown(window.stereonet) == whole
+
+
+def test_a_picture_that_is_turned_keeps_the_zoom(window, app):
+    tool = window.picture
+    tool.open_picture(file("fold.png"))
+    tool.show()
+    whole = limits_of(tool.ax)
+    place = (300.0, 200.0)
+    set_limits(tool.ax, (250, 350, 240, 160))
+    tool.points["level"] = [(100.0, 100.0), (400.0, 130.0)]
+    tool._show()
+    assert tool.turned
+    west, east, south, north = limits_of(tool.ax)
+    assert ((west + east) / 2, (south + north) / 2) == pytest.approx(
+        tuple(tool.view.transform(place)))
+    assert (east - west, north - south) == pytest.approx((100, -80))
+    tool.clear()
+    assert limits_of(tool.ax) == pytest.approx((250, 350, 240, 160))
+    tool.toolbar.home()
+    assert limits_of(tool.ax) == pytest.approx(whole)
+    set_limits(tool.ax, (250, 350, 240, 160))
+    tool.open_picture(file("fold.png"))
+    assert limits_of(tool.ax) == pytest.approx(whole)

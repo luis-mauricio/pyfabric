@@ -14,6 +14,7 @@ from .figure import new_figure
 from .fold_plots import axial_angle, fold_guides, layer_boundaries, level_angle, quarter_fold
 from .texts import tr
 from .tools import Tool, Toolbar
+from .zoom import centred, limits_of, middle_of, show_zoom
 
 PICTURES = "(*.png *.jpg *.jpeg *.tif *.tiff *.bmp *.gif)"
 #: What can be clicked: name, number of points (None for any number) and colour.
@@ -52,6 +53,7 @@ class Picture(Tool):
         self.setWindowFlag(QtCore.Qt.WindowType.WindowMaximizeButtonHint)
         self.name, self.ax, self._artists, self._done = "", None, [], []
         self.image, self.view, self.turned = None, Affine2D(), 0
+        self._whole = None  # limits without the zoom
         self._order = []  # target of each click, for undo
         self.points = {target: [] for target in self.TARGETS}
 
@@ -151,6 +153,7 @@ class Picture(Tool):
         self.ax = self.figure.add_subplot()
         self.image = self.ax.imshow(pixels, cmap="gray")
         self.ax.set_axis_off()
+        self._whole = None  # a new picture is shown whole
         self._turn(0)
         self.magnifier.set_picture(self.ax, self.image)
         self.clear()
@@ -158,6 +161,9 @@ class Picture(Tool):
     def _turn(self, angle):
         """Show the picture turned clockwise. The points are kept in pixels of the picture."""
         rows, columns = self.image.get_array().shape[:2]
+        before = limits_of(self.ax)
+        zoomed = self._whole is not None and before != self._whole
+        middle = self.view.inverted().transform(middle_of(before))
         self.turned = angle
         self.view = Affine2D().rotate_deg_around(columns / 2, rows / 2, angle)
         self.image.set_transform(self.view + self.ax.transData)
@@ -165,7 +171,10 @@ class Picture(Tool):
             [(-0.5, -0.5), (columns, -0.5), (columns, rows), (-0.5, rows)])
         (left, top), (right, bottom) = corners.min(axis=0), corners.max(axis=0)
         self.ax.set(xlim=(left, right), ylim=(bottom, top))
-        self.toolbar.update()  # forgets the zoom
+        self._whole, zooms = limits_of(self.ax), []
+        if zoomed:  # the same place in the middle, and the same size
+            zooms = [(self.ax, centred(self.view.transform(middle), before))]
+        show_zoom(self.toolbar, zooms)
 
     # Clicks
 

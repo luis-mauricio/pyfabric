@@ -13,6 +13,7 @@ from ..stereonet import Stereonet
 from ..tables import _simplify
 from .data import place_names
 from .plots import ELSEWHERE
+from .zoom import name_axes
 
 NO_STATIONS = ("The map needs planes or lines with coordinates: open a file that has them, or "
                "click the stations on the picture of a map.")
@@ -54,6 +55,8 @@ class MapOptions:
     overturned: tuple | None = None
     station: str = "tail"  #: end of the arrow of a line at its station
     legend: bool = True
+    scale: bool = True  #: bar with a length on the ground
+    north: bool = True  #: arrow to the true north
     margins: tuple | None = None  #: west, east, south and north; None for automatic
     picture: Background | None = None
     strength: float = 100  #: of the picture, in percent
@@ -138,10 +141,24 @@ class MapView:
         self.map, self.ax, self.sets = area, area.ax, sets
         self.system = area.system
         self.diagrams = []  # (diagram, axes)
+        self.margins = None  #: chosen in the panel
 
     @property
     def limits(self):
         return (*self.ax.get_xlim(), *self.ax.get_ylim())
+
+    def loses(self, zoom, before):
+        """Whether the zoom of the view before cannot be kept.
+
+        This is so if other margins were chosen, or if a data set that was not shown before
+        is completely outside, where it would seem that it was not opened.
+        """
+        west, east, south, north = zoom
+        known = [] if before is None else before.sets
+        new = [item.stations for item in self.sets if not any(item is one for one in known)]
+        return (before is not None and before.margins != self.margins) or any(
+            not ((one.x >= west) & (one.x <= east) & (one.y >= south) & (one.y <= north)).any()
+            for one in new)
 
     def place(self, x, y):
         """Coordinates of a point of the figure, or None outside the map."""
@@ -204,7 +221,8 @@ def draw_map(figure, sets, selected, options, net_options, rose_options):
             margins = _limits(options.margins, system)
         except ValueError as error:
             notes.append(f"Margins of the map: {error}")
-    area = StructuralMap(margins or picture, system, ax=figure.add_subplot())
+    area = StructuralMap(margins or picture, system,
+                         ax=name_axes(figure.add_subplot(), "map", system))
     if picture is not None:
         area.background(options_picture.pixels, picture, alpha=options.strength / 100,
                         cmap="gray")
@@ -231,7 +249,8 @@ def draw_map(figure, sets, selected, options, net_options, rose_options):
         x, y = item.stations.x, item.stations.y
         hidden = int((~((x >= west) & (x <= east) & (y >= south) & (y <= north))).sum())
         if hidden:
-            report[i] += f"{';' if ':' in report[i] else ':'} {hidden} outside the margins, not shown"
+            report[i] += (f"{';' if ':' in report[i] else ':'} {hidden} outside the margins, "
+                          "not shown")
     for item in others:
         report.append(f"{item.name}: not shown, because it uses {item.system} and the map uses "
                       f"{system} coordinates. See Calculate > Convert coordinates")
@@ -244,16 +263,30 @@ def draw_map(figure, sets, selected, options, net_options, rose_options):
             view.diagrams.append((diagram, ax))
             if text:
                 notes.append(text)
+    area.scale_and_north(options.scale, options.north)
     if options.legend:
         for columns in (2, 1):  # one column if two are wider than the figure
             area.legend(loc="lower center", bbox_to_anchor=(0.5, 1), ncols=columns,
                         fontsize=8, borderpad=1.6)  # the symbols are higher than the text
             if area.ax.get_legend().get_window_extent().width < figure.bbox.width - 8:
                 break
+    view.margins = options.margins
     corners = margin_texts(view.limits, system)
     report.append(f"Margins: west {corners[0]}, east {corners[1]}, south {corners[2]}, "
                   f"north {corners[3]}")
+    if system != GEOGRAPHIC:
+        report.append(north_text(area.north_angle))
     return view, "\n".join(report + notes)
+
+
+def north_text(angle):
+    """Difference between the top of a map in metres, which is the grid north, and the true."""
+    if angle is None:
+        return ("True north: not known, because the system has no UTM zone with N or S, or "
+                "EPSG code. The top of the map is the grid north")
+    side = "" if abs(angle) < 0.005 else " to the " + ("east" if angle > 0 else "west")
+    return (f"True north: {abs(angle):.2f}°{side} of the top of the map, which is the grid "
+            "north, in the middle of the map")
 
 
 def _draw_diagram(area, diagram, net_options, rose_options):
@@ -265,6 +298,7 @@ def _draw_diagram(area, diagram, net_options, rose_options):
     area._x, area._y = kept  # a diagram does not change the automatic margins
     area._set_limits()
     ax.set_in_layout(False)
+    ax.set_navigate(False)  # the zoom is of the map, also over a diagram
     ax.set_zorder(6)
     small, text = float(np.clip(diagram.diameter / 50, 0.5, 1)), ""
     if diagram.kind == "stereonet":

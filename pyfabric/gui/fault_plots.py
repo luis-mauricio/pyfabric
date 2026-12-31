@@ -14,6 +14,7 @@ from ..mohr import MohrDiagram
 from ..orientation import Line
 from ..stereonet import Stereonet
 from .plots import NOTHING_CHECKED
+from .zoom import name_axes
 
 #: Diagrams drawn on a stereonet, and the others.
 ON_NET = ("striations", "hoeppener", "dihedra", "kinematic")
@@ -148,9 +149,10 @@ def draw_faults(figure, item, options, stress=None):
         if stress.result is None:
             notes.append("Choose a method to calculate R, to see its diagram.")
         else:
-            stress.result.plot(figure.add_subplot())
+            stress.result.plot(
+                name_axes(figure.add_subplot(), "ratio", stress.result.method))
     else:
-        mohr = MohrDiagram(1, stress.ratio, 0, ax=figure.add_subplot())
+        mohr = MohrDiagram(1, stress.ratio, 0, ax=name_axes(figure.add_subplot(), "mohr"))
         mohr.points(*resolved_stress(faults.plane, stress.axes[0], stress.axes[2], stress.ratio),
                     color=item.color)
     return net, "\n\n".join(report + notes)
@@ -161,7 +163,7 @@ def _draw_net(figure, item, faults, others, options, stress, notes):
     projection, hemisphere = options.projection, options.hemisphere
     if dihedra:  # only possible in this net
         projection, hemisphere = "equal_area", "lower"
-    net = Stereonet(projection, hemisphere, ax=figure.add_subplot())
+    net = Stereonet(projection, hemisphere, ax=name_axes(figure.add_subplot(), "net"))
     if options.diagram == "kinematic":
         if len(faults):
             net.kinematic_axes(faults)

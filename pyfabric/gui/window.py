@@ -48,6 +48,7 @@ from .texts import tr
 from .tools import (
     Calculator, DeclinationTool, MohrTool, Rotation, StrainMohrTool, StriationTool, Toolbar,
 )
+from .zoom import Zooms
 
 Qt = QtCore.Qt
 DATA_FILES = ("CSV, Excel, GeoJSON, GeoPackage, Shapefile, PyFabric (*.csv *.txt *.tsv *.xlsx "
@@ -182,6 +183,7 @@ class Plot(QtWidgets.QWidget):
         self.figure = new_figure()
         self.canvas = FigureCanvasQTAgg(self.figure)
         self.toolbar = Toolbar(self.canvas, self, coordinates=False)
+        self.zooms = Zooms()
         layout = QtWidgets.QVBoxLayout(self)
         layout.addWidget(self.toolbar)
         layout.addWidget(self.canvas, 1)
@@ -769,6 +771,9 @@ class Window(QtWidgets.QMainWindow):
         self.list.blockSignals(True)
         try:
             self.clicked = None
+            for i in range(self.tabs.count()):  # without the zoom of the other project
+                self.tabs.widget(i).zooms.forget()
+                self.tabs.widget(i).figure.clear()
             self.list.clear()
             self.sets[:] = sets
             for row in range(len(sets)):
@@ -1093,7 +1098,7 @@ class Window(QtWidgets.QMainWindow):
         self.strain_panel.show_sets(self.sets)
         self.map_panel.show_sets(self.sets, self.selected)
         plot = self.tabs.currentWidget()
-        plot.toolbar.update()  # forgets the zoom of the previous drawing
+        plot.zooms.read(plot.figure)
         stress = None
         if self.selected is not None and self.selected.kind == "faults":
             stress = solve_stress(self.selected, self.faults_panel.options)
@@ -1119,11 +1124,17 @@ class Window(QtWidgets.QMainWindow):
             self.strain_panel.show_ellipse(
                 None if self.handles is None or cone else self.handles.ellipse)
         elif plot is self.map:
+            before = self.map_view
             self.map_view, report = draw_map(
                 plot.figure, self.sets, self.selected, self.map_panel.options,
                 self.stereonet_panel.options, self.rose_panel.options)
+            if self.map_view is not None:
+                zoom = plot.zooms.get("map", self.map_view.system)
+                if zoom is not None and self.map_view.loses(zoom, before):
+                    plot.zooms.forget()
         else:
             _, report = draw_fabric(plot.figure, self.sets, self.fabric_panel.options)
+        plot.zooms.show(plot.figure, plot.toolbar)
         self._show_report(plot, report)
         if report and not plot.figure.axes:  # tells why there is no plot
             plot.figure.text(0.5, 0.5, report, ha="center", va="center", wrap=True, color="0.4")

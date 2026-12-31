@@ -21,6 +21,9 @@
 - Conversion of coordinates between latitude and longitude, UTM and other systems, with the accuracy. In the window, *Calculate > Convert coordinates*. In the code, `convert_coordinates`. **It needs a new library, pyproj:** run the installation command again.
 - GeoJSON and GeoPackage files, of GIS programs such as QGIS, can be opened and saved, with their coordinate system. Only points. In the code, `read_stations` and `write_stations`.
 - Shapefiles of points can be opened, but not saved. In the code, `read_stations`. **They need a new library, pyshp:** run the installation command again.
+- Map: scale bar and arrow to the true north, which follow the zoom. In UTM, *Results* gives the angle between the true north and the top of the map. In the window, *Scale bar* and *North arrow*, in the tab *Map*. In the code, `scale_and_north` and `north_angle`.
+- Fixed: all the tabs, and the windows for pictures, keep the zoom when an option changes. The button *Home* shows the whole plot again. Each diagram has its own zoom.
+- Fixed: the symbols of the legend of the map are beside their text.
 - Fixed: coordinates very close to 0°, such as 0.000004°, were refused.
 - The method of the clusters (Clodat) was checked with the example published by Wallbrecher (1978).
 - Window: *File > Exit* closes the program, also on the Mac.

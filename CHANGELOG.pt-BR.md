@@ -21,6 +21,9 @@
 - Conversão de coordenadas entre latitude e longitude, UTM e outros sistemas, com a precisão. Na janela, *Calculate > Convert coordinates*. No código, `convert_coordinates`. **Ela precisa de uma biblioteca nova, a pyproj:** rode de novo o comando de instalação.
 - Arquivos GeoJSON e GeoPackage, de programas de SIG como o QGIS, podem ser abertos e salvos, com o seu sistema de coordenadas. Só pontos. No código, `read_stations` e `write_stations`.
 - Shapefiles de pontos podem ser abertos, mas não salvos. No código, `read_stations`. **Eles precisam de uma biblioteca nova, a pyshp:** rode de novo o comando de instalação.
+- Mapa: barra de escala e seta do norte verdadeiro, que acompanham o zoom. Em UTM, *Results* informa o ângulo entre o norte verdadeiro e o topo do mapa. Na janela, *Scale bar* e *North arrow*, na aba *Map*. No código, `scale_and_north` e `north_angle`.
+- Corrigido: todas as abas, e as janelas de fotos, mantêm o zoom quando uma opção muda. O botão *Home* mostra de novo o gráfico inteiro. Cada diagrama tem o seu zoom.
+- Corrigido: os símbolos da legenda do mapa ficam ao lado do texto.
 - Corrigido: coordenadas muito próximas de 0°, como 0,000004°, eram recusadas.
 - O método dos agrupamentos (Clodat) foi conferido com o exemplo publicado por Wallbrecher (1978).
 - Janela: *File > Exit* fecha o programa, também no Mac.

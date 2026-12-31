@@ -9,6 +9,7 @@ from ..folds import FourierDiagram, ThicknessDiagram, dip_isogons, fold_shape
 from ..pictures import picture_points
 from .data import DataSet
 from .plots import NOTHING_CHECKED, _try
+from .zoom import name_axes
 
 #: Diagram for each kind of data.
 DIAGRAMS = {"folds": "fourier", "boundary": "isogons", "thicknesses": "thickness"}
@@ -44,7 +45,9 @@ def draw_folds(figure, sets, options):
         text = f"{options.upper.name} and {options.lower.name}{smooth}\n{text}"
     if options.diagram == "isogons":
         if isogons is not None:
-            ax = isogons.plot(figure.add_subplot())
+            ax = isogons.plot(name_axes(
+                figure.add_subplot(), "isogons", options.upper, options.lower,
+                turned=options.tilt))
             ax.set_title(f"{options.upper.name} and {options.lower.name}", fontsize=10)
         else:
             _draw_boundaries(figure, sets)
@@ -79,7 +82,7 @@ def _draw_boundaries(figure, sets):
     """The checked boundaries, while there are no isogons."""
     shown = [item for item in _boundaries(sets) if item.visible]
     if shown:
-        ax = figure.add_subplot()
+        ax = name_axes(figure.add_subplot(), "boundaries", *shown)
         for item in shown:
             ax.plot(*item.values.T, color=item.color, marker=item.marker, markersize=4,
                     label=item.name)
@@ -114,7 +117,8 @@ def _draw_fourier(figure, sets, options):
         return None, NOTHING_CHECKED if every else (
             "Open a file with quarter folds, or click them on a picture.")
     shapes = [item.data for item in shown]
-    plot = FourierDiagram([shape for one in shapes for shape in one], ax=figure.add_subplot())
+    plot = FourierDiagram([shape for one in shapes for shape in one],
+                          ax=name_axes(figure.add_subplot(), "fourier"))
     points, report, first = plot.ax.lines[-len(plot.points):], [], 0
     for item, one in zip(shown, shapes):
         for i, shape in enumerate(one):
@@ -159,7 +163,7 @@ def _draw_thickness(figure, sets, options, isogons, text):
             report.append(f"{item.name} (thicknesses, n = {len(item)})\n{message}")
     if not curves:
         return None, "\n\n".join(report) or (NOTHING_CHECKED if every else text)
-    plot = ThicknessDiagram(ax=figure.add_subplot())
+    plot = ThicknessDiagram(ax=name_axes(figure.add_subplot(), "thickness"))
     for dips, ratios, label, style in curves:
         plot.add(dips, ratios, label=label, **style)
     plot.ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncols=2, frameon=False)
