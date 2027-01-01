@@ -31,8 +31,8 @@ from pyfabric.gui.fault_plots import (
     DIAGRAMS, ON_NET, FaultOptions, draw_faults, solve_stress,
 )
 from pyfabric.gui.fold_plots import (
-    FoldOptions, axial_angle, choose_layer, draw_folds, find_layers, fold_guides,
-    layer_and_side, level_angle, quarter_fold,
+    FoldOptions, axial_angle, choose_layer, draw_folds, find_layers, find_sections,
+    fold_guides, layer_and_side, level_angle, quarter_fold,
 )
 from pyfabric.gui.map_plots import (
     NO_STATIONS, Background, MapDiagram, MapOptions, draw_map, picture_background,
@@ -1742,10 +1742,11 @@ def test_open_and_save_a_section(window, tmp_path):
     window.add_opened(dialog.result_sets)
     panel, sets = window.folds_panel, window.sets
     assert len({item.color for item in sets}) == 5 and window.selected is sets[0]
-    assert (panel.options.upper, panel.options.lower) == (sets[0], sets[1])
-    assert panel.layer.count() == 4 and "t'α" in window.results.toPlainText()
+    assert panel.layer.currentText() == "All the layers" and len(panel.options.layers) == 4
+    assert panel.layer.count() == 5 and "t'α" in window.results.toPlainText()
     for i in range(4):
-        panel.layer.setCurrentIndex(i)
+        panel.layer.setCurrentIndex(i + 1)
+        assert not panel.options.layers
         assert (panel.options.upper, panel.options.lower) == (sets[i], sets[i + 1])
         assert "t'α" in window.results.toPlainText()
     # The section is still one after the project is saved, and another one is different.
@@ -1756,7 +1757,8 @@ def test_open_and_save_a_section(window, tmp_path):
     dialog.accept()
     window.add_opened(dialog.result_sets)
     assert {item.section for item in window.sets} == {"horizons", "horizons 2"}
-    assert panel.layer.count() == 8
+    assert panel.layer.count() == 10  # eight layers and the two sections
+    assert panel.layer.currentText() == "All the layers of horizons 2"
 
     sets[1].visible = False
     path = tmp_path / "saved.csv"
@@ -1773,6 +1775,115 @@ def test_open_and_save_a_section(window, tmp_path):
     assert "Horizon 3, Horizon 1" in window.questions[0] and len(read_section([path])) == 3
     window.save_section(path, items)
     assert "the data came from" in window.questions[1]
+
+
+def test_all_the_layers_of_a_section_together():
+    sets = read_section([file("horizons.csv")])
+    layers = find_sections(find_layers(sets))["horizons"]
+    options, figure = FoldOptions("isogons", layers=layers), Figure(layout="constrained")
+    every, report = draw_folds(figure, sets, options)
+    assert "4 of 4 layers with isogons" in report
+    for (name, upper, lower), one in zip(layers, every):  # the same as one at a time
+        alone = dip_isogons(upper.values, lower.values, tolerance=None)
+        np.testing.assert_array_equal(one.ratios, alone.ratios)
+        assert name in report
+    dip, *row = next(line for line in report.splitlines() if line.startswith("-60")).split("\t")
+    assert [float(value) for value in row] == [round(one.ratios[0], 3) for one in every]
+    numbers = [text.get_text() for text in figure.axes[0].texts if "°" not in text.get_text()]
+    assert numbers == ["1", "2", "3", "4"]
+    assert sum("0°" == text.get_text() for text in figure.axes[0].texts) == 1
+
+    options.diagram = "thickness"
+    draw_folds(figure, sets, options)
+    assert [ax.get_title() for ax in figure.axes] == ["Left limb", "Right limb"]
+    for ax, side in zip(figure.axes, ("left", "right")):
+        assert len(ax.lines) == 2 + 4
+        for line, one in zip(ax.lines[2:], every):
+            dips, ratios = one.limb(side)
+            order = np.argsort(dips)
+            np.testing.assert_allclose(line.get_xydata().T, (dips[order], ratios[order]))
+
+
+def test_a_layer_without_isogons_does_not_hide_the_others():
+    sets = read_section([file("horizons.csv")])
+    sets[4] = DataSet("flat", "boundary", [[0, 0], [1, -1], [2, -2]])
+    sets[4].section = "horizons"
+    options = FoldOptions("isogons", layers=tuple(find_layers(sets)))
+    figure = Figure(layout="constrained")
+    every, report = draw_folds(figure, sets, options)
+    assert every[3] is None and None not in every[:3]
+    assert "3 of 4 layers" in report and "must have one hinge" in report
+    grey = [line for line in figure.axes[0].lines if line.get_color() == "0.55"]
+    np.testing.assert_array_equal(grey[0].get_xydata(), sets[4].values)
+    assert len(grey) == 1
+
+
+def test_leaning_layers_keep_their_place_in_the_section():
+    sets = read_section([file("horizons.csv")])
+    a = np.radians(20)
+    turn = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+    leaning = [DataSet(item.name, "boundary", item.values @ turn) for item in sets]
+    for item in leaning:
+        item.section, item.tilt = "s", 20
+    drawn = []
+    for some in (sets, leaning):
+        figure = Figure(layout="constrained")
+        every, _ = draw_folds(figure, some, FoldOptions("isogons", layers=tuple(find_layers(some))))
+        drawn.append((every, [line.get_xydata() for line in figure.axes[0].lines]))
+    for one, other in zip(*(every for every, _ in drawn)):
+        np.testing.assert_allclose(one.ratios, other.ratios, atol=1e-6)
+    for one, other in zip(*(lines for _, lines in drawn)):
+        np.testing.assert_allclose(one @ turn, other, atol=1e-6)
+
+
+def test_choose_all_the_layers_in_the_window(window, tmp_path):
+    window.add_opened(read_section([file("horizons.csv")]))
+    panel, sets = window.folds_panel, window.sets
+    window.list.setCurrentRow(3)  # to see its table
+    assert len(panel.options.layers) == 4 and not panel.controls["upper"].isEnabled()
+    panel.controls["tilt"].setValue(5)
+    panel.controls["tolerance"].setValue(1)
+    assert [(item.tilt, item.tolerance) for item in sets] == [(5, 1)] * 4 + [(0, 0)]
+    panel.controls["tilt"].setValue(0)
+
+    def check(row, on):
+        window.list.item(row).setCheckState(
+            QtCore.Qt.CheckState.Checked if on else QtCore.Qt.CheckState.Unchecked)
+
+    check(0, False)
+    assert len(panel.options.layers) == 3
+    check(3, False)  # only the layer between the second and the third is left
+    assert not panel.options.layers and panel.options.upper is sets[1]
+    check(3, True)
+    check(0, True)
+    assert len(panel.options.layers) == 4
+
+    project = tmp_path / "a.pyfabric"
+    window.save_project(project)
+    panel.layer.setCurrentIndex(2)
+    assert panel.options.upper is sets[1] and panel.controls["upper"].isEnabled()
+    window.list.setCurrentRow(4)  # another layer, still one at a time
+    assert panel.options.upper is sets[3] and not panel.options.layers
+    window.answer = True
+    window.open_project(project)
+    assert len(panel.options.layers) == 4 and not window.errors
+    # A layer of other files is shown alone, and the section comes back with its data.
+    for side in ("upper", "lower"):
+        window.add_set(read_data(file(f"fold_{side}.csv"), "boundary"))
+    assert not panel.options.layers and panel.options.upper is window.sets[5]
+    window.list.setCurrentRow(1)
+    assert len(panel.options.layers) == 4
+
+
+def test_zoom_stays_with_all_the_layers(window):
+    window.add_opened(read_section([file("horizons.csv")]))
+    ax = window.folds.figure.axes[0]
+    ax.set_xlim(-50, 50)
+    ax.set_ylim(0, 80)
+    window.folds_panel.controls["step"].setValue(5)
+    window.folds_panel.controls["tilt"].setValue(3)
+    np.testing.assert_allclose(window.folds.figure.axes[0].get_xlim(), (-50, 50))
+    np.testing.assert_allclose(window.folds.figure.axes[0].get_ylim(), (0, 80))
 
 
 def test_open_several_boundaries_at_once(window, tmp_path, monkeypatch):
@@ -1799,7 +1910,7 @@ def test_open_several_boundaries_at_once(window, tmp_path, monkeypatch):
     window.choose_files()
     assert opened == [("h1.dat", True)] and not window.errors
     assert [item.name for item in window.sets] == ["h1", "h2", "h10"]  # 2 before 10
-    assert window.folds_panel.layer.count() == 2
+    assert window.folds_panel.layer.count() == 3
     window.close_all()
     together = False
     window.choose_files()
@@ -4133,3 +4244,29 @@ def test_a_picture_that_is_turned_keeps_the_zoom(window, app):
     set_limits(tool.ax, (250, 350, 240, 160))
     tool.open_picture(file("fold.png"))
     assert limits_of(tool.ax) == pytest.approx(whole)
+
+
+def test_window_for_files(window, tmp_path, monkeypatch):
+    attribute = QtCore.Qt.ApplicationAttribute.AA_DontUseNativeDialogs
+    box = window.settings.file_window
+    assert box.currentText() == "Of the system"
+    try:
+        box.setCurrentIndex(1)
+        assert QtCore.QCoreApplication.testAttribute(attribute)
+        assert Window().settings.file_window.currentData() == "own"
+    finally:
+        box.setCurrentIndex(0)
+    assert not QtCore.QCoreApplication.testAttribute(attribute)
+    started = []
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getOpenFileNames",
+                        lambda *args: started.append(args[2]) or ([], ""))
+    window.choose_files()
+    (tmp_path / "a").mkdir()
+    path = tmp_path / "a" / "b.csv"
+    path.write_text("x,y\n0,0\n1,1\n2,0\n")
+    window.recent.add(path)
+    window.choose_files()
+    path.unlink()
+    path.parent.rmdir()
+    window.choose_files()
+    assert started[1:] == [str(path.parent.resolve()), ""]

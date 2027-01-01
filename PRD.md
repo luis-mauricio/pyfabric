@@ -686,7 +686,7 @@ Sugestão de um usuário que testou as isógonas. O objetivo é repetir compara�
 
 - [x] **11G.0** Ler as fontes e apresentar a proposta detalhada: Ramsay (1967, p. 359-371) e, no artigo completo de Nabavi e Fossen (2021), a parte de geometria e classificação das camadas dobradas (p. 17-24)
 - [x] **11G.1** Abrir todos os horizontes de uma vez, de um arquivo com nome, X e Y ou de vários arquivos, e salvar em um só. Aceita também `.dat` e a coluna Z no lugar de Y. Exemplo com as classes 1B, 1C, 2 e 3 em `data/horizons.csv`: t'α conferido com a resposta exata, diferença de até 0,002
-- [ ] **11G.2** Isógonas de todas as camadas no mesmo desenho, gráficos de espessura dos dois flancos e comparação com o artigo e com outro programa
+- [x] **11G.2** Isógonas de todas as camadas no mesmo desenho, gráficos de espessura dos dois flancos e comparação com o artigo e com outro programa. Diferença mediana de t'α: 0,04 (flanco direito) e 0,06 (esquerdo) em relação ao artigo, e 0,004 em relação ao outro programa
 - [ ] **11G.3** Classe de Ramsay de cada ponto, com cores, e resumo por camada e flanco
 - [ ] **11G.4** Clicar vários horizontes na mesma foto, com escala
 - [ ] **11G.5** Dobras em sequência, separadas pelos pontos de inflexão

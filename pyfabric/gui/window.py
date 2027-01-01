@@ -40,7 +40,7 @@ from .picture_tool import PICTURES, PictureTool
 from .plots import ELSEWHERE, draw_fabric, draw_rose, draw_stereonet
 from .project import SUFFIX, read_project, set_to_dict, write_project
 from .recent import RecentFiles, in_last_folder, keep_folder
-from .settings import SettingsWindow, use_appearance
+from .settings import SettingsWindow, use_appearance, use_file_window
 from .shear_tool import ShearTool
 from .strain_picture import StrainPicture
 from .strain_plots import describe_ellipse, draw_strain, ellipse_key
@@ -622,13 +622,14 @@ class Window(QtWidgets.QMainWindow):
         return dialog.paths
 
     def add_opened(self, sets):
-        """Add the data sets of a file. In a section, the first layer is shown."""
+        """Add the data sets of a file. In a section, all the layers are shown."""
         used, name, number = {item.section for item in self.sets}, sets[0].section, 1
         if name is not None:
             while sets[0].section in used:
                 number += 1
                 for item in sets:
                     item.section = f"{name} {number}"
+            self.folds_panel.all_layers = True
         for item in sets:
             self.add_set(item)
         if name is not None:
@@ -662,6 +663,7 @@ class Window(QtWidgets.QMainWindow):
             "selected": position(self.selected), "tab": self._tab_names()[self.tabs.currentIndex()],
             "folds": folds.pop("diagram"), "strain": strain.pop("diagram"),
             "layer": [position(upper), position(lower), manual],
+            "all_layers": self.folds_panel.all_layers,
             "strain_set": position(self.strain_panel.set)}}
         return work, view
 
@@ -810,7 +812,8 @@ class Window(QtWidgets.QMainWindow):
                 else:
                     panel.restore(state)
             upper, lower, manual = view.get("layer", (None, None, False))
-            self.folds_panel.restore_layer(item(upper), item(lower), bool(manual))
+            self.folds_panel.restore_layer(
+                item(upper), item(lower), bool(manual), bool(view.get("all_layers")))
             self.strain_panel.set, self.strain_panel.recent = item(view.get("strain_set")), None
             names = self._tab_names()
             tab = view.get("tab")
@@ -1006,7 +1009,8 @@ class Window(QtWidgets.QMainWindow):
     # Files
 
     def choose_files(self):
-        paths, _ = QtWidgets.QFileDialog.getOpenFileNames(self, tr("Open"), "", DATA_FILES)
+        paths, _ = QtWidgets.QFileDialog.getOpenFileNames(
+            self, tr("Open"), self.recent.folder(), DATA_FILES)
         left = sorted(paths, key=natural_order)
         while left:
             others = [path for path in left[1:] if Path(path).suffix.lower() != SUFFIX]
@@ -1494,6 +1498,7 @@ def run(paths=()):
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
     app.setApplicationName("PyFabric")
     use_appearance(app)
+    use_file_window()
     window = Window()
     window.show()
     for path in paths:

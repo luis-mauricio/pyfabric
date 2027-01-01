@@ -303,3 +303,20 @@ def test_automatic_tolerance():
     train[:, 1] = 60 * np.cos(np.radians(train[:, 0]))
     with pytest.raises(ValueError, match="one hinge"):
         dip_isogons(train, train - [0, 20], tolerance=None)
+
+
+def test_several_layers_in_one_drawing():
+    x = np.linspace(-80, 80, 41)
+    top = np.column_stack([x, 50 * np.cos(np.radians(x))])
+    a = np.radians(15)
+    turn = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])  # leans to the right
+    first = dip_isogons(top @ turn, (top - [0, 20]) @ turn, tilt=15)
+    second = dip_isogons((top - [0, 20]) @ turn, (top - [0, 50]) @ turn, tilt=15)
+    assert first.tilt == 15
+    ax = first.plot(color="red", label="first", dips=False, upright=False)
+    second.plot(ax, color="blue", label="second", upright=False)
+    assert ax.get_legend_handles_labels()[1] == ["first", "second"]
+    assert len(ax.texts) == len(second.dips)
+    shared = [line.get_xydata() for line in ax.lines if line.get_color() == "black"]
+    np.testing.assert_allclose(shared[1], shared[2])  # base of one and top of the other
+    np.testing.assert_allclose(shared[0][[0, -1]], (top @ turn)[[0, -1]], atol=1e-9)

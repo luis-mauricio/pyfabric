@@ -38,6 +38,11 @@ class RecentFiles(QtCore.QObject):
         except (TypeError, ValueError):
             return []
 
+    def folder(self):
+        """Folder of the last file, or nothing if it is not there any more."""
+        last = next(iter(self.paths()), None)
+        return str(Path(last).parent) if last and Path(last).parent.is_dir() else ""
+
     def _keep(self, paths):
         settings.store().setValue("recent_files", json.dumps(paths[:MOST]))
         self._show()

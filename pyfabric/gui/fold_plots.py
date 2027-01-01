@@ -2,11 +2,14 @@
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 
 import numpy as np
 
-from ..folds import FourierDiagram, ThicknessDiagram, dip_isogons, fold_shape
+from ..fabric_shape import _MARKERS
+from ..folds import FourierDiagram, ThicknessDiagram, _upright, dip_isogons, fold_shape
 from ..pictures import picture_points
+from ..stereonet import _COLOURS
 from .data import DataSet
 from .plots import NOTHING_CHECKED, _try
 from .zoom import name_axes
@@ -23,6 +26,8 @@ class FoldOptions:
     diagram: str = "fourier"
     upper: DataSet | None = None  #: boundaries of the layer, for the isogons
     lower: DataSet | None = None
+    #: Name, upper and lower boundary of each layer, to show all those of a section.
+    layers: tuple = ()
     step: float = 10
     tilt: float = 0
     tolerance: float = 0  #: error of the points; 0 is automatic
@@ -35,6 +40,8 @@ def draw_folds(figure, sets, options):
     figure.clear()
     if options.diagram == "fourier":
         return _draw_fourier(figure, sets, options)
+    if options.layers and (options.limbs or options.diagram == "isogons"):
+        return _draw_section(figure, sets, options)
     isogons, text = None, _missing_boundary(sets)
     if options.upper is not None and options.lower is not None:
         isogons, text = _try("Isogons", lambda: dip_isogons(
@@ -58,6 +65,119 @@ def draw_folds(figure, sets, options):
             _draw_boundaries(figure, layer if len(layer) == 2 else sets)
         return isogons, text
     return _draw_thickness(figure, sets, options, isogons, text)
+
+
+@lru_cache(maxsize=100)
+def _isogons(upper, lower, step, tilt, tolerance):
+    """Isogons of a layer, and their text: kept, because a section can take a second.
+
+    upper, lower: bytes of the points.
+    """
+    points = (np.frombuffer(values).reshape(-1, 2) for values in (upper, lower))
+    return _try("No isogons", lambda: dip_isogons(*points, step, tilt, tolerance or None))
+
+
+def _draw_section(figure, sets, options):
+    """All the layers of a section: their isogons in one drawing, or their thicknesses.
+
+    Returns the isogons of each layer, or None for a layer without them.
+    """
+    every, lines, problems = [], [], []
+    for i, (name, upper, lower) in enumerate(options.layers, start=1):
+        isogons, text = _isogons(
+            *(array.tobytes() for array in (upper.values, lower.values)),
+            options.step, upper.tilt, upper.tolerance)
+        every.append(isogons)
+        if isogons is None:
+            problems.append(f"{i}: {name}\n{text}")
+            continue
+        notes = [f"thickness at the hinge {isogons.thickness[isogons.dips == 0][0]:.3f}"]
+        if isogons.tolerance:
+            how = "smoothed" if upper.tolerance else "smoothed automatically"
+            notes.append(f"{how}: up to {isogons.tolerance:g} from the points")
+        if isogons.tilt:
+            notes.append(f"axial plane {isogons.tilt:g}°")
+        lines.append(f"{i}: {name}\n   " + "\n   ".join(notes))
+    report = [f"{len(every) - len(problems)} of {len(every)} layers with isogons", *lines,
+              *problems]
+    if lines:
+        report.insert(1 + len(lines), _ratio_table(every))
+    if options.diagram == "isogons":
+        _draw_all_isogons(figure, sets, options.layers, every)
+        return every, "\n\n".join(report)
+    typed, more = _typed_thicknesses(sets)
+    if lines or typed:
+        _draw_limbs(figure, options.layers, every, typed)
+    return every, "\n\n".join(report + more)
+
+
+def _ratio_table(every):
+    """Relative thickness of all the layers: one column for each, with its number.
+
+    The columns have tabs, and are at most five, to fit in the box of the results.
+    """
+    known = [(i, dict(zip(one.dips, one.ratios)))
+             for i, one in enumerate(every, start=1) if one is not None]
+    tables = ["Relative thickness t'α of each layer. Negative dips: left limb"]
+    for some in (known[first:first + 5] for first in range(0, len(known), 5)):
+        dips = sorted({dip for _, ratios in some for dip in ratios})
+        tables.append("\n".join("\t".join(row) for row in [
+            ["dip", *(str(i) for i, _ in some)],
+            *([f"{dip:g}", *(f"{ratios[dip]:.3f}" if dip in ratios else "–"
+                             for _, ratios in some)] for dip in dips)]))
+    return "\n\n".join(tables)
+
+
+def _layer_style(i, upper):
+    """Colour and marker of a layer. The markers change when the colours start again."""
+    return {"color": upper.color, "marker": _MARKERS[i // len(_COLOURS) % len(_MARKERS)]}
+
+
+def _draw_all_isogons(figure, sets, layers, every):
+    """The section as it is in the file, without turning it."""
+    ax = name_axes(figure.add_subplot(), "all isogons", layers[0][1].section)
+    drawn = []
+    # The dips are written only once, outside: an isogon goes on in the next layer.
+    top = max((i for i, one in enumerate(every, start=1) if one is not None), default=None,
+              key=lambda i: layers[i - 1][1].values[:, 1].max())
+    for i, ((_, upper, lower), isogons) in enumerate(zip(layers, every), start=1):
+        if isogons is None:
+            continue
+        isogons.plot(ax, color=upper.color, dips=i == top, upright=False)
+        drawn += [upper, lower]
+        left = (isogons.upper[0] + isogons.lower[0]) / 2
+        ax.annotate(str(i), left @ _upright(isogons.tilt).T, ha="center",
+                    va="center", fontsize=8, color=upper.color, zorder=6,
+                    bbox={"boxstyle": "circle,pad=0.15", "facecolor": "white",
+                          "edgecolor": upper.color, "linewidth": 0.6})
+    for item in _boundaries(sets):  # those without isogons on any side
+        if (item.visible and item.section == layers[0][1].section
+                and not any(item is one for one in drawn)):
+            ax.plot(*item.values.T, color="0.55", linewidth=1)
+    ax.set_aspect("equal")
+    ax.set_axis_off()
+
+
+def _draw_limbs(figure, layers, every, typed):
+    """One diagram for each limb, with all the layers."""
+    axes = figure.subplots(1, 2, sharey=True)
+    sides = ("left", "right")
+    # Both before the curves: each new diagram starts the shared axis again.
+    plots = [ThicknessDiagram(ax=name_axes(ax, "thickness", side)) for ax, side in zip(axes, sides)]
+    for ax, side, plot in zip(axes, sides, plots):
+        for text in ax.texts:
+            text.set_fontsize(7)  # the diagrams are narrower
+        for i, ((_, upper, _), isogons) in enumerate(zip(layers, every)):
+            if isogons is not None:
+                plot.add(*isogons.limb(side), label=str(i + 1), **_layer_style(i, upper))
+        for dips, ratios, label, style in typed:
+            plot.add(dips, ratios, label=label, **style)
+        ax.set_title(f"{side.capitalize()} limb", fontsize=10)
+        ax.get_legend().remove()
+    axes[1].set_ylabel("")
+    # Only the numbers: the names, which are in the results, can be longer than the figure.
+    figure.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center",
+                  ncols=3 if typed else 8, frameon=False, title="Layer")
 
 
 def diagrams_for(sets, selected=None):
@@ -149,6 +269,21 @@ def relative_thickness(item):
     return dips, thickness / hinge[0]
 
 
+def _typed_thicknesses(sets):
+    """Curves of the checked data sets of thicknesses, and the text of each one."""
+    curves, report = [], []
+    for item in sets:
+        if item.kind == "thicknesses" and len(item) and item.visible:
+            result, message = _try("No curve", lambda: relative_thickness(item))
+            if result is not None:
+                curves.append((*result, item.name, {"color": item.color, "marker": item.marker}))
+                order = np.argsort(result[0])
+                message = "\n".join([" dip   t'α", *(
+                    f"{dip:4g}  {ratio:.3f}" for dip, ratio in np.column_stack(result)[order])])
+            report.append(f"{item.name} (thicknesses, n = {len(item)})\n{message}")
+    return curves, report
+
+
 def _draw_thickness(figure, sets, options, isogons, text):
     every = [item for item in sets if item.kind == "thicknesses" and len(item)]
     curves, report = [], []
@@ -157,15 +292,8 @@ def _draw_thickness(figure, sets, options, isogons, text):
             curves.append((*isogons.limb(side), f"{side.capitalize()} limb",
                            {"color": options.upper.color, "linestyle": line}))
         report.append(text)
-    for item in every:
-        if item.visible:
-            result, message = _try("No curve", lambda: relative_thickness(item))
-            if result is not None:
-                curves.append((*result, item.name, {"color": item.color, "marker": item.marker}))
-                order = np.argsort(result[0])
-                message = "\n".join([" dip   t'α", *(
-                    f"{dip:4g}  {ratio:.3f}" for dip, ratio in np.column_stack(result)[order])])
-            report.append(f"{item.name} (thicknesses, n = {len(item)})\n{message}")
+    typed, more = _typed_thicknesses(sets)
+    curves, report = curves + typed, report + more
     if not curves:
         return None, "\n\n".join(report) or (NOTHING_CHECKED if every else text)
     plot = ThicknessDiagram(ax=name_axes(figure.add_subplot(), "thickness"))
@@ -274,6 +402,28 @@ def find_layers(sets):
         lower, upper = sorted(pair, key=lambda item: item.values[:, 1].mean())
         layers.append((f"{upper.name} and {lower.name}", upper, lower))
     return layers
+
+
+def find_sections(layers):
+    """Layers of each section with more than one. Only these have the same origin."""
+    sections = {}
+    for layer in layers:
+        _, upper, lower = layer
+        if upper.section is not None and upper.section == lower.section:
+            sections.setdefault(upper.section, []).append(layer)
+    return {name: tuple(some) for name, some in sections.items() if len(some) > 1}
+
+
+def choose_section(layers, upper, recent=None):
+    """All the layers of the section of a data set just checked or selected, or of the same.
+
+    It is empty if the data belong to a layer that is alone.
+    """
+    sections = find_sections(layers)
+    for item in (recent, upper):
+        if item is not None and any(item is one for _, *pair in layers for one in pair):
+            return sections.get(item.section, ())
+    return next(reversed(sections.values()), ())
 
 
 def choose_layer(layers, upper, lower, recent=None):

@@ -7,8 +7,8 @@ from ..orientation import Line
 from . import fold_plots, map_plots, strain_plots
 from .fault_plots import ON_NET, FaultOptions
 from .fold_plots import (
-    DIAGRAMS, FoldOptions, choose_layer, diagram_with_data, find_layers,
-    usable_folds,
+    DIAGRAMS, FoldOptions, choose_layer, choose_section, diagram_with_data, find_layers,
+    find_sections, usable_folds,
 )
 from .plots import FabricOptions, RoseOptions, StereonetOptions
 from .strain_plots import (
@@ -397,8 +397,12 @@ class FoldPanel(Options):
         self.check("numbers", "Row numbers")
         self.title("Folded layer")
         self._sets, self._layers, self._manual, self.recent = [], [], False, None
+        #: Show all the layers of a section, when there is more than one.
+        self.all_layers = False
         self.layer = QtWidgets.QComboBox()
-        self.layer.setToolTip(tr("Layers with the upper and the lower boundary checked"))
+        self.layer.setToolTip(tr(
+            "Layers with the upper and the lower boundary checked.\n"
+            "Those of the same section can be shown together"))
         self.layer.currentIndexChanged.connect(self._choose_layer)
         self.form.addRow(tr("Layer"), self.layer)
         for field, name in (("upper", "Upper boundary"), ("lower", "Lower boundary")):
@@ -410,13 +414,15 @@ class FoldPanel(Options):
         self.number("step", "Isogons every (°)", 1, 45, 0, 5)
         self.number("tilt", "Axial plane (°)", -89, 89)
         self.controls["tilt"].setToolTip(tr(
-            "Angle between the axial plane and the vertical: positive if it leans to the right"))
+            "Angle between the axial plane and the vertical: positive if it leans to the right.\n"
+            "With all the layers, it changes all of them"))
         self.number("tolerance", "Error of the points", 0, 100, 1, 0.5)
         self.controls["tolerance"].setSpecialValueText(tr("Automatic"))  # shown for 0
         self.controls["tolerance"].setToolTip(tr(
             "The boundaries are smoothed up to this distance from the points,\n"
             "in the unit of x and y. About 2 for clicks on a picture. Automatic (0):\n"
-            "no smoothing or, if there is more than one hinge, the least that leaves one"))
+            "no smoothing or, if there is more than one hinge, the least that leaves one.\n"
+            "With all the layers, it changes all of them"))
         for field in ("tilt", "tolerance"):  # each layer has its own
             self.controls[field].valueChanged.connect(
                 lambda value, field=field: self._keep(field, value))
@@ -438,9 +444,9 @@ class FoldPanel(Options):
         """The two boundaries in use, and if they were chosen one by one."""
         return self.options.upper, self.options.lower, self._manual
 
-    def restore_layer(self, upper, lower, manual):
+    def restore_layer(self, upper, lower, manual, all_layers=False):
         self.recent, self.options.upper, self.options.lower = None, None, None
-        self._manual = manual
+        self._manual, self.all_layers, self.options.layers = manual, all_layers, ()
         self._use(upper, lower)
 
     def show_kind(self, kind):
@@ -476,15 +482,27 @@ class FoldPanel(Options):
             pair = tuple(item if any(item is one for one in known) else None for item in pair)
             self._manual = pair != (None, None)
         if not self._manual:
-            pair = choose_layer(self._layers, *pair, recent)
+            options.layers = (choose_section(self._layers, pair[0], recent)
+                              if self.all_layers else ())
+            pair = (options.layers[0][1:] if options.layers
+                    else choose_layer(self._layers, *pair, recent))
+        else:
+            options.layers = ()
         self._use(*pair)
-        self._fill(self.layer, [(name, i) for i, (name, _, _) in enumerate(self._layers)],
-                   next((i for i, (_, *layer) in enumerate(self._layers)
-                         if layer[0] is pair[0] and layer[1] is pair[1]), None),
-                   "(chosen below)" if self._manual else "(none)")
+        sections = find_sections(self._layers)
+        together = [(tr("All the layers") if len(sections) == 1 else
+                     tr("All the layers of {}").format(name), name) for name in sections]
+        self._fill(self.layer, together + [
+            (name, i) for i, (name, _, _) in enumerate(self._layers)],
+            pair[0].section if options.layers else
+            next((i for i, (_, *layer) in enumerate(self._layers)
+                  if layer[0] is pair[0] and layer[1] is pair[1]), None),
+            "(chosen below)" if self._manual else "(none)")
         for field in ("upper", "lower"):
             self._fill(self.controls[field], [(item.name, item) for item in known],
-                       getattr(options, field), "(choose)")
+                       None if options.layers else getattr(options, field),
+                       "(all)" if options.layers else "(choose)")
+        self._enable()
 
     @staticmethod
     def _fill(box, choices, chosen, empty):
@@ -511,18 +529,23 @@ class FoldPanel(Options):
         options.upper, options.lower = upper, lower
 
     def _keep(self, field, value):
-        if self.options.upper is not None:
-            setattr(self.options.upper, field, value)
+        layers = self.options.layers or ((None, self.options.upper, self.options.lower),)
+        for _, upper, _ in layers:
+            if upper is not None:
+                setattr(upper, field, value)
 
     def _choose_layer(self, _):
-        index = self.layer.currentData()
-        if index is not None:
-            self._manual = False
-            self._use(*self._layers[index][1:])
+        chosen = self.layer.currentData()
+        if chosen is not None:
+            self._manual, self.all_layers = False, isinstance(chosen, str)
+            self.options.layers = (find_sections(self._layers)[chosen] if self.all_layers
+                                   else ())
+            self._use(*(self.options.layers[0] if self.all_layers
+                        else self._layers[chosen])[1:])
             self.changed.emit()
 
     def _choose_boundary(self, field, item):
-        self._manual = True
+        self._manual, self.all_layers, self.options.layers = True, False, ()
         pair = {"upper": self.options.upper, "lower": self.options.lower, field: item}
         self._use(pair["upper"], pair["lower"])
         self.changed.emit()
@@ -534,6 +557,9 @@ class FoldPanel(Options):
         for control in (self.layer, *(self.controls[field] for field in (
                 "upper", "lower", "step", "tilt", "tolerance"))):
             control.setEnabled(diagram != "fourier")
+        if self.options.layers:
+            for field in ("upper", "lower"):
+                self.controls[field].setEnabled(False)
 
 
 class StrainPanel(Options):

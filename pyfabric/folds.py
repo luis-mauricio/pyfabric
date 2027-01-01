@@ -193,6 +193,8 @@ class DipIsogons:
     lower_profile: np.ndarray
     #: Distance allowed between the points and the boundaries: 0 if they pass through the points.
     tolerance: float = 0
+    #: Angle between the axial plane and the vertical, in the points that were given.
+    tilt: float = 0
 
     @property
     def ratios(self):
@@ -212,16 +214,26 @@ class DipIsogons:
         chosen = (dips >= 0) & (dips <= 90)
         return dips[chosen], self.ratios[chosen]
 
-    def plot(self, ax=None):
-        """Draw the layer and its isogons. Returns the Matplotlib axes."""
+    def plot(self, ax=None, *, color=None, label=None, dips=True, upright=True):
+        """Draw the layer and its isogons. Returns the Matplotlib axes.
+
+        ax: existing Matplotlib axes. Use the same ones to draw several layers together.
+        color, label: colour of the isogons, and their name in a legend.
+        dips: write the dip of each isogon.
+        upright: turn the layer until its axial plane is vertical. False keeps the position
+            of the points that were given: use it for several layers, if they lean.
+        """
         ax = plt.subplots(figsize=(7, 5))[1] if ax is None else ax
+        turn = np.eye(2) if upright else _upright(self.tilt).T
         for profile in (self.upper_profile, self.lower_profile):
-            ax.plot(*profile.T, color="black", linewidth=1.5)
-        for dip, a, b in zip(self.dips, self.upper, self.lower):
-            ax.plot(*zip(a, b), color=_COLOURS[0], linewidth=1)
-            away = 11 * np.sin(np.radians(dip)), 11 * np.cos(np.radians(dip))
-            ax.annotate(f"{abs(dip):g}°", a, xytext=away, textcoords="offset points",
-                        ha="center", va="center", fontsize=8, color="0.35")
+            ax.plot(*(profile @ turn).T, color="black", linewidth=1.5)
+        for dip, a, b in zip(self.dips, self.upper @ turn, self.lower @ turn):
+            ax.plot(*zip(a, b), color=color or _COLOURS[0], linewidth=1, label=label)
+            label = None  # one line in the legend
+            if dips:
+                away = 11 * np.array([np.sin(np.radians(dip)), np.cos(np.radians(dip))]) @ turn
+                ax.annotate(f"{abs(dip):g}°", a, xytext=away, textcoords="offset points",
+                            ha="center", va="center", fontsize=8, color="0.35")
         ax.set_aspect("equal")
         ax.set_axis_off()
         return ax
@@ -319,6 +331,12 @@ def _isogon_ends(curve, dips, wanted, name):
     return ends
 
 
+def _upright(tilt):
+    """Matrix that makes a leaning axial plane vertical, for points in rows."""
+    a = np.radians(tilt)
+    return np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]])
+
+
 def _with_one_hinge(boundaries, most=400):
     """The boundaries and the smallest tolerance that leaves one hinge in each one.
 
@@ -363,9 +381,8 @@ def dip_isogons(upper, lower, step=10, tilt=0, tolerance=0):
         raise ValueError(f"tolerance must be 0 or greater, got {tolerance:g}")
     if not 0 < step <= 90:
         raise ValueError(f"step must be greater than 0 and at most 90, got {step:g}")
-    a = np.radians(tilt)
-    turn = np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]])  # rows are points
-    boundaries = [_points(p, 3, name) @ turn for p, name in ((upper, "upper"), (lower, "lower"))]
+    boundaries = [_points(p, 3, name) @ _upright(tilt)
+                  for p, name in ((upper, "upper"), (lower, "lower"))]
     if tolerance is None:
         boundaries, tolerance = _with_one_hinge(boundaries)
     curves = [_curve(points, tolerance) for points in boundaries]
@@ -379,4 +396,5 @@ def dip_isogons(upper, lower, step=10, tilt=0, tolerance=0):
     thickness = np.abs(np.sum((top - base) * np.column_stack([np.sin(a), np.cos(a)]), axis=1))
     if not thickness[dips == 0].all():
         raise ValueError("the thickness at the hinge is zero")
-    return DipIsogons(dips, top, base, thickness, curves[0][0], curves[1][0], tolerance)
+    return DipIsogons(dips, top, base, thickness, curves[0][0], curves[1][0], tolerance,
+                      tilt)

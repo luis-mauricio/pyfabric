@@ -28,8 +28,10 @@
 - The method of the clusters (Clodat) was checked with the example published by Wallbrecher (1978).
 - Window: *File > Exit* closes the program, also on the Mac.
 - Window: when saving, the folder of the last saved file is suggested, also after closing the program.
+- Window: *File > Open* starts in the folder of the last file. If the window of the system to choose files stops answering, which happened on a Mac, *File > Settings > Window for files* has another one, *Of PyFabric*.
 - Window: the messages at the bottom are in bold and stay for 20 seconds, aligned with the data.
 - Folds with several layers: all the boundaries of a section can be opened at once, from one file with the name of each boundary, or from several files. In the list *Layer*, each boundary makes a layer with the next one. *File > Save checked boundaries in one file* puts them together. In the code, `read_boundaries` and `write_boundaries`.
+- Folds with several layers: the isogons of all the layers of a section in one drawing, and their relative thickness with one diagram for each limb. In the window, *All the layers*, in the list *Layer*: it is chosen when a section is opened. In the code, `DipIsogons.plot` has new options: `color`, `label`, `dips` and `upright`.
 - Isogons: if small errors of the points make more than one hinge, the boundaries are smoothed by the least that leaves one, up to 1% of the size of the fold, and *Results* gives the value. In the window, *Error of the points* in *Automatic*. In the code, `dip_isogons` with `tolerance=None`.
 - Files of points ending in `.dat` can be opened, and a section can have `x` and `z` instead of `x` and `y`.
 - Window: asks before replacing a file that also has other open data.
